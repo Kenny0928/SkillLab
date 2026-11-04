@@ -26,7 +26,7 @@ YOLO 是 You Only Look Once（只看一次）的縮寫。早期的物件偵測�
 
 ### 先讀
 
-- [環境安裝](setup.html#s3)：裝好 uv，建好課程資料夾。
+- [環境安裝](setup.html#s3)：裝好 uv，建好專案資料夾。
 - [影像辨識](vision.html)：第 03、04 節。
 
 ## 版本年表
@@ -121,7 +121,7 @@ YOLO26 物件偵測的官方數字（2026-10 的[官方文件](https://docs.ultr
 
 ### 安裝
 
-在課程資料夾的終端機執行。做過影像辨識講義第 07 節的話，已經裝好了。
+在專案資料夾的終端機執行。做過影像辨識講義第 07 節的話，已經裝好了。
 
 ```sh
 uv add ultralytics
@@ -141,7 +141,7 @@ uv run yolo predict model=yolo26n.pt source=https://ultralytics.com/images/bus.j
 
 ### 用 Python
 
-存成課程資料夾裡的 detect_bus.py，執行 `uv run detect_bus.py`：
+存成 detect_bus.py，執行 `uv run detect_bus.py`：
 
 ```py
 from ultralytics import YOLO
@@ -195,7 +195,7 @@ ESP32-CAM 的畫面，用影像辨識講義的 [vision_demo.py](vision.html#s7) 
 
 ### 自己量量看
 
-yolo_compare.py 用同一張畫面跑好幾個大小的模型，印出每個花多久、找到什麼。存成課程資料夾裡的 yolo_compare.py：
+yolo_compare.py 用同一張畫面跑好幾個大小的模型，印出每個花多久、找到什麼。存成 yolo_compare.py：
 
 @code python/yolo_compare.py
 
@@ -349,7 +349,7 @@ Ultralytics 的套件和模型（v5、v8、11、26）用 AGPL-3.0 授權。[官�
 ## 常見問題
 
 - **第一次執行很久沒反應**：正在下載模型檔，n 約 5&nbsp;MB，s 約 20&nbsp;MB，m 約 44&nbsp;MB。
-- **No module named 'ultralytics'**：不在課程資料夾，或沒有用 uv run 執行。
+- **No module named 'ultralytics'**：不在專案資料夾，或沒有用 uv run 執行。
 - **網路上的 YOLOv5 程式跑不起來**：很多舊教學用原版 YOLOv5 專案（`python detect.py`、`torch.hub.load`），寫法和 Ultralytics 套件不同。改用第 04 節的寫法，模型換成 YOLO26 或 YOLO11。
 - **有 NVIDIA 顯示卡，還是很慢**：沒有加 `device=0`，或裝到只能用 CPU 的 PyTorch。照 [uv 的 PyTorch 說明](https://docs.astral.sh/uv/guides/integration/pytorch/)改裝支援 CUDA（NVIDIA 顯示卡的運算平台）的版本。
 - **Mac 要怎麼用 GPU**：加 `device=mps`。測試筆電上，yolo26n 一張從 23 毫秒變成 6 毫秒；第一張要準備，會慢半秒。

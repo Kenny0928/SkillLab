@@ -241,7 +241,7 @@
         <p class="ex-goal"><b>目標</b>：用瀏覽器看即時畫面，試試解析度、畫質、亮度這些設定。</p>
         <p class="ex-h">步驟</p>
         <ol class="prose">
-          <li>開發板先選好 AI&nbsp;Thinker&nbsp;<span class="nw">ESP32-CAM</span>，再打開「檔案 → 範例 → ESP32 → Camera → CameraWebServer」，另存到課程資料夾。</li>
+          <li>開發板先選好 AI&nbsp;Thinker&nbsp;<span class="nw">ESP32-CAM</span>，再打開「檔案 → 範例 → ESP32 → Camera → CameraWebServer」，另存到專案資料夾。</li>
           <li>切到 <code>board_config.h</code> 分頁：在 <code>#define CAMERA_MODEL_ESP_EYE</code> 前面加上 <code>//</code>，再把 <code>//#define CAMERA_MODEL_AI_THINKER</code> 前面的 <code>//</code> 刪掉。</li>
           <li>回到 <code>CameraWebServer.ino</code>，把 <code>ssid</code> 和 <code>password</code> 的星號換成你的 <span class="nw">Wi-Fi</span> 名稱和密碼。</li>
           <li>上傳，按 RST。序列埠監控視窗最後會印出 <code>Camera Ready!</code> 和板子的網址，例如 <code>http://192.168.1.23</code>。</li>

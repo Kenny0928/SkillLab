@@ -1,7 +1,7 @@
 """
 微專題 03：簡易猜拳遊戲，兩個人一左一右同時出拳，電腦判斷誰贏
-執行：uv run rps_game.py [--model 權重檔] [--source 來源]（在課程資料夾裡執行）
-  --model   偵測手勢的模型（預設課程資料夾裡的 best.pt，就是自己訓練出來、複製過來的那一個）
+執行：uv run rps_game.py [--model 權重檔] [--source 來源]（在專案資料夾裡執行）
+  --model   偵測手勢的模型（預設專案資料夾裡的 best.pt，就是自己訓練出來、複製過來的那一個）
             也可以指定其他檔案，或放講義裡備用權重的網址
   --source  0：電腦鏡頭（預設）；1：第二支鏡頭
             圖片檔的路徑：不開視窗，判斷一次就印出結果，標註圖存成 rps_result.jpg
@@ -173,7 +173,7 @@ def main():
 
     # 網址交給 Ultralytics 下載；本機的檔案先檢查在不在
     if not args.model.startswith(("http://", "https://")) and not Path(args.model).exists():
-        raise SystemExit(f"找不到 {args.model}：把訓練結果資料夾裡的 weights/best.pt 複製到課程資料夾，"
+        raise SystemExit(f"找不到 {args.model}：把訓練結果資料夾裡的 weights/best.pt 複製到專案資料夾，"
                          f"或用 --model 指定權重檔")
     model = YOLO(args.model)
     usable = sorted({GESTURES[n.lower()] for n in model.names.values() if n.lower() in GESTURES})

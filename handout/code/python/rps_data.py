@@ -1,6 +1,6 @@
 """
 微專題 03 步驟 3：把標記好的照片整理成訓練用的資料集，寫出 rps.yaml
-執行：uv run rps_data.py [--show [組]] [--kaggle]（在課程資料夾裡執行）
+執行：uv run rps_data.py [--show [組]] [--kaggle]（在專案資料夾裡執行）
   （不加參數）  讀 photos/ 裡的照片，和 X-AnyLabeling 存在旁邊的標記（同名的 .json），
                 每一類各分 8 成給 train、2 成給 valid，存到 datasets/rps/，寫出 rps.yaml
   --show        另外隨機挑 6 張，照整理好的標記畫出框和類別，存成 rps_show_1.jpg … rps_show_6.jpg

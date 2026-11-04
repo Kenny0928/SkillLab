@@ -48,7 +48,7 @@ updated: 2026-10
 
 ### 先讀
 
-- [環境安裝](setup.html#s3)：裝好 uv，建好課程資料夾。還沒裝 ultralytics 的話，在課程資料夾執行 `uv add ultralytics`。
+- [環境安裝](setup.html#s3)：裝好 uv，建好專案資料夾。還沒裝 ultralytics 的話，在專案資料夾執行 `uv add ultralytics`。
 - [影像辨識](vision.html)：第 03–05 節，物件偵測、門檻、資料集。
 - [YOLO 模型家族](yolo.html)：第 04、06、07 節，Ultralytics 的用法、別人分享的權重、匯出 ONNX。
 
@@ -103,7 +103,7 @@ updated: 2026-10
 
 #### 程式
 
-存成課程資料夾裡的 rps_capture.py：
+存成 rps_capture.py：
 
 @code python/rps_capture.py
 
@@ -156,25 +156,25 @@ X-AnyLabeling 是開源的標記程式，不用帳號，照片和標記都存在
 uv tool install "x-anylabeling-cvhub[cpu]"
 ```
 
-- 約 1 GB。用 `uv tool` 裝成獨立的程式，不放進課程資料夾：它用的 OpenCV 和 ultralytics 的不一樣，裝在一起會打架。
+- 約 1 GB。用 `uv tool` 裝成獨立的程式，不放進專案資料夾：它用的 OpenCV 和 ultralytics 的不一樣，裝在一起會打架。
 - 裝好以後，在任何資料夾都能用 `xanylabeling` 指令。找不到指令的話，執行 `uv tool update-shell`，再重開終端機。
 
 #### 準備自動框手的模型（只要一次）
 
-用 [YOLO 模型家族](yolo.html#s6)講義第 06 節那個 Hugging Face 上分享的手部偵測模型，匯出成 X-AnyLabeling 讀得懂的 ONNX：一種通用的模型格式，不需要 PyTorch 也能用（第 07 節）。在課程資料夾執行：
+用 [YOLO 模型家族](yolo.html#s6)講義第 06 節那個 Hugging Face 上分享的手部偵測模型，匯出成 X-AnyLabeling 讀得懂的 ONNX：一種通用的模型格式，不需要 PyTorch 也能用（第 07 節）。在專案資料夾執行：
 
 ```sh
 uv add onnx onnxruntime onnxslim
 uv run yolo export model=https://huggingface.co/Bingsu/adetailer/resolve/main/hand_yolov8n.pt format=onnx
 ```
 
-模型存成 weights/hand_yolov8n.onnx，約 12&nbsp;MB。再把下面的設定存成課程資料夾裡的 xal_hand.yaml，告訴 X-AnyLabeling 模型在哪裡、認得哪些類別：
+模型存成 weights/hand_yolov8n.onnx，約 12&nbsp;MB。再把下面的設定存成 xal_hand.yaml，告訴 X-AnyLabeling 模型在哪裡、認得哪些類別：
 
 @code python/xal_hand.yaml
 
 #### 開始標記
 
-在課程資料夾執行：
+在專案資料夾執行：
 
 ```sh
 xanylabeling --filename photos --labels hand,rock,paper,scissors
@@ -182,7 +182,7 @@ xanylabeling --filename photos --labels hand,rock,paper,scissors
 
 下面的快捷鍵寫的是 Windows；Mac 上的 Ctrl 要換成 ⌘（Command）。
 
-1. 按 Ctrl+A 打開「Auto Labeling」面板，在模型選單選「...Load Custom Model」，選課程資料夾裡的 xal_hand.yaml。
+1. 按 Ctrl+A 打開「Auto Labeling」面板，在模型選單選「...Load Custom Model」，選專案資料夾裡的 xal_hand.yaml。
 2. 按 Ctrl+B（Auto Run），照畫面的提示確認，所有照片都會先框好手。測試筆電上每張不到 0.1 秒。
 3. 按 D 看下一張、A 看上一張，每一張都檢查：
    - **框到不是手的東西**：選到那個框，按 Delete（Mac 筆電按 fn + delete）刪掉。
@@ -208,7 +208,7 @@ AI 只知道「這是手」，不知道是哪個手勢，所以框的類別都�
 
 :::fold 常見問題
 - **選單裡沒有「...Load Custom Model」**：先按 Ctrl+A 打開 Auto Labeling 面板，選單在面板最上面。
-- **載入 xal_hand.yaml 時說找不到模型**：weights/hand_yolov8n.onnx 和 xal_hand.yaml 都要在課程資料夾裡；先確認匯出那一步成功了。
+- **載入 xal_hand.yaml 時說找不到模型**：weights/hand_yolov8n.onnx 和 xal_hand.yaml 都要在專案資料夾裡；先確認匯出那一步成功了。
 - **Mac 說無法打開**：從終端機用 `xanylabeling` 啟動，不要直接點兩下程式。
 :::
 
@@ -224,7 +224,7 @@ AI 只知道「這是手」，不知道是哪個手勢，所以框的類別都�
 
 #### 程式
 
-存成課程資料夾裡的 rps_data.py：
+存成 rps_data.py：
 
 @code python/rps_data.py
 
@@ -278,7 +278,7 @@ rps.yaml           告訴 Ultralytics 照片在哪裡、每個編號是什麼類
 
 ::::step 步驟 4｜訓練 {#step4}
 **標籤**：Python、Colab（選用）
-**目標**：先試跑 3 輪看懂流程，再正式訓練，把 best.pt 放進課程資料夾。
+**目標**：先試跑 3 輪看懂流程，再正式訓練，把 best.pt 放進專案資料夾。
 
 #### 試跑
 
@@ -320,7 +320,7 @@ uv run yolo train model=yolo26n.pt data=rps.yaml epochs=50
 - 有 NVIDIA 顯示卡：在指令最後加上 `device=0`。
 - Apple 晶片（M1 以後）的 Mac：在指令最後加上 `device=mps`，用晶片內建的 GPU。Intel 處理器的 Mac 不加。
 - 測試筆電只用 CPU 時，imgsz 640 每張照片每一輪約 0.12 秒：300 張照片一輪約 40 秒，50 輪約半小時。一般筆電可能要慢上幾倍，時間不夠就把輪數減少，或改用 `imgsz=320`。
-- 訓練完，終端機最後一行印出結果存在哪裡（第一次是 runs/detect/train，再訓練一次是 train-2……），把裡面的 weights/best.pt 複製到課程資料夾。後面的步驟都用課程資料夾裡的 best.pt。
+- 訓練完，終端機最後一行印出結果存在哪裡（第一次是 runs/detect/train，再訓練一次是 train-2……），把裡面的 weights/best.pt 複製到專案資料夾。後面的步驟都用專案資料夾裡的 best.pt。
 
 #### 用 Colab（選用）
 
@@ -330,14 +330,14 @@ uv run yolo train model=yolo26n.pt data=rps.yaml epochs=50
 2. 打開 [rps_train_colab.ipynb](https://colab.research.google.com/github/Kenny0928/SkillLab/blob/main/handout/code/python/rps_train_colab.ipynb)，用 Google 帳號登入。
 3. 選單的「執行階段 → 變更執行階段類型」，硬體加速器選 T4 GPU，按「儲存」。
 4. 從上到下，一格一格執行；第 2 格會要你選剛才的 zip，筆記本會自己寫好 rps.yaml。
-5. 最後一格會下載 best.pt。瀏覽器會把它存到電腦的「下載」資料夾，把它移到課程資料夾。
+5. 最後一格會下載 best.pt。瀏覽器會把它存到電腦的「下載」資料夾，把它移到專案資料夾。
 
 > [!NOTE]
 > Colab 免費版的 GPU 有空才分得到，不保證；閒置太久會斷線，一次最多執行 12 小時。上傳到 Colab 的照片存在 Google 的伺服器上，裡面有同學的臉的話，先問過同學。
 
 #### 完成標準
 
-best.pt 在課程資料夾裡；驗證集的 mAP50 越接近 1 越好。低於 0.8 的話，先回步驟 2 檢查標記，再回步驟 1 多拍。
+best.pt 在專案資料夾裡；驗證集的 mAP50 越接近 1 越好。低於 0.8 的話，先回步驟 2 檢查標記，再回步驟 1 多拍。
 
 :::fold 常見問題
 - **電腦變很燙、風扇很吵**：訓練會用滿 CPU，正常。插著電源跑。
@@ -424,7 +424,7 @@ uv run yolo predict model=best.pt source=0 show=True
 
 #### 程式
 
-存成課程資料夾裡的 rps_game.py：
+存成 rps_game.py：
 
 @code python/rps_game.py
 
@@ -433,7 +433,7 @@ uv run rps_game.py
 ```
 
 - 按空白鍵開始一局，Q 結束。
-- 預設讀課程資料夾裡的 best.pt；`--model` 可以換成其他權重。還沒訓練好的話，先用下面網路上分享的權重。
+- 預設讀專案資料夾裡的 best.pt；`--model` 可以換成其他權重。還沒訓練好的話，先用下面網路上分享的權重。
 - 沒有網路攝影機時，`--source 照片.jpg` 對一張照片判斷一次。
 
 #### 時間不夠訓練完：用網路上分享的權重
@@ -444,7 +444,7 @@ Hugging Face 上的 [SuperSura/hand-gesture-yolo26n](https://huggingface.co/Supe
 uv run rps_game.py --model https://huggingface.co/SuperSura/hand-gesture-yolo26n/resolve/main/yolo26n_hand-gesture_12c_v1.pt
 ```
 
-第一次會下載到課程資料夾的 weights 資料夾（約 5&nbsp;MB），之後再執行同一行就直接用下載好的檔案。
+第一次會下載到專案資料夾的 weights 資料夾（約 5&nbsp;MB），之後再執行同一行就直接用下載好的檔案。
 
 #### 完成標準
 

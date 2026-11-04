@@ -1,6 +1,6 @@
 """
 步驟 6：用 Python 寄 Gmail（Uno 燒步驟 5 的主程式）
-執行：uv run gmail_alert.py [--port 序列埠] [--mode detect|test|check]（在課程資料夾裡執行）
+執行：uv run gmail_alert.py [--port 序列埠] [--mode detect|test|check]（在專案資料夾裡執行）
 不加 --mode 會先問要用哪一種模式。
 需要套件：pyserial
 """
@@ -155,7 +155,7 @@ def send_gmail(cfg: dict, subject: str, body: str) -> bool:
               "且帳號已開啟兩步驟驗證。")
         return False
     except ssl.SSLCertVerificationError:
-        print("憑證驗證失敗：在課程資料夾用 uv run 執行，才會用到 uv 裝的 Python。")
+        print("憑證驗證失敗：在專案資料夾用 uv run 執行，才會用到 uv 裝的 Python。")
         return False
     except Exception as error:
         print(f"寄信失敗：{error}")

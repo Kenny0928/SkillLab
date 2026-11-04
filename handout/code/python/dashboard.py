@@ -1,6 +1,6 @@
 """
 步驟 8：網頁儀表板（Uno 燒步驟 5 的主程式）
-執行：uv run dashboard.py [--port 序列埠] [--web-port 8000]（在課程資料夾裡執行）
+執行：uv run dashboard.py [--port 序列埠] [--web-port 8000]（在專案資料夾裡執行）
 需要套件：pyserial、flask、requests
 """
 

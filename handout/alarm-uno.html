@@ -115,7 +115,7 @@
       <p class="note">每個零件的規格和限制在附錄。</p>
       <h3>先讀</h3>
       <ul class="prose">
-        <li><a href="setup.html">環境安裝</a>：裝好 Arduino IDE、uv 和課程資料夾。</li>
+        <li><a href="setup.html">環境安裝</a>：裝好 Arduino IDE、uv 和專案資料夾。</li>
         <li>電路與麵包板、Arduino 程式、數位與類比訊號、序列埠：觀念講義，製作中。</li>
       </ul>
     </section>
@@ -1109,7 +1109,7 @@
           </div>
         </details>
         <p class="ex-h">設定檔</p>
-        <p>在課程資料夾建立 config.json，步驟 6、7、8 共用這個檔案。serial_port 填板子的序列埠名稱：Windows 像 COM3，macOS 是 /dev/cu.usbmodem 或 /dev/cu.usbserial 開頭，Linux 是 /dev/ttyACM0 或 /dev/ttyUSB0，查法見<a href="setup.html#s2">環境安裝</a>講義。</p>
+        <p>在專案資料夾建立 config.json，步驟 6、7、8 共用這個檔案。serial_port 填板子的序列埠名稱：Windows 像 COM3，macOS 是 /dev/cu.usbmodem 或 /dev/cu.usbserial 開頭，Linux 是 /dev/ttyACM0 或 /dev/ttyUSB0，查法見<a href="setup.html#s2">環境安裝</a>講義。</p>
 <!-- code:python/config.example.json name=config.json -->
 <div class="code" data-lang="json">
 <div class="code-bar"><span><span class="code-name">config.json</span><span class="code-lines">12 行</span></span><button class="copy" type="button" aria-label="複製 config.json">複製</button></div>
@@ -1130,13 +1130,13 @@
 <!-- /code -->
         <p class="note">config.json 裡有應用程式密碼，不要截圖，也不要貼給 AI 或上傳到 GitHub。</p>
         <p class="ex-h">程式</p>
-        <p>存成課程資料夾裡的 gmail_alert.py，在課程資料夾執行。</p>
+        <p>存成 gmail_alert.py，在專案資料夾執行。</p>
 <!-- code:python/gmail_alert.py -->
 <div class="code" data-lang="py">
 <div class="code-bar"><span><span class="code-name">gmail_alert.py</span><span class="code-lines">287 行</span></span><button class="copy" type="button" aria-label="複製 gmail_alert.py">複製</button></div>
 <pre tabindex="0"><code data-lang="py"><span class="s">"""
 步驟 6：用 Python 寄 Gmail（Uno 燒步驟 5 的主程式）
-執行：uv run gmail_alert.py [--port 序列埠] [--mode detect|test|check]（在課程資料夾裡執行）
+執行：uv run gmail_alert.py [--port 序列埠] [--mode detect|test|check]（在專案資料夾裡執行）
 不加 --mode 會先問要用哪一種模式。
 需要套件：pyserial
 """</span>
@@ -1291,7 +1291,7 @@
               <span class="s">"且帳號已開啟兩步驟驗證。"</span>)
         <span class="k">return</span> <span class="n">False</span>
     <span class="k">except</span> ssl.<span class="t">SSLCertVerificationError</span>:
-        <span class="f">print</span>(<span class="s">"憑證驗證失敗：在課程資料夾用 uv run 執行，才會用到 uv 裝的 Python。"</span>)
+        <span class="f">print</span>(<span class="s">"憑證驗證失敗：在專案資料夾用 uv run 執行，才會用到 uv 裝的 Python。"</span>)
         <span class="k">return</span> <span class="n">False</span>
     <span class="k">except</span> <span class="t">Exception</span> <span class="k">as</span> error:
         <span class="f">print</span>(<span class="s">f"寄信失敗：{</span>error<span class="s">}"</span>)
@@ -1460,7 +1460,7 @@
               <li><b>打不開序列埠</b>：Arduino IDE 的序列埠監控視窗還開著，先關掉。</li>
               <li><b>「5 秒內沒有收到 Uno 的訊息」</b>：板子上燒的不是步驟 5 的主程式。</li>
               <li><b>「TEST 只能在測試模式使用」</b>：用偵測模式執行時輸入了 TEST，重新執行並選 2。</li>
-              <li><b>出現 No module named 'serial'</b>：沒有在課程資料夾用 uv run 執行。</li>
+              <li><b>出現 No module named 'serial'</b>：沒有在專案資料夾用 uv run 執行。</li>
             </ul>
           </div>
         </details>
@@ -1495,13 +1495,13 @@
           </div>
         </details>
         <p class="ex-h">程式</p>
-        <p>存成課程資料夾裡的 discord_alert.py，config.json 的 webhook_url 填好後執行。</p>
+        <p>存成 discord_alert.py，config.json 的 webhook_url 填好後執行。</p>
 <!-- code:python/discord_alert.py -->
 <div class="code" data-lang="py">
 <div class="code-bar"><span><span class="code-name">discord_alert.py</span><span class="code-lines">281 行</span></span><button class="copy" type="button" aria-label="複製 discord_alert.py">複製</button></div>
 <pre tabindex="0"><code data-lang="py"><span class="s">"""
 步驟 7：用 Python 發 Discord 訊息（Uno 燒步驟 5 的主程式）
-執行：uv run discord_alert.py [--port 序列埠] [--mode detect|test|check]（在課程資料夾裡執行）
+執行：uv run discord_alert.py [--port 序列埠] [--mode detect|test|check]（在專案資料夾裡執行）
 不加 --mode 會先問要用哪一種模式。
 需要套件：pyserial、requests
 """</span>
@@ -1834,13 +1834,13 @@
         <p class="ex-goal"><b>目標</b>：在網頁上看即時讀值，用按鈕布防、撤防。</p>
         <p>電腦上的 Python 開一個網頁，即時顯示距離、亮度、觸發距離和狀態。按鈕可以布防、撤防、靜音，也可以切到測試模式、送出測試通知。config.json 填了 Gmail 或 Discord，警報和測試時就會送出通知，結果顯示在事件紀錄裡。</p>
         <p class="ex-h">程式</p>
-        <p>存成課程資料夾裡的 dashboard.py，和 gmail_alert.py、discord_alert.py 放在同一個資料夾，才會送出通知。</p>
+        <p>存成 dashboard.py，和 gmail_alert.py、discord_alert.py 放在同一個資料夾，才會送出通知。</p>
 <!-- code:python/dashboard.py -->
 <div class="code" data-lang="py">
 <div class="code-bar"><span><span class="code-name">dashboard.py</span><span class="code-lines">508 行</span></span><button class="copy" type="button" aria-label="複製 dashboard.py">複製</button></div>
 <pre tabindex="0"><code data-lang="py"><span class="s">"""
 步驟 8：網頁儀表板（Uno 燒步驟 5 的主程式）
-執行：uv run dashboard.py [--port 序列埠] [--web-port 8000]（在課程資料夾裡執行）
+執行：uv run dashboard.py [--port 序列埠] [--web-port 8000]（在專案資料夾裡執行）
 需要套件：pyserial、flask、requests
 """</span>
 

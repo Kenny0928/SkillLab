@@ -224,12 +224,12 @@
       <h2 id="s7-h">自己試試看</h2>
       <p>vision_demo.py 用電腦的鏡頭，在同一個畫面上切換六種方法：HSV 和第 03 節的五種 AI 任務。</p>
       <h3>安裝</h3>
-      <p>先照<a href="setup.html#s3">環境安裝</a>講義建好課程資料夾，再在課程資料夾的終端機執行：</p>
+      <p>先照<a href="setup.html#s3">環境安裝</a>講義建好專案資料夾，再在專案資料夾的終端機執行：</p>
 <div class="code" data-lang="sh">
 <div class="code-bar"><span class="code-name">終端機</span><button class="copy" type="button" aria-label="複製 安裝 ultralytics">複製</button></div>
 <pre tabindex="0"><code data-lang="sh"><span class="f">uv</span> add ultralytics</code></pre>
 </div>
-      <p class="note">ultralytics 會一起裝 PyTorch 和 OpenCV，裝好約 1&nbsp;GB，下載要好幾分鐘，請在上課前裝好。每種方法第一次使用時，還會自動下載 3–8&nbsp;MB 的模型檔到課程資料夾。</p>
+      <p class="note">ultralytics 會一起裝 PyTorch 和 OpenCV，裝好約 1&nbsp;GB，下載要好幾分鐘，請在上課前裝好。每種方法第一次使用時，還會自動下載 3–8&nbsp;MB 的模型檔到專案資料夾。</p>
       <h3>執行</h3>
 <div class="code" data-lang="sh">
 <div class="code-bar"><span class="code-name">終端機</span><button class="copy" type="button" aria-label="複製 執行 vision_demo">複製</button></div>
@@ -258,20 +258,20 @@
         </div>
       </details>
       <h3>程式</h3>
-      <p>存成課程資料夾裡的 vision_demo.py。</p>
+      <p>存成 vision_demo.py。</p>
 <!-- code:python/vision_demo.py -->
 <div class="code" data-lang="py">
 <div class="code-bar"><span><span class="code-name">vision_demo.py</span><span class="code-lines">239 行</span></span><button class="copy" type="button" aria-label="複製 vision_demo.py">複製</button></div>
 <pre tabindex="0"><code data-lang="py"><span class="s">"""
 影像辨識試驗台：同一個畫面，試六種辨識方法
-執行：uv run vision_demo.py [--source 來源] [--task 方法]（在課程資料夾裡執行）
+執行：uv run vision_demo.py [--source 來源] [--task 方法]（在專案資料夾裡執行）
   --source  0：電腦鏡頭（預設）；1：第二支鏡頭
             http://ESP32-CAM的IP/capture：ESP32-CAM（範例 3 的程式）
             圖片或影片檔的路徑
   --task    hsv、classify、detect、segment、semantic、pose（預設 detect）
 畫面上按 1–6 切換方法，按 Q 或 Esc 結束。
 HSV 模式：用 HSV 視窗的滑桿調範圍；在畫面上點一下，終端機會印出那一點的 HSV。
-需要套件：ultralytics（uv add ultralytics）。每種方法第一次用，會自動下載模型到課程資料夾。
+需要套件：ultralytics（uv add ultralytics）。每種方法第一次用，會自動下載模型到專案資料夾。
 """</span>
 
 <span class="k">import</span> argparse

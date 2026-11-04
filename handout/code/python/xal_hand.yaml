@@ -1,5 +1,5 @@
 # X-AnyLabeling 的自訂模型：用 Hugging Face 上分享的手部偵測模型，先幫每張照片框出手
-# 存在課程資料夾。模型檔要先照講義匯出成 weights/hand_yolov8n.onnx
+# 存在專案資料夾。模型檔要先照講義匯出成 weights/hand_yolov8n.onnx
 type: yolov8
 name: hand_yolov8n
 display_name: Hand (Bingsu/adetailer)

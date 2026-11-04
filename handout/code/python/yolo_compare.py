@@ -1,6 +1,6 @@
 """
 YOLO 模型大小比較：同一張畫面給大小不同的模型各跑幾次，看「越大越準、但越慢」
-執行：uv run yolo_compare.py [--source 來源] [--models 模型 …] [--runs 次數] [--save]（在課程資料夾裡執行）
+執行：uv run yolo_compare.py [--source 來源] [--models 模型 …] [--runs 次數] [--save]（在專案資料夾裡執行）
   --source  0：電腦鏡頭（預設，抓一張畫面來比）；1：第二支鏡頭
             圖片或影片檔的路徑（影片取第一張畫面）
   --models  要比的模型，用空白隔開（預設 yolo26n.pt yolo26s.pt yolo26m.pt）
@@ -8,7 +8,7 @@ YOLO 模型大小比較：同一張畫面給大小不同的模型各跑幾次，
   --runs    每個模型跑幾次取平均（預設 5；另外先暖機一次，不算在內）
   --save    把每個模型的標註圖存成 compare_1_模型名.jpg、compare_2_…，可以並排比較
 毫秒數每台電腦差很多，要看的是模型之間差幾倍。
-需要套件：ultralytics（uv add ultralytics）。每個模型第一次用，會自動下載到課程資料夾。
+需要套件：ultralytics（uv add ultralytics）。每個模型第一次用，會自動下載到專案資料夾。
 """
 
 import argparse

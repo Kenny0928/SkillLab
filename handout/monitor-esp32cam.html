@@ -119,7 +119,7 @@
 <p class="note"><span class="nw">ESP32-CAM</span> 的規格、腳位和限制在 <a href="esp32-cam.html"><span class="nw">ESP32-CAM</span></a> 講義。</p>
 <h3>先讀</h3>
 <ul class="prose">
-<li><a href="setup.html">環境安裝</a>：裝好 Arduino&nbsp;IDE、ESP32 開發板套件、uv 和課程資料夾。</li>
+<li><a href="setup.html">環境安裝</a>：裝好 Arduino&nbsp;IDE、ESP32 開發板套件、uv 和專案資料夾。</li>
 <li><a href="esp32-cam.html"><span class="nw">ESP32-CAM</span></a>：第 03 節燒錄、範例 3。</li>
 <li><a href="vision.html">影像辨識</a>：第 03、04 節，看懂物件偵測的結果。</li>
 <li><a href="alarm-uno.html#step7">簡易防盜系統</a>：步驟 7 建立 Discord Webhook。這個專題沿用同一個 config.json。</li>
@@ -439,7 +439,7 @@ esp_err_t <span class="f">streamHandler</span>(httpd_req_t *req) {
 <p class="ex-tags"><span class="kind">Python</span></p>
 <p class="ex-goal"><b>目標</b>：照「系統怎麼判斷」的規則，連續 3 張有人才印出「有人來了」，冷卻時間內不重複。</p>
 <p class="ex-h">設定檔</p>
-<p>在課程資料夾的 config.json 加上 monitor 這一段，capture_url 換成步驟 2 的網址。discord 那一段和簡易防盜系統共用，還沒建 Webhook 也可以先做這一步：沒填的話程式只在終端機印出事件。</p>
+<p>在專案資料夾的 config.json 加上 monitor 這一段，capture_url 換成步驟 2 的網址。discord 那一段和簡易防盜系統共用，還沒建 Webhook 也可以先做這一步：沒填的話程式只在終端機印出事件。</p>
 <!-- code:python/monitor.config.example.json name=config.json -->
 <div class="code" data-lang="json">
 <div class="code-bar"><span><span class="code-name">config.json</span><span class="code-lines">13 行</span></span><button class="copy" type="button" aria-label="複製 config.json">複製</button></div>
@@ -460,13 +460,13 @@ esp_err_t <span class="f">streamHandler</span>(httpd_req_t *req) {
 </div>
 <!-- /code -->
 <p class="ex-h">程式</p>
-<p>存成課程資料夾裡的 monitor.py：</p>
+<p>存成 monitor.py：</p>
 <!-- code:python/monitor.py -->
 <div class="code" data-lang="py">
 <div class="code-bar"><span><span class="code-name">monitor.py</span><span class="code-lines">244 行</span></span><button class="copy" type="button" aria-label="複製 monitor.py">複製</button></div>
 <pre tabindex="0"><code data-lang="py"><span class="s">"""
 步驟 4、5：畫面交給 YOLO26 找人，連續幾張都有人就發 Discord 通知，附上截圖
-執行：uv run monitor.py [--source 網址] [--no-window]（在課程資料夾裡執行）
+執行：uv run monitor.py [--source 網址] [--no-window]（在專案資料夾裡執行）
   --source     http://ESP32-CAM的IP/capture，會蓋過 config.json 的 monitor.capture_url
                沒有板子時可以填 0（電腦鏡頭），先測試判斷和通知
   --no-window  不開視窗，只在終端機印訊息，按 Ctrl+C 結束
@@ -508,7 +508,7 @@ esp_err_t <span class="f">streamHandler</span>(httpd_req_t *req) {
 <span class="k">def</span> <span class="f">load_config</span>():
     <span class="s">"""讀取同資料夾的 config.json，回傳 monitor 設定和 Webhook 網址（沒填就是 None）。"""</span>
     <span class="k">if</span> <span class="k">not</span> <span class="n">CONFIG_PATH</span>.<span class="f">exists</span>():
-        sys.<span class="f">exit</span>(<span class="s">"找不到 config.json：照講義步驟 4，在課程資料夾建立 config.json。"</span>)
+        sys.<span class="f">exit</span>(<span class="s">"找不到 config.json：照講義步驟 4，在專案資料夾建立 config.json。"</span>)
     <span class="k">try</span>:
         cfg = json.<span class="f">loads</span>(<span class="n">CONFIG_PATH</span>.<span class="f">read_text</span>(encoding=<span class="s">"utf-8"</span>))
     <span class="k">except</span> json.<span class="t">JSONDecodeError</span> <span class="k">as</span> error:

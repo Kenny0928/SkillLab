@@ -1,6 +1,6 @@
 """
 步驟 7：用 Python 發 Discord 訊息（Uno 燒步驟 5 的主程式）
-執行：uv run discord_alert.py [--port 序列埠] [--mode detect|test|check]（在課程資料夾裡執行）
+執行：uv run discord_alert.py [--port 序列埠] [--mode detect|test|check]（在專案資料夾裡執行）
 不加 --mode 會先問要用哪一種模式。
 需要套件：pyserial、requests
 """

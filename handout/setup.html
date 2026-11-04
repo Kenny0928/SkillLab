@@ -50,22 +50,8 @@
 <li><b>網路</b>：全部下載加起來好幾 GB，請用穩定、不限流量的網路。</li>
 <li><b>用自己的電腦</b>：學校電腦可能沒有安裝軟體的權限，或裝了還原卡，重新開機後裝好的東西全部消失。</li>
 <li><b>USB 傳輸線</b>：有些 USB 線只能充電，不能傳資料。用這種線，板子的燈會亮，電腦卻找不到板子。買線時看清楚品名寫「傳輸」；手邊的線不確定時，換一條試。Mac 只有 USB-C 孔時，用 USB-C 轉接頭，或直接買 USB-C 接頭的線。</li>
+<li><b>專案資料夾</b>：自己建一個資料夾，放這門課的 Arduino 和 Python 程式，下面說的「專案資料夾」都是指它。路徑不要有中文、空格，也不要放在 OneDrive 會同步的資料夾（Windows 的「文件」「桌面」常常是）。</li>
 </ul>
-      <h3>課程資料夾</h3>
-      <p>在下面的位置建立一個叫 skilllab 的資料夾。之後所有的 Python 程式、Arduino 程式都放在這個資料夾裡。</p>
-<div class="os-panel" data-os="win">
-<h4 class="os-name">Windows</h4>
-<p>打開檔案總管，左邊點「本機」→「本機磁碟 (C:)」，在空白處按右鍵 →「新增 → 資料夾」，名稱打 skilllab，位置是 <code>C:\skilllab</code>。</p>
-</div>
-<div class="os-panel" data-os="mac">
-<h4 class="os-name">macOS</h4>
-<p>在 Finder 按 Command＋Shift＋H 打開個人專屬資料夾，再按 Command＋Shift＋N 新增檔案夾，名稱打 skilllab，位置是 <code>~/skilllab</code>。</p>
-</div>
-<div class="os-panel" data-os="linux">
-<h4 class="os-name">Linux</h4>
-<p>在檔案管理員打開家目錄，在空白處按右鍵 →「新增資料夾」，名稱打 skilllab，位置是 <code>~/skilllab</code>。</p>
-</div>
-      <p class="note">路徑不要有中文、空格，也不要放在 OneDrive 會同步的資料夾（Windows 的「文件」「桌面」常常是）。</p>
     </section>
     <section class="sec" id="s2" aria-labelledby="s2-h">
       <p class="sec-no">02</p>
@@ -156,7 +142,7 @@
 </details>
 <ol class="prose">
 <li>Arduino IDE「檔案 → 新增 sketch」，把編輯區的內容全部換成上面的 hello.ino。</li>
-<li>「檔案 → 另存新檔」，位置選課程資料夾，名稱打 hello。Arduino IDE 會在課程資料夾裡建立 hello 資料夾，hello.ino 放在裡面。</li>
+<li>「檔案 → 另存新檔」，位置選專案資料夾，名稱打 hello。Arduino IDE 會在專案資料夾裡建立 hello 資料夾，hello.ino 放在裡面。</li>
 <li>「工具 → 開發板」選你的板子：Uno 選 Arduino Uno；ESP32 DevKit 選 ESP32 Dev Module。</li>
 <li>「工具 → 連接埠」選板子的連接埠，按上傳（向右的箭頭）。</li>
 <li>上傳完成後打開「序列埠監控視窗」，速率是 9600，每秒出現一行 hello 和數字就成功。</li>
@@ -204,30 +190,22 @@
 <pre tabindex="0"><code data-lang="sh"><span class="f">uv</span> <span class="n">--version</span></code></pre>
 </div>
       <p class="note">這種指令會從網路下載程式並執行。只貼官方網站給的指令（uv 的官方網站是 <a href="https://docs.astral.sh/uv/" target="_blank" rel="noopener">docs.astral.sh/uv</a>），來路不明的不要貼。</p>
-      <h3>在課程資料夾打開終端機</h3>
+      <h3>在專案資料夾打開終端機</h3>
 <div class="os-panel" data-os="win">
 <h4 class="os-name">Windows</h4>
-<p>用檔案總管打開 C:\skilllab，在網址列輸入 powershell 後按 Enter。</p>
+<p>用檔案總管打開專案資料夾，在網址列輸入 powershell 後按 Enter。</p>
 </div>
 <div class="os-panel" data-os="mac">
 <h4 class="os-name">macOS</h4>
-<p>打開終端機，輸入：</p>
-<div class="code" data-lang="sh">
-<div class="code-bar"><span class="code-name">終端機</span><button class="copy" type="button" aria-label="複製 macOS 進入課程資料夾">複製</button></div>
-<pre tabindex="0"><code data-lang="sh"><span class="f">cd</span> ~/skilllab</code></pre>
-</div>
+<p>打開終端機，輸入 cd 和一個空格，把專案資料夾從 Finder 拖進終端機視窗，再按 Enter。</p>
 </div>
 <div class="os-panel" data-os="linux">
 <h4 class="os-name">Linux</h4>
-<p>打開終端機，輸入：</p>
-<div class="code" data-lang="sh">
-<div class="code-bar"><span class="code-name">終端機</span><button class="copy" type="button" aria-label="複製 Linux 進入課程資料夾">複製</button></div>
-<pre tabindex="0"><code data-lang="sh"><span class="f">cd</span> ~/skilllab</code></pre>
+<p>打開終端機，輸入 cd 和一個空格，把專案資料夾從檔案管理員拖進終端機視窗，再按 Enter。</p>
 </div>
-</div>
-      <p class="note">第 04 節裝好 VS Code 之後，用 VS Code 裡的終端機更方便，它會直接開在課程資料夾。</p>
+      <p class="note">第 04 節裝好 VS Code 之後，用 VS Code 裡的終端機更方便，它會直接開在專案資料夾。</p>
       <h3>裝好 Python 和套件</h3>
-      <p>在課程資料夾的終端機貼上這四行執行：</p>
+      <p>在專案資料夾的終端機貼上這四行執行：</p>
 <div class="code" data-lang="sh">
 <div class="code-bar"><span class="code-name">終端機</span><button class="copy" type="button" aria-label="複製 裝好 Python 和套件">複製</button></div>
 <pre tabindex="0"><code data-lang="sh"><span class="f">uv</span> python install 3.13
@@ -237,11 +215,11 @@
 </div>
 <ul class="prose">
 <li><b>uv python install 3.13</b>：下載 Python 3.13。電腦原本有的 Python（包括 Anaconda）不會被改到。</li>
-<li><b>uv init --bare --python 3.13</b>：把課程資料夾設定成 Python 專案，產生 <code>pyproject.toml</code>。</li>
+<li><b>uv init --bare --python 3.13</b>：把專案資料夾設定成 Python 專案，產生 <code>pyproject.toml</code>。</li>
 <li><b>uv python pin 3.13</b>：產生 <code>.python-version</code>，這個資料夾固定用 Python 3.13。</li>
 <li><b>uv add --managed-python pyserial requests flask</b>：建立虛擬環境 <code>.venv</code>，裝 pyserial、requests、flask 三個套件。<code>--managed-python</code> 讓 .venv 用 uv 下載的 Python；少了它，電腦裡有 Anaconda 時，uv 可能改用 Anaconda 的 Python。</li>
 </ul>
-      <p>做完課程資料夾裡會多出這些：</p>
+      <p>做完專案資料夾裡會多出這些：</p>
 <div class="table-wrap"><table class="tbl"><thead><tr><th scope="col">檔案</th><th scope="col">用途</th></tr></thead><tbody>
 <tr><th scope="row"><code>pyproject.toml</code></th><td>這個資料夾要用的 Python 版本和套件</td></tr>
 <tr><th scope="row"><code>uv.lock</code></th><td>每個套件裝到的確切版本</td></tr>
@@ -254,7 +232,7 @@
 <div class="code-bar"><span class="code-name">終端機</span><button class="copy" type="button" aria-label="複製 確認 Python 版本">複製</button></div>
 <pre tabindex="0"><code data-lang="sh"><span class="f">uv</span> run python <span class="n">--version</span></code></pre>
 </div>
-      <p>出現 Python 3.13 開頭的版本就成功。每個專題的 Python 程式都放在課程資料夾，用「uv run 檔名.py」執行。三個系統都一樣，不用先啟用虛擬環境。</p>
+      <p>出現 Python 3.13 開頭的版本就成功。每個專題的 Python 程式都放在專案資料夾，用「uv run 檔名.py」執行。三個系統都一樣，不用先啟用虛擬環境。</p>
       <h3>加套件</h3>
 <div class="code" data-lang="sh">
 <div class="code-bar"><span class="code-name">終端機</span><button class="copy" type="button" aria-label="複製 加套件">複製</button></div>
@@ -296,13 +274,13 @@
 <tr><th scope="row">Error Lens</th><td>把錯誤訊息直接顯示在出錯的那一行旁邊。</td></tr>
 <tr><th scope="row">Serial Monitor（Microsoft）</th><td>在 VS Code 裡看序列埠。和 Python 程式不能同時打開同一個序列埠。</td></tr>
 <tr class="grp"><th colspan="2" scope="colgroup">不要裝</th></tr>
-<tr><th scope="row">Code Runner</th><td>執行時用的 Python 不一定是課程資料夾的 .venv，會出現「明明裝了套件卻說找不到」。</td></tr>
+<tr><th scope="row">Code Runner</th><td>執行時用的 Python 不一定是專案資料夾的 .venv，會出現「明明裝了套件卻說找不到」。</td></tr>
 </tbody></table></div>
       <p class="note">認明發行者（括號裡的名字）。名字很像、發行者不同的延伸模組不要裝。</p>
-      <h3>打開課程資料夾</h3>
+      <h3>打開專案資料夾</h3>
 <ol class="prose">
-<li>「檔案 → 開啟資料夾」，選 skilllab。要開資料夾，不是只開一個檔案：只開檔案時，VS Code 不會用資料夾裡的 .venv。</li>
-<li>問「您是否信任此資料夾中檔案的作者?」時，課程資料夾按「是，我信任作者」。來路不明的資料夾不要按信任。</li>
+<li>「檔案 → 開啟資料夾」，選專案資料夾。要開資料夾，不是只開一個檔案：只開檔案時，VS Code 不會用資料夾裡的 .venv。</li>
+<li>問「您是否信任此資料夾中檔案的作者?」時，自己建的專案資料夾按「是，我信任作者」。來路不明的資料夾不要按信任。</li>
 <li>在左邊「檔案總管」按「新增檔案...」圖示，檔名打 check_env.py，把下面 check_env.py 的內容貼上，存檔。
 <details class="fold">
 <summary><span><span class="tag">程式碼</span>check_env.py</span></summary>
@@ -371,12 +349,12 @@ problems = <span class="n">0</span>
     detail = <span class="s">f"{</span>v.major<span class="s">}.{</span>v.minor<span class="s">}.{</span>v.micro<span class="s">}（{</span>where<span class="s">}）"</span>
     <span class="k">if</span> <span class="k">not</span> in_venv:
         ok = <span class="n">None</span> <span class="k">if</span> (v.major, v.minor) == <span class="n">PYTHON_VERSION</span> <span class="k">else</span> <span class="n">False</span>
-        <span class="f">report</span>(ok, <span class="s">"Python"</span>, detail, <span class="s">"在課程資料夾用 uv run check_env.py 執行，才會用到課程資料夾的 .venv"</span>)
+        <span class="f">report</span>(ok, <span class="s">"Python"</span>, detail, <span class="s">"在專案資料夾用 uv run check_env.py 執行，才會用到專案資料夾的 .venv"</span>)
     <span class="k">elif</span> (v.major, v.minor) != <span class="n">PYTHON_VERSION</span>:
-        <span class="f">report</span>(<span class="n">False</span>, <span class="s">"Python"</span>, detail, <span class="s">"在課程資料夾執行 uv python pin 3.13，再執行 uv sync --managed-python"</span>)
+        <span class="f">report</span>(<span class="n">False</span>, <span class="s">"Python"</span>, detail, <span class="s">"在專案資料夾執行 uv python pin 3.13，再執行 uv sync --managed-python"</span>)
     <span class="k">elif</span> <span class="k">not</span> <span class="n">UV_PYTHON</span>.<span class="f">search</span>(<span class="t">str</span>(<span class="t">Path</span>(sys.base_prefix).<span class="f">resolve</span>())):
         <span class="f">report</span>(<span class="n">None</span>, <span class="s">"Python"</span>, <span class="s">f"{</span>detail<span class="s">}，不是 uv 裝的 Python：{</span>sys.base_prefix<span class="s">}"</span>,
-               <span class="s">"刪掉課程資料夾裡的 .venv 資料夾，再執行 uv sync --managed-python"</span>)
+               <span class="s">"刪掉專案資料夾裡的 .venv 資料夾，再執行 uv sync --managed-python"</span>)
     <span class="k">else</span>:
         <span class="f">report</span>(<span class="n">True</span>, <span class="s">"Python"</span>, detail)
 
@@ -389,7 +367,7 @@ problems = <span class="n">0</span>
         <span class="k">except</span> importlib.metadata.<span class="t">PackageNotFoundError</span>:
             missing.<span class="f">append</span>(name)
     <span class="k">if</span> missing:
-        <span class="f">report</span>(<span class="n">False</span>, <span class="s">"套件"</span>, <span class="s">"缺少 "</span> + <span class="s">"、"</span>.<span class="f">join</span>(missing), <span class="s">"在課程資料夾執行 uv add "</span> + <span class="s">" "</span>.<span class="f">join</span>(missing))
+        <span class="f">report</span>(<span class="n">False</span>, <span class="s">"套件"</span>, <span class="s">"缺少 "</span> + <span class="s">"、"</span>.<span class="f">join</span>(missing), <span class="s">"在專案資料夾執行 uv add "</span> + <span class="s">" "</span>.<span class="f">join</span>(missing))
     <span class="k">else</span>:
         <span class="f">report</span>(<span class="n">True</span>, <span class="s">"套件"</span>, <span class="s">"、"</span>.<span class="f">join</span>(found))
 
@@ -428,7 +406,7 @@ problems = <span class="n">0</span>
         <span class="k">import</span> serial
         <span class="k">import</span> serial.tools.list_ports
     <span class="k">except</span> <span class="t">ImportError</span>:
-        <span class="f">report</span>(<span class="n">False</span>, <span class="s">"序列埠"</span>, <span class="s">"沒有 pyserial，無法檢查"</span>, <span class="s">"在課程資料夾執行 uv add pyserial"</span>)
+        <span class="f">report</span>(<span class="n">False</span>, <span class="s">"序列埠"</span>, <span class="s">"沒有 pyserial，無法檢查"</span>, <span class="s">"在專案資料夾執行 uv add pyserial"</span>)
         <span class="k">return</span>
 
     <span class="c"># 只看 USB 裝置；macOS 的藍牙、除錯埠沒有 VID，會被排除</span>
@@ -504,7 +482,7 @@ problems = <span class="n">0</span>
 </details>
 </li>
 <li>check_env.py 打開時，右下角的 Python 版本旁邊要看到 .venv。不是的話，按 Ctrl＋Shift＋P（macOS 是 Command＋Shift＋P）打開命令選擇區，輸入 Python: Select Interpreter，選有 .venv 的那一個。</li>
-<li>「終端機 → 新增終端」會在下方開一個終端機，位置就在課程資料夾，uv 指令直接在這裡打。Windows 開的是 PowerShell。</li>
+<li>「終端機 → 新增終端」會在下方開一個終端機，位置就在專案資料夾，uv 指令直接在這裡打。Windows 開的是 PowerShell。</li>
 </ol>
       <h3>確認</h3>
       <p>打開 check_env.py，按右上角的 ▶（執行 Python 檔案），下方終端機出現環境驗收的結果。這時板子還沒接也沒關係，序列埠和板子兩項到第 07 節再處理。</p>
@@ -557,7 +535,7 @@ config.json</code></pre>
 </ol>
       <p class="note">上傳 GitHub（「發布分支」）之前確認兩件事：存放庫選私人；變更清單裡沒有 config.json。公開存放庫裡的密碼，很快就會被自動掃描的程式找到並拿去用。</p>
       <h3>確認</h3>
-      <p>「原始檔控制」裡有第一個提交，訊息寫「課程資料夾」。</p>
+      <p>「原始檔控制」裡有第一個提交，訊息寫「建立專案」。</p>
     </section>
     <section class="sec" id="s6" aria-labelledby="s6-h">
       <p class="sec-no">06</p>
@@ -576,7 +554,7 @@ config.json</code></pre>
       <h3>資安</h3>
 <ol class="prose">
 <li><b>密碼、金鑰不貼給 AI</b>：Gmail 應用程式密碼、Discord Webhook 網址、Wi-Fi 密碼、API 金鑰都放在 config.json；給 AI 看的是 config.example.json。</li>
-<li><b>代理看得到 config.json</b>：代理讀得到整個課程資料夾，所以 config.json 只放可以撤銷的東西。Gmail 用應用程式密碼，不用帳號本身的密碼；專題通知另外開一個 Gmail 帳號；課程結束就撤銷應用程式密碼、刪掉 Webhook。</li>
+<li><b>代理看得到 config.json</b>：代理讀得到整個專案資料夾，所以 config.json 只放可以撤銷的東西。Gmail 用應用程式密碼，不用帳號本身的密碼；專題通知另外開一個 Gmail 帳號；課程結束就撤銷應用程式密碼、刪掉 Webhook。</li>
 <li><b>權限不要全開</b>：Codex 不要選完整存取（Full access），Claude Code 不要開略過權限（bypass permissions）。代理要執行指令時，看懂再按允許；sudo、刪除檔案、curl … | sh、安裝套件這幾種要特別看。</li>
 <li><b>AI 建議的套件先查</b>：到 <a href="https://pypi.org/" target="_blank" rel="noopener">pypi.org</a> 確認套件真的存在、名字沒有拼錯。有人專門註冊和熱門套件名字很像的假套件。Arduino 程式庫從 Arduino IDE 的「程式庫管理員」安裝。</li>
 <li><b>只從官方網站下載</b>：軟體和驅動程式用本講義各步驟裡的連結；搜尋結果裡的驅動程式下載站，可能夾帶其他程式。</li>
@@ -631,7 +609,7 @@ config.json</code></pre>
 <ul class="prose">
 <li><b>板子的燈會亮，電腦卻找不到板子</b>：用到只能充電的 USB 線。換一條傳輸線。</li>
 <li><b>ESP32 上傳停在 Connecting…，最後出現 Failed to connect to ESP32</b>：板子沒有進入燒錄模式。看到 Connecting… 時按住 BOOT 鍵，開始寫入後再放開。</li>
-<li><b>No module named 'serial'（或其他套件名稱）</b>：沒有用 uv run 執行，或套件還沒裝。在課程資料夾用 uv run 執行；還是一樣，執行 uv add 加上套件名稱。</li>
+<li><b>No module named 'serial'（或其他套件名稱）</b>：沒有用 uv run 執行，或套件還沒裝。在專案資料夾用 uv run 執行；還是一樣，執行 uv add 加上套件名稱。</li>
 <li><b>pip install 了，還是說找不到套件</b>：pip 把套件裝到電腦裡別的 Python。改用 uv add 套件名稱。</li>
 <li><b>'ledcSetup' was not declared in this scope</b>：AI 寫的是 ESP32 2.x 版的寫法。告訴 AI「我用的是 ESP32 Arduino 3.x 版」，請它改寫。</li>
 <li><b>序列埠監控視窗出現亂碼</b>：視窗的速率和程式裡 Serial.begin 的數字不一樣。hello 範例用 9600。</li>
@@ -658,7 +636,7 @@ config.json</code></pre>
 <ul class="prose">
 <li><b>輸入 uv 出現 command not found</b>：裝完 uv 還沒開新的終端機視窗。關掉再開一個。</li>
 <li><b>連接埠清單裡只有 /dev/cu.Bluetooth-Incoming-Port</b>：電腦沒有認到板子。換一條傳輸線；USB-C 轉接頭或集線器也換一個試。</li>
-<li><b>出現 CERTIFICATE_VERIFY_FAILED</b>：用的不是 uv 裝的 Python。在課程資料夾用 uv run 執行；還是一樣，刪掉課程資料夾裡的 .venv 資料夾，再執行 uv sync --managed-python。</li>
+<li><b>出現 CERTIFICATE_VERIFY_FAILED</b>：用的不是 uv 裝的 Python。在專案資料夾用 uv run 執行；還是一樣，刪掉專案資料夾裡的 .venv 資料夾，再執行 uv sync --managed-python。</li>
 <li><b>用 localhost:5000 打開網頁看到 403</b>：macOS 的 AirPlay 接收器佔用 5000 埠。網頁程式改用 8000 埠。</li>
 </ul>
 </div>

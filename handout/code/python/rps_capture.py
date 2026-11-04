@@ -1,11 +1,11 @@
 """
 微專題 03 步驟 1：用網路攝影機拍剪刀石頭布的照片，之後用 X-AnyLabeling 標記
-執行：uv run rps_capture.py [--source 來源]（在課程資料夾裡執行）
+執行：uv run rps_capture.py [--source 來源]（在專案資料夾裡執行）
   --source  0：電腦鏡頭（預設）；1：第二支鏡頭
 畫面上按 1（rock）、2（paper）、3（scissors）開始連拍：先倒數 2 秒讓手就位，
 接著每 0.5 秒存一張，共 10 張。連拍時一直比同一個手勢，邊拍邊換左右手、角度、遠近、位置。
 按 Q 或 Esc 結束。
-照片存在課程資料夾的 photos/，檔名是 rock_0001.jpg、paper_0001.jpg……
+照片存在專案資料夾的 photos/，檔名是 rock_0001.jpg、paper_0001.jpg……
 已經有的照片不會被蓋掉，編號接著往下，所以可以分好幾次、換好幾個人拍。
 需要套件：ultralytics（uv add ultralytics，會一起裝好 OpenCV）。
 """
@@ -19,7 +19,7 @@ from pathlib import Path
 import cv2
 
 KEYS = {ord("1"): "rock", ord("2"): "paper", ord("3"): "scissors"}
-PHOTOS = Path("photos")  # 相對於課程資料夾
+PHOTOS = Path("photos")  # 相對於專案資料夾
 READY = 2      # 按下去以後倒數幾秒才開始拍
 EVERY = 0.5    # 每隔幾秒拍一張
 BURST = 10     # 一次連拍幾張

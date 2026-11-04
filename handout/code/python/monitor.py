@@ -1,6 +1,6 @@
 """
 步驟 4、5：畫面交給 YOLO26 找人，連續幾張都有人就發 Discord 通知，附上截圖
-執行：uv run monitor.py [--source 網址] [--no-window]（在課程資料夾裡執行）
+執行：uv run monitor.py [--source 網址] [--no-window]（在專案資料夾裡執行）
   --source     http://ESP32-CAM的IP/capture，會蓋過 config.json 的 monitor.capture_url
                沒有板子時可以填 0（電腦鏡頭），先測試判斷和通知
   --no-window  不開視窗，只在終端機印訊息，按 Ctrl+C 結束
@@ -42,7 +42,7 @@ FAIL_REMIND = 10             # 拿不到畫面時，每幾秒提醒一次，不�
 def load_config():
     """讀取同資料夾的 config.json，回傳 monitor 設定和 Webhook 網址（沒填就是 None）。"""
     if not CONFIG_PATH.exists():
-        sys.exit("找不到 config.json：照講義步驟 4，在課程資料夾建立 config.json。")
+        sys.exit("找不到 config.json：照講義步驟 4，在專案資料夾建立 config.json。")
     try:
         cfg = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
     except json.JSONDecodeError as error:

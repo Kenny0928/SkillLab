@@ -48,7 +48,7 @@ updated: 2026-10
 
 ### 先讀
 
-- [環境安裝](setup.html)：裝好 Arduino IDE、ESP32 開發板套件、uv 和課程資料夾。
+- [環境安裝](setup.html)：裝好 Arduino IDE、ESP32 開發板套件、uv 和專案資料夾。
 - [ESP32-CAM](esp32-cam.html)：第 03 節燒錄、範例 3。
 - [影像辨識](vision.html)：第 03、04 節，看懂物件偵測的結果。
 - [簡易防盜系統](alarm-uno.html#step7)：步驟 7 建立 Discord Webhook。這個專題沿用同一個 config.json。
@@ -163,13 +163,13 @@ IP 換成步驟 2 序列埠印出的。
 
 #### 設定檔
 
-在課程資料夾的 config.json 加上 monitor 這一段，capture_url 換成步驟 2 的網址。discord 那一段和簡易防盜系統共用，還沒建 Webhook 也可以先做這一步：沒填的話程式只在終端機印出事件。
+在專案資料夾的 config.json 加上 monitor 這一段，capture_url 換成步驟 2 的網址。discord 那一段和簡易防盜系統共用，還沒建 Webhook 也可以先做這一步：沒填的話程式只在終端機印出事件。
 
 @code python/monitor.config.example.json name=config.json
 
 #### 程式
 
-存成課程資料夾裡的 monitor.py：
+存成 monitor.py：
 
 @code python/monitor.py
 

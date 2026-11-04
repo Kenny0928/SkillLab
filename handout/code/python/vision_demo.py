@@ -1,13 +1,13 @@
 """
 影像辨識試驗台：同一個畫面，試六種辨識方法
-執行：uv run vision_demo.py [--source 來源] [--task 方法]（在課程資料夾裡執行）
+執行：uv run vision_demo.py [--source 來源] [--task 方法]（在專案資料夾裡執行）
   --source  0：電腦鏡頭（預設）；1：第二支鏡頭
             http://ESP32-CAM的IP/capture：ESP32-CAM（範例 3 的程式）
             圖片或影片檔的路徑
   --task    hsv、classify、detect、segment、semantic、pose（預設 detect）
 畫面上按 1–6 切換方法，按 Q 或 Esc 結束。
 HSV 模式：用 HSV 視窗的滑桿調範圍；在畫面上點一下，終端機會印出那一點的 HSV。
-需要套件：ultralytics（uv add ultralytics）。每種方法第一次用，會自動下載模型到課程資料夾。
+需要套件：ultralytics（uv add ultralytics）。每種方法第一次用，會自動下載模型到專案資料夾。
 """
 
 import argparse

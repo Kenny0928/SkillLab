@@ -1,0 +1,1681 @@
+<!doctype html>
+<!-- 由 content/handout/color.md 產生（node tools/md2html.mjs color），內容要改 md，不要直接改這個檔 -->
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>色彩辨識 以 RGB、HSV 為例｜SkillLab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="stylesheet" href="../assets/handout.css">
+</head>
+<body class="hd">
+<header class="topbar"><div class="topbar-in">
+  <a class="brand" href="../index.html">SkillLab</a><span class="sep">/</span>
+  <a href="../handout.html">講義</a><span class="sep">/</span>
+  <span class="here">色彩辨識</span>
+</div></header>
+
+<div class="page has-toc">
+<header class="doc-head">
+<p class="kicker" data-type="concept"><span class="type-tag">觀念</span>以 RGB、HSV 為例</p>
+<h1>色彩辨識<span class="badge">初稿・尚未實機測試</span></h1>
+<p class="lead">用顏色在畫面裡找出指定的東西，是最早、也最常用的電腦視覺技術之一。這份講義說明電腦怎麼表示顏色、為什麼常改用 HSV、適合用在什麼情況、什麼情況下會失效，最後用網路攝影機或 <span class="nw">ESP32-CAM</span> 拍，讓電腦上的 Python 找出畫面裡的便利貼。</p>
+<p class="meta"><span><b>範例</b>　找出黃色、粉紅色的便利貼</span><span><b>相機</b>　網路攝影機（筆電內建或 USB），或 AI&nbsp;Thinker&nbsp;<span class="nw">ESP32-CAM</span></span><span><b>電腦</b>　Windows、macOS、Linux，Python 3.13（uv）</span></p>
+</header>
+<nav class="toc" aria-label="目錄">
+<p class="toc-h">目錄</p>
+<ol>
+<li><a href="#s1"><span class="n">01</span>為什麼用顏色找東西</a></li>
+<li><a href="#s2"><span class="n">02</span>電腦怎麼表示顏色：RGB</a></li>
+<li><a href="#s3"><span class="n">03</span>HSV：把顏色和亮度分開</a></li>
+<li><a href="#s4"><span class="n">04</span>從顏色到物體：五個步驟</a></li>
+<li><a href="#s5"><span class="n">05</span>常見的使用情境</a></li>
+<li><a href="#s6"><span class="n">06</span>相機只是輸入</a></li>
+<li><a href="#s7"><span class="n">07</span>動手做：找出便利貼</a></li>
+<li><a href="#s8"><span class="n">08</span>什麼情況下會失效</a></li>
+<li><a href="#s9"><span class="n">09</span>下一步</a></li>
+<li><a href="#s10"><span class="n">10</span>名詞對照</a></li>
+</ol>
+</nav>
+<main class="doc">
+<section class="sec" id="s1" aria-labelledby="s1-h">
+<p class="sec-no">01</p>
+<h2 id="s1-h">為什麼用顏色找東西</h2>
+<p class="lead-q">「YOLO 什麼都認得，為什麼還要學用顏色找？」</p>
+<p>因為很多時候，你要找的東西<b>本來就是靠顏色和其他東西區分的</b>：生產線上的紅色瓶蓋、地上的黑色循線膠帶、機器人比賽的橘色球。這種情況下，寫一條「H 在 25 到 35 之間」的規則，就比訓練一個模型簡單得多。</p>
+<div class="table-wrap lead-in"><table class="tbl stack"><thead><tr><th></th><th scope="col">色彩辨識</th><th scope="col">AI 物件偵測（YOLO）</th></tr></thead><tbody>
+<tr><th scope="row">要準備什麼</th><td data-label="色彩辨識">對著實物調幾個數字</td><td data-label="AI 物件偵測（YOLO）">拍照、標註、訓練（或用現成模型）</td></tr>
+<tr><th scope="row">認得什麼</th><td data-label="色彩辨識">一種顏色的一塊區域</td><td data-label="AI 物件偵測（YOLO）">學過的類別：人、杯子、你自己訓練的手勢</td></tr>
+<tr><th scope="row">速度</th><td data-label="色彩辨識">非常快，<span class="nw">ESP32-CAM</span> 板子上也跑得動</td><td data-label="AI 物件偵測（YOLO）">要電腦或有 AI 加速的板子</td></tr>
+<tr><th scope="row">結果好不好解釋</th><td data-label="色彩辨識">好：像素在範圍內就選，不在就不選</td><td data-label="AI 物件偵測（YOLO）">難：模型為什麼認錯，不容易說清楚</td></tr>
+<tr><th scope="row">最怕</th><td data-label="色彩辨識">光線改變、背景有同樣顏色</td><td data-label="AI 物件偵測（YOLO）">沒看過的物體、場景、角度</td></tr>
+</tbody></table></div>
+<p>兩者不是互相取代：很多系統先用顏色快速找出「可能是」的區域，再交給 AI 確認；也有反過來，AI 框出人之後，再用顏色分辨他穿哪一隊的球衣。</p>
+<p><a href="vision.html#s2">影像辨識</a>講義第 02 節簡單提過 HSV，這份講義從頭講一次，並且多了取樣、失效和對策。</p>
+<div class="ex-terms">
+<p class="ex-h">這一步的新名詞</p>
+<dl>
+<dt>色彩辨識（color detection）</dt><dd>依像素的顏色挑出畫面裡的區域，常叫「顏色篩選」或「色彩分割」。</dd>
+<dt>規則式方法</dt><dd>由人寫下判斷規則，不用訓練。相對的是從資料學出規則的 AI。</dd>
+</dl>
+</div>
+</section>
+<section class="sec" id="s2" aria-labelledby="s2-h">
+<p class="sec-no">02</p>
+<h2 id="s2-h">電腦怎麼表示顏色：RGB</h2>
+<p class="lead-q">「便利貼是黃色的，電腦看到的是什麼？」</p>
+<p>一張照片由很多<b>像素</b>組成，640×480 的畫面（叫 VGA，網路攝影機和 <span class="nw">ESP32-CAM</span> 都常用）共 307200 個像素。每個像素存三個數字：紅（R）、綠（G）、藍（B）的強度，各是 0 到 255。三個都是 255 是白色，都是 0 是黑色，R、G 高而 B 低就是黃色。</p>
+<figure class="figure panel lead-in">
+  <svg class="dg" viewBox="0 0 480 220" role="img" aria-label="便利貼的照片放大到看得見一格一格的像素，其中一格拉出來，是三個數字：R 250、G 225、B 70，用三條長條表示，最長是 255" xmlns="http://www.w3.org/2000/svg">
+    <text x="80" y="26" text-anchor="middle">放大後的照片</text>
+    <rect class="px-w" x="20" y="40" width="24" height="24"/>
+    <rect class="px-w" x="44" y="40" width="24" height="24"/>
+    <rect class="px-w" x="68" y="40" width="24" height="24"/>
+    <rect class="px-w" x="92" y="40" width="24" height="24"/>
+    <rect class="px-w" x="116" y="40" width="24" height="24"/>
+    <rect style="fill: #fae146; stroke: var(--face); stroke-width: 1" x="20" y="64" width="24" height="24"/>
+    <rect style="fill: #fae146; stroke: var(--face); stroke-width: 1" x="44" y="64" width="24" height="24"/>
+    <rect style="fill: #fae146; stroke: var(--face); stroke-width: 1" x="68" y="64" width="24" height="24"/>
+    <rect style="fill: #fae146; stroke: var(--face); stroke-width: 1" x="92" y="64" width="24" height="24"/>
+    <rect class="px-w" x="116" y="64" width="24" height="24"/>
+    <rect style="fill: #fae146; stroke: var(--face); stroke-width: 1" x="20" y="88" width="24" height="24"/>
+    <rect style="fill: #fae146; stroke: var(--face); stroke-width: 1" x="44" y="88" width="24" height="24"/>
+    <rect style="fill: #fae146; stroke: var(--face); stroke-width: 1" x="68" y="88" width="24" height="24"/>
+    <rect style="fill: #fae146; stroke: var(--face); stroke-width: 1" x="92" y="88" width="24" height="24"/>
+    <rect class="px-w" x="116" y="88" width="24" height="24"/>
+    <rect style="fill: #fae146; stroke: var(--face); stroke-width: 1" x="20" y="112" width="24" height="24"/>
+    <rect style="fill: #fae146; stroke: var(--face); stroke-width: 1" x="44" y="112" width="24" height="24"/>
+    <rect style="fill: #fae146; stroke: var(--face); stroke-width: 1" x="68" y="112" width="24" height="24"/>
+    <rect style="fill: #fae146; stroke: var(--face); stroke-width: 1" x="92" y="112" width="24" height="24"/>
+    <rect class="px-w" x="116" y="112" width="24" height="24"/>
+    <rect style="fill: #fae146; stroke: var(--face); stroke-width: 1" x="20" y="136" width="24" height="24"/>
+    <rect style="fill: #fae146; stroke: var(--face); stroke-width: 1" x="44" y="136" width="24" height="24"/>
+    <rect style="fill: #fae146; stroke: var(--face); stroke-width: 1" x="68" y="136" width="24" height="24"/>
+    <rect style="fill: #fae146; stroke: var(--face); stroke-width: 1" x="92" y="136" width="24" height="24"/>
+    <rect class="px-w" x="116" y="136" width="24" height="24"/>
+    <rect class="px-hl" x="68" y="88" width="24" height="24"/>
+    <line class="ln2 dash" x1="94" y1="100" x2="160" y2="100"/>
+    <text x="335" y="40" text-anchor="middle">一個像素</text>
+    <rect class="ln2" x="220" y="60" width="230" height="22"/>
+    <text class="tm" x="212" y="76" text-anchor="end">R 250</text>
+    <rect x="220" y="60" width="225.5" height="22" style="fill: #d9412e"/>
+    <rect class="ln2" x="220" y="100" width="230" height="22"/>
+    <text class="tm" x="212" y="116" text-anchor="end">G 225</text>
+    <rect x="220" y="100" width="202.9" height="22" style="fill: #3e9b4f"/>
+    <rect class="ln2" x="220" y="140" width="230" height="22"/>
+    <text class="tm" x="212" y="156" text-anchor="end">B 70</text>
+    <rect x="220" y="140" width="63.1" height="22" style="fill: #3466c8"/>
+    <text class="tm" x="450" y="196" text-anchor="end">最大 255</text>
+    <text class="tm" x="80" y="196" text-anchor="middle">640×480 個</text>
+  </svg>
+  <figcaption>照片由一格一格的像素組成。每個像素存三個 0 到 255 的數字：紅、綠、藍的強度。R、G 高、B 低，看起來就是黃色。</figcaption>
+</figure>
+<h3>OpenCV 的順序是 BGR</h3>
+<p>OpenCV 讀進來的畫面，三個數字的順序是 <b>B、G、R</b>，不是 R、G、B。用 OpenCV 的程式查一個像素，印出 <code>[70 225 250]</code> 才是黃色。拿網路上的取色器或繪圖軟體查到的 RGB 數字來比對，記得要反過來。</p>
+<h3>用 RGB 設範圍為什麼會失敗</h3>
+<p>直覺的做法是：「R 大於 200、G 大於 180、B 小於 120 就是黃色」。問題在光線。同一張黃色便利貼，換個情況拍，三個數字一起變了（數字由第 07 節的 color_numbers.py 算出，陰影是亮度減半，檯燈是減少綠和藍）：</p>
+<div class="table-wrap"><table class="tbl stack"><thead><tr><th scope="col">情況</th><th scope="col">RGB</th><th scope="col">HSV（OpenCV）</th></tr></thead><tbody>
+<tr><th scope="row">一般光線</th><td data-label="RGB"><span class="pin">[250, 225, 70]</span></td><td data-label="HSV（OpenCV）"><span class="pin">[26, 184, 250]</span></td></tr>
+<tr><th scope="row">在陰影裡</th><td data-label="RGB"><span class="pin">[125, 112, 35]</span></td><td data-label="HSV（OpenCV）"><span class="pin">[26, 184, 125]</span></td></tr>
+<tr><th scope="row">黃色檯燈下</th><td data-label="RGB"><span class="pin">[250, 191, 38]</span></td><td data-label="HSV（OpenCV）"><span class="pin">[22, 216, 250]</span></td></tr>
+<tr><th scope="row">白紙，黃色檯燈下</th><td data-label="RGB"><span class="pin">[240, 204, 129]</span></td><td data-label="HSV（OpenCV）"><span class="pin">[20, 118, 240]</span></td></tr>
+</tbody></table></div>
+<p>在陰影裡，R 從 250 掉到 125，上面那條規則就選不到了；把門檻放寬到 R 大於 100，牆壁、桌面、皮膚又全部被選進來。RGB 的三個數字同時混著「什麼顏色」和「多亮」，光線一變，三個都跟著變，很難用一個範圍框住。</p>
+<div class="ex-terms">
+<p class="ex-h">這一步的新名詞</p>
+<dl>
+<dt>像素（pixel）</dt><dd>影像裡最小的一格，存一個顏色。</dd>
+<dt>通道（channel）</dt><dd>每個像素裡的一個數字。RGB 影像有三個通道。</dd>
+<dt>RGB</dt><dd>用紅、綠、藍三種光的強度表示顏色，螢幕和相機都用這種方式。</dd>
+<dt>BGR</dt><dd>OpenCV 存影像的通道順序，內容和 RGB 一樣，只是順序相反。</dd>
+</dl>
+</div>
+</section>
+<section class="sec" id="s3" aria-labelledby="s3-h">
+<p class="sec-no">03</p>
+<h2 id="s3-h">HSV：把顏色和亮度分開</h2>
+<p>HSV 一樣用三個數字表示一個顏色，但三個數字的意思不同：</p>
+<div class="table-wrap lead-in"><table class="tbl stack"><thead><tr><th scope="col">通道</th><th scope="col">意思</th><th scope="col">OpenCV 的範圍</th><th scope="col">陰影會不會改變它</th></tr></thead><tbody>
+<tr><th scope="row">H 色相（Hue）</th><td data-label="意思">是什麼顏色：紅、黃、綠、藍……</td><td data-label="OpenCV 的範圍"><span class="pin">0–179</span></td><td data-label="陰影會不會改變它">幾乎不會</td></tr>
+<tr><th scope="row">S 飽和度（Saturation）</th><td data-label="意思">顏色多鮮豔；白、灰、黑都很低</td><td data-label="OpenCV 的範圍"><span class="pin">0–255</span></td><td data-label="陰影會不會改變它">稍微</td></tr>
+<tr><th scope="row">V 明度（Value）</th><td data-label="意思">多亮</td><td data-label="OpenCV 的範圍"><span class="pin">0–255</span></td><td data-label="陰影會不會改變它">主要改變這個</td></tr>
+</tbody></table></div>
+<figure class="figure panel">
+  <svg class="dg" viewBox="0 0 480 320" role="img" aria-label="HSV 圓柱。上方圓面的一圈是色相 H，依序是紅 0、黃 30、綠 60、青 90、藍 120、紫 150，紅色在 179 和 0 接起來；從圓心往外是飽和度 S；高度是明度 V，底部全黑。黃色便利貼在一般光線和陰影裡是同一個方向、不同高度的兩點：H 不變，V 變低" xmlns="http://www.w3.org/2000/svg">
+    <path class="ln2 dash" d="M 50 250 A 140 40 0 0 1 330 250"/>
+    <line class="ln" x1="50" y1="70" x2="50" y2="250"/>
+    <line class="ln" x1="330" y1="70" x2="330" y2="250"/>
+    <path class="ln" d="M 50 250 A 140 40 0 0 0 330 250"/>
+    <ellipse class="face" cx="190" cy="70" rx="140" ry="40"/>
+
+    <line class="ln2" x1="190" y1="70" x2="322" y2="70"/>
+    <path class="ln2" d="M 316 66 L 322 70 L 316 74"/>
+    <text class="tm" x="236" y="64" text-anchor="middle">S 越外越鮮豔</text>
+
+    <circle cx="50" cy="70" r="6" style="fill: #f2c500; stroke: var(--ink); stroke-width: 1"/>
+    <text x="42" y="75" text-anchor="end">黃 30</text>
+    <circle cx="120" cy="35" r="6" style="fill: #2e9e44; stroke: var(--ink); stroke-width: 1"/>
+    <text x="112" y="26" text-anchor="end">綠 60</text>
+    <circle cx="260" cy="35" r="6" style="fill: #1fa6b8; stroke: var(--ink); stroke-width: 1"/>
+    <text x="268" y="26">青 90</text>
+    <circle cx="330" cy="70" r="6" style="fill: #2d5bd3; stroke: var(--ink); stroke-width: 1"/>
+    <text x="338" y="75">藍 120</text>
+    <circle cx="260" cy="105" r="6" style="fill: #8e44c9; stroke: var(--ink); stroke-width: 1"/>
+    <text x="268" y="125">紫 150</text>
+    <circle cx="120" cy="105" r="6" style="fill: #e0352b; stroke: var(--ink); stroke-width: 1"/>
+    <text x="150" y="128" text-anchor="middle">紅 179／0</text>
+
+    <line class="ln dash" x1="78" y1="76" x2="78" y2="164"/>
+    <circle cx="78" cy="70" r="7" style="fill: #fae146; stroke: var(--ink); stroke-width: 1.25"/>
+    <circle cx="78" cy="170" r="7" style="fill: #7d7023; stroke: var(--ink); stroke-width: 1.25"/>
+    <text class="tm" x="90" y="134">H 不變</text>
+    <text class="tm" x="90" y="152">V 變低</text>
+    <text x="90" y="196">陰影 V 125</text>
+
+    <line class="ln" x1="410" y1="250" x2="410" y2="112"/>
+    <path class="ln" d="M 405 118 L 410 111 L 415 118"/>
+    <text x="420" y="122">V 亮</text>
+    <text x="420" y="255">暗</text>
+    <text class="tm" x="190" y="312" text-anchor="middle">底部 V = 0，全黑</text>
+  </svg>
+  <figcaption>HSV 圓柱：繞一圈是色相 H（OpenCV 的數字），從圓心往外是飽和度 S，高度是明度 V。黃色便利貼照到光是上方的點，在陰影裡是正下方的點：H 一樣，只有 V 變低。</figcaption>
+</figure>
+<p>回頭看上一節的表：一般光線和陰影裡，H、S 都是 26、184，只有 V 從 250 變成 125。黃色檯燈下 H 偏到 22，但還在黃色的範圍裡。所以找黃色便利貼，只要設定「H 在某個範圍、S 和 V 不能太低」，亮處和暗處都會被選到。</p>
+<p>表的最後一列也值得注意：白紙在黃色檯燈下，H 是 20、S 是 118，已經很接近黃色範圍的下緣。燈光的顏色就是 HSV 也躲不掉的問題，第 08 節會再談。</p>
+<h3>OpenCV 的 H 只到 179</h3>
+<p>色相本來是 0 到 360 度的一個圓。OpenCV 用 0 到 255 的整數存每個通道，360 放不下，所以把角度<b>除以 2</b>，H 變成 0 到 179。繪圖軟體、網路上的取色器多半用 0 到 360，數字要先除以 2 才能用；S、V 在那些工具裡常是 0 到 100%，要乘 2.55。</p>
+<h3>紅色跨過 0</h3>
+<p>色相是一個圓，紅色剛好在接頭的地方：偏橘的紅是 H 2、3，偏紫的紅是 H 175、176。只設一段「H 0 到 10」，會漏掉一半的紅色。粉紅色便利貼也一樣，H 多半落在 160 以上。這時要分成兩段，「H 170 到 179」<b>或</b>「H 0 到 8」，兩段的結果合起來。本講義的程式在 H min 大於 H max 時，自動當成跨過 0 處理。</p>
+<h3>常見顏色的範圍</h3>
+<div class="table-wrap"><table class="tbl stack"><thead><tr><th scope="col">顏色</th><th scope="col">H 大約在</th><th scope="col">備註</th></tr></thead><tbody>
+<tr><th scope="row">紅</th><td data-label="H 大約在"><span class="pin">0–8</span>、<span class="pin">170–179</span></td><td data-label="備註">跨過 0，要分兩段</td></tr>
+<tr><th scope="row">橘</th><td data-label="H 大約在"><span class="pin">8–20</span></td><td data-label="備註">和紅、黃都容易混</td></tr>
+<tr><th scope="row">黃</th><td data-label="H 大約在"><span class="pin">20–35</span></td><td data-label="備註">黃色便利貼多半在這裡</td></tr>
+<tr><th scope="row">綠</th><td data-label="H 大約在"><span class="pin">35–85</span></td><td data-label="備註">範圍很寬，淺綠和深綠差很多</td></tr>
+<tr><th scope="row">藍</th><td data-label="H 大約在"><span class="pin">95–130</span></td><td data-label="備註"></td></tr>
+<tr><th scope="row">紫</th><td data-label="H 大約在"><span class="pin">130–160</span></td><td data-label="備註"></td></tr>
+<tr><th scope="row">粉紅</th><td data-label="H 大約在"><span class="pin">155–179</span></td><td data-label="備註">螢光粉紅可能跨到 0 附近</td></tr>
+<tr><th scope="row">白、灰、黑</th><td data-label="H 大約在">不能用 H</td><td data-label="備註">看 S 低、V 高（白）或 V 低（黑）</td></tr>
+</tbody></table></div>
+<p>這張表只是起點。不同的相機、不同的便利貼，數字都會偏移，<b>實際範圍要在現場對著東西取樣</b>，第 07 節的程式就是做這件事；第 06 節會說明為什麼換了相機也要重新取樣。</p>
+<div class="ex-terms">
+<p class="ex-h">這一步的新名詞</p>
+<dl>
+<dt>HSV</dt><dd>用色相、飽和度、明度表示顏色。</dd>
+<dt>色相（hue）</dt><dd>顏色在色相環上的角度，回答「是什麼顏色」。</dd>
+<dt>飽和度（saturation）</dt><dd>顏色的鮮豔程度，越低越接近灰色。</dd>
+<dt>明度（value）</dt><dd>顏色的亮度。</dd>
+</dl>
+</div>
+</section>
+<section class="sec" id="s4" aria-labelledby="s4-h">
+<p class="sec-no">04</p>
+<h2 id="s4-h">從顏色到物體：五個步驟</h2>
+<p>選出一堆「黃色的像素」還不夠，程式要知道的是：便利貼在哪裡、有多大。從一張畫面到一個答案，通常是這五步：</p>
+<figure class="figure panel lead-in">
+  <svg class="dg" viewBox="0 0 480 160" role="img" aria-label="五個步驟由左到右：1 原本的畫面有一張便利貼和一支同色的鉛筆，轉成 HSV；2 依範圍做出黑白遮罩，便利貼和鉛筆是白的，還有零星的白點和一個小黑洞；3 去雜訊後白點和黑洞不見了；4 找出兩塊的輪廓，挑最大的便利貼；5 在畫面上框出便利貼並標出中心點" xmlns="http://www.w3.org/2000/svg">
+    <rect class="face" x="6" y="30" width="84" height="64"/>
+    <rect x="18" y="48" width="30" height="30" style="fill: #fae146; stroke: var(--ink); stroke-width: 1"/>
+    <rect x="64" y="38" width="7" height="48" style="fill: #e8c21e; stroke: var(--ink); stroke-width: 1"/>
+    <rect x="100" y="30" width="84" height="64" style="fill: var(--ink)"/>
+    <rect class="face" x="112" y="48" width="30" height="30"/>
+    <rect x="124" y="58" width="5" height="5" style="fill: var(--ink)"/>
+    <rect class="face" x="158" y="38" width="7" height="48"/>
+    <rect x="106" y="36" width="3" height="3" style="fill: var(--face)"/>
+    <rect x="148" y="40" width="3" height="3" style="fill: var(--face)"/>
+    <rect x="172" y="70" width="3" height="3" style="fill: var(--face)"/>
+    <rect x="130" y="86" width="3" height="3" style="fill: var(--face)"/>
+    <rect x="150" y="82" width="3" height="3" style="fill: var(--face)"/>
+    <rect x="108" y="84" width="3" height="3" style="fill: var(--face)"/>
+    <rect x="174" y="40" width="3" height="3" style="fill: var(--face)"/>
+    <rect x="194" y="30" width="84" height="64" style="fill: var(--ink)"/>
+    <rect class="face" x="206" y="48" width="30" height="30"/>
+    <rect class="face" x="252" y="38" width="7" height="48"/>
+    <rect x="288" y="30" width="84" height="64" style="fill: var(--ink)"/>
+    <rect class="hl" x="300" y="48" width="30" height="30" style="stroke-width: 2.5"/>
+    <rect x="346" y="38" width="7" height="48" style="fill: none; stroke: var(--face); stroke-width: 1.5"/>
+    <rect class="face" x="382" y="30" width="84" height="64"/>
+    <rect x="394" y="48" width="30" height="30" style="fill: #fae146; stroke: var(--ink); stroke-width: 1"/>
+    <rect x="440" y="38" width="7" height="48" style="fill: #e8c21e; stroke: var(--ink); stroke-width: 1"/>
+    <rect class="hl" x="390" y="44" width="38" height="38" style="stroke-width: 2"/>
+    <circle class="hl-fill" cx="409" cy="63" r="3.5"/>
+    <text x="48" y="122" text-anchor="middle">1 轉 HSV</text>
+    <text class="tm" x="48" y="144" text-anchor="middle">BGR→HSV</text>
+    <text x="142" y="122" text-anchor="middle">2 做遮罩</text>
+    <text class="tm" x="142" y="144" text-anchor="middle">範圍內變白</text>
+    <text x="236" y="122" text-anchor="middle">3 去雜訊</text>
+    <text class="tm" x="236" y="144" text-anchor="middle">開、閉運算</text>
+    <text x="330" y="122" text-anchor="middle">4 找輪廓</text>
+    <text class="tm" x="330" y="144" text-anchor="middle">挑最大塊</text>
+    <text x="424" y="122" text-anchor="middle">5 算位置</text>
+    <text class="tm" x="424" y="144" text-anchor="middle">中心、面積</text>
+    <path class="ln" d="M 92 62 H 98 M 95 59 L 98 62 L 95 65"/>
+    <path class="ln" d="M 186 62 H 192 M 189 59 L 192 62 L 189 65"/>
+    <path class="ln" d="M 280 62 H 286 M 283 59 L 286 62 L 283 65"/>
+    <path class="ln" d="M 374 62 H 380 M 377 59 L 380 62 L 377 65"/>
+  </svg>
+  <figcaption>從一張畫面到「便利貼在哪裡」的五個步驟。鉛筆和便利貼同色，所以第 2 步兩個都被選到，第 4 步靠「挑最大的一塊」排除鉛筆。</figcaption>
+</figure>
+<ol class="prose">
+<li><b>轉成 HSV</b>：用 <code>cv2.cvtColor</code> 加上 <code>COLOR_BGR2HSV</code>，每個像素的三個數字換成 H、S、V。</li>
+<li><b>依範圍做遮罩</b>：<code>cv2.inRange</code> 把 H、S、V 都在範圍內的像素變成白色（255），其他變成黑色（0），得到一張黑白的<b>遮罩</b>。</li>
+<li><b>去雜訊</b>：遮罩上會有零星的白點（背景裡剛好同色的像素）和便利貼上的小黑洞（反光、字跡）。<b>開運算</b>先縮小再放大白色區域，去掉小白點；<b>閉運算</b>先放大再縮小，補起小洞。</li>
+<li><b>找輪廓</b>：<code>cv2.findContours</code> 找出每一塊白色區域的邊界。面積太小的不算，剩下的通常挑最大的一塊。</li>
+<li><b>算位置</b>：外框（<code>cv2.boundingRect</code>）告訴你它在哪裡、多寬多高；中心點和面積可以拿來控制其他東西，例如中心偏左就讓機器人左轉，面積變大代表它靠近了。</li>
+</ol>
+<div class="ex-terms">
+<p class="ex-h">這一步的新名詞</p>
+<dl>
+<dt>遮罩（mask）</dt><dd>和畫面一樣大的黑白影像，白色是被選中的像素。</dd>
+<dt>形態學運算（morphology）</dt><dd>對遮罩做縮小（侵蝕）、放大（膨脹）來修整形狀。開運算去小白點，閉運算補小黑洞。</dd>
+<dt>輪廓（contour）</dt><dd>一塊白色區域的邊界，由一串座標點組成。</dd>
+<dt>外框（bounding box）</dt><dd>剛好圍住輪廓的矩形。</dd>
+</dl>
+</div>
+</section>
+<section class="sec" id="s5" aria-labelledby="s5-h">
+<p class="sec-no">05</p>
+<h2 id="s5-h">常見的使用情境</h2>
+<div class="table-wrap lead-in"><table class="tbl stack"><thead><tr><th scope="col">情境</th><th scope="col">找什麼</th><th scope="col">為什麼適合用顏色</th></tr></thead><tbody>
+<tr><th scope="row">循線車</th><td data-label="找什麼">地上的黑線或彩色膠帶</td><td data-label="為什麼適合用顏色">顏色固定、背景單純，需要非常快的反應</td></tr>
+<tr><th scope="row">顏色分揀</th><td data-label="找什麼">輸送帶上不同顏色的積木、果實</td><td data-label="為什麼適合用顏色">物體形狀一樣，唯一的差別就是顏色</td></tr>
+<tr><th scope="row">追球</th><td data-label="找什麼">機器人比賽的橘色球</td><td data-label="為什麼適合用顏色">比賽規則刻意選了場上沒有的顏色</td></tr>
+<tr><th scope="row">標記點</th><td data-label="找什麼">貼在物體上的彩色貼紙</td><td data-label="為什麼適合用顏色">自己決定顏色，選一個背景沒有的</td></tr>
+<tr><th scope="row">綠幕去背</th><td data-label="找什麼">綠色布幕</td><td data-label="為什麼適合用顏色">綠色和膚色、衣服差最多，選掉就是背景</td></tr>
+<tr><th scope="row">品質檢查</th><td data-label="找什麼">瓶蓋有沒有蓋、標籤顏色對不對</td><td data-label="為什麼適合用顏色">工廠裡光線和位置都固定</td></tr>
+</tbody></table></div>
+<p>這些情境的共同點是：<b>顏色是事先決定好的、光線可以控制、背景不會有同樣的顏色</b>。條件越接近這三點，色彩辨識越可靠；離得越遠，越該考慮 AI。</p>
+</section>
+<section class="sec" id="s6" aria-labelledby="s6-h">
+<p class="sec-no">06</p>
+<h2 id="s6-h">相機只是輸入</h2>
+<p class="lead-q">「用網路攝影機和用 <span class="nw">ESP32-CAM</span>，程式要改多少？」</p>
+<p>只要改一個參數：畫面從哪裡來。第 04 節的五個步驟對任何相機都一樣，程式拿到的都是一張 BGR 畫面。換相機真正要處理的是兩件事：<b>畫面的品質</b>，以及<b>這台相機讓你調哪些參數</b>。</p>
+<p>這份講義用 <span class="nw">ESP32-CAM</span> 當例子，是因為它便宜、用 <span class="nw">Wi-Fi</span> 傳畫面，可以放在接不到電腦的地方。想要更好的畫面，用市售的 USB 網路攝影機就好，方法完全一樣。</p>
+<figure class="figure arch lead-in">
+<ol class="arch-sys" style="--cols: minmax(0, 1fr) 76px minmax(0, 1fr) 40px minmax(0, 1fr)">
+<li class="arch-box"><p class="arch-h">裝置</p><p class="arch-m">相機<span class="arch-sub">網路攝影機、<span class="nw">ESP32-CAM</span>、手機……</span></p></li>
+<li class="arch-link">USB 或 <span class="nw">Wi-Fi</span></li>
+<li class="arch-box is-core"><p class="arch-h">電腦</p><p class="arch-m">同一支 Python 程式<span class="arch-sub">轉 HSV、遮罩、找輪廓</span></p></li>
+<li class="arch-link"></li>
+<li class="arch-box"><p class="arch-h">結果</p><p class="arch-m">中心、面積、外框</p></li>
+</ol><p class="arch-side">換相機只改 --source；要重新做的是取樣和相機設定</p>
+</figure>
+<h3>常見的畫面來源</h3>
+<div class="table-wrap"><table class="tbl stack"><thead><tr><th scope="col">裝置</th><th scope="col">畫面</th><th scope="col">怎麼接到程式</th><th scope="col">相機參數在哪裡調</th></tr></thead><tbody>
+<tr><th scope="row">USB 網路攝影機</th><td data-label="畫面">清楚、雜訊少，多半會自動對焦</td><td data-label="怎麼接到程式">USB，<span class="pin">--source 0</span> 或 <span class="pin">1</span></td><td data-label="相機參數在哪裡調">OpenCV（看作業系統）、廠商的設定軟體</td></tr>
+<tr><th scope="row">筆電內建鏡頭</th><td data-label="畫面">普通，暗處雜訊多</td><td data-label="怎麼接到程式">同上</td><td data-label="相機參數在哪裡調">多半只能用系統預設</td></tr>
+<tr><th scope="row"><span class="nw">ESP32-CAM</span></th><td data-label="畫面">雜訊多、JPEG 壓縮明顯，但最便宜</td><td data-label="怎麼接到程式"><span class="nw">Wi-Fi</span>，<span class="pin">/capture</span> 網址</td><td data-label="相機參數在哪裡調">自己寫的程式（本講義的 color_cam 提供 /control）</td></tr>
+<tr><th scope="row">手機</th><td data-label="畫面">鏡頭最好，但會自動加強顏色</td><td data-label="怎麼接到程式">當成網路攝影機，或用 App 送出網址</td><td data-label="相機參數在哪裡調">手機 App 的設定</td></tr>
+<tr><th scope="row">Raspberry&nbsp;Pi 相機模組</th><td data-label="畫面">清楚，參數最完整</td><td data-label="怎麼接到程式">程式直接在 Raspberry&nbsp;Pi 上跑</td><td data-label="相機參數在哪裡調">Python 的 picamera2 套件</td></tr>
+</tbody></table></div>
+<h3>換相機時要檢查的參數</h3>
+<div class="table-wrap"><table class="tbl stack"><thead><tr><th scope="col">參數</th><th scope="col">對色彩辨識的影響</th><th scope="col">建議</th></tr></thead><tbody>
+<tr><th scope="row">自動白平衡</th><td data-label="對色彩辨識的影響">一大片同色的東西進入畫面，或燈光改變，顏色會整個漂掉</td><td data-label="建議">取樣前先讓相機穩定；能關掉的相機，可以取樣前關掉</td></tr>
+<tr><th scope="row">自動曝光、增益</th><td data-label="對色彩辨識的影響">V、S 跟著變；增益高時雜訊多，H 會跳</td><td data-label="建議">光線要夠，S、V 的下限不要設太高</td></tr>
+<tr><th scope="row">解析度</th><td data-label="對色彩辨識的影響">越大越細，但越慢</td><td data-label="建議">640×480 通常就夠</td></tr>
+<tr><th scope="row">壓縮</th><td data-label="對色彩辨識的影響"><span class="nw">ESP32-CAM</span> 的 JPEG、多數網路攝影機的 MJPEG，都會讓邊緣的顏色和背景混在一起</td><td data-label="建議">目標在畫面裡不要太小</td></tr>
+<tr><th scope="row">相機自己的影像處理</th><td data-label="對色彩辨識的影響">飽和度、對比、「美化」都會改變顏色</td><td data-label="建議">不要中途改；改了就重新取樣</td></tr>
+<tr><th scope="row">對焦</th><td data-label="對色彩辨識的影響">模糊時邊緣的顏色混在一起</td><td data-label="建議">固定距離，或用能鎖住對焦的相機</td></tr>
+<tr><th scope="row">感光元件和鏡頭</th><td data-label="對色彩辨識的影響">同一張便利貼，不同相機拍出來的 H 可能差好幾格</td><td data-label="建議">換相機就重新取樣</td></tr>
+</tbody></table></div>
+<p><b>原則：在哪台相機上用，就用哪台相機取樣；相機或它的設定換了，就重新取樣。</b> 第 03 節那張顏色範圍表只是起點，就是這個原因。</p>
+<p>能用程式調哪些參數，每台相機、每個作業系統都不一樣。第 07 節的 color_camera.py 會印出你的相機回報了什麼、哪些改得動。</p>
+<div class="ex-terms">
+<p class="ex-h">這一步的新名詞</p>
+<dl>
+<dt>自動白平衡（AWB）</dt><dd>相機自己調整紅、綠、藍的比例，讓白色看起來是白的。</dd>
+<dt>自動曝光（AE）</dt><dd>相機自己調整曝光時間，讓畫面不會太暗或太亮。</dd>
+<dt>增益（gain）</dt><dd>把感光元件的訊號放大，畫面變亮，雜訊也跟著放大。</dd>
+<dt>MJPEG</dt><dd>把影片的每一張畫面各自壓成 JPEG，網路攝影機常用。</dd>
+</dl>
+</div>
+</section>
+<section class="sec" id="s7" aria-labelledby="s7-h">
+<p class="sec-no">07</p>
+<h2 id="s7-h">動手做：找出便利貼</h2>
+<p>相機負責拍，電腦上的 Python 拿到畫面，找出黃色便利貼，框起來並印出位置。網路攝影機和 <span class="nw">ESP32-CAM</span> 選一種就可以做完；兩種都有的話，最後比較一下差別。</p>
+<h3>準備</h3>
+<div class="table-wrap"><table class="tbl stack"><thead><tr><th scope="col">項目</th><th scope="col">說明</th></tr></thead><tbody>
+<tr><th scope="row">相機</th><td data-label="說明">網路攝影機（筆電內建或 USB），或 <span class="nw">ESP32-CAM</span>＋燒錄底板</td></tr>
+<tr><th scope="row">便利貼</th><td data-label="說明">黃色、粉紅色各幾張；再準備一張白紙</td></tr>
+<tr><th scope="row">會干擾的東西</th><td data-label="說明">黃色鉛筆、香蕉、黃色資料夾，步驟 5 用</td></tr>
+<tr><th scope="row">檯燈</th><td data-label="說明">黃光的最好，步驟 5 用</td></tr>
+<tr><th scope="row">電腦</th><td data-label="說明">照<a href="setup.html#s3">環境安裝</a>講義建好專案資料夾</td></tr>
+</tbody></table></div>
+<ol class="ex-index">
+<li><a href="#step1"><span class="n">步驟 1</span>安裝套件<span class="k">Python</span></a></li>
+<li><a href="#step2"><span class="n">步驟 2</span>接上相機，看它能調什麼<span class="k">Python</span></a></li>
+<li><a href="#step3"><span class="n">步驟 3</span>找出便利貼的顏色範圍<span class="k">Python</span></a></li>
+<li><a href="#step4"><span class="n">步驟 4</span>找出便利貼<span class="k">Python</span></a></li>
+<li><a href="#step5"><span class="n">步驟 5</span>讓它失效，再修好<span class="k">觀察</span></a></li>
+<li><a href="#step6"><span class="n">步驟 6</span>同時找兩種顏色<span class="k">Python</span></a></li>
+</ol>
+<article class="ex" id="step1" aria-labelledby="step1-h">
+<p class="ex-no">步驟 1</p>
+<h3 id="step1-h">安裝套件</h3>
+<p class="ex-tags"><span class="kind">Python</span></p>
+<p class="ex-goal"><b>目標</b>：專案資料夾裡有 OpenCV 和 requests，四支程式都存好。</p>
+<p>在專案資料夾的終端機執行：</p>
+<div class="code" data-lang="sh">
+<div class="code-bar"><span class="code-name">終端機</span><button class="copy" type="button" aria-label="複製 uv add opencv-python requests">複製</button></div>
+<pre tabindex="0"><code data-lang="sh"><span class="f">uv</span> add opencv-python requests</code></pre>
+</div>
+<p>上過<a href="vision.html#s7">影像辨識</a>講義、已經裝了 ultralytics 的話，OpenCV 已經在裡面，只要補 requests（多半也已經有了）。</p>
+<p>這篇用到四支程式，都存進專案資料夾：</p>
+<div class="table-wrap"><table class="tbl stack"><thead><tr><th scope="col">程式</th><th scope="col">做什麼</th><th scope="col">在哪一步</th></tr></thead><tbody>
+<tr><th scope="row">color_numbers.py</th><td data-label="做什麼">算出第 02 節的對照表，不用相機</td><td data-label="在哪一步">這一步</td></tr>
+<tr><th scope="row">color_camera.py</th><td data-label="做什麼">打開畫面來源、讀取和調整相機參數；另外兩支會用到它</td><td data-label="在哪一步">步驟 2</td></tr>
+<tr><th scope="row">color_pick.py</th><td data-label="做什麼">取樣，存成 color.json</td><td data-label="在哪一步">步驟 3</td></tr>
+<tr><th scope="row">color_track.py</th><td data-label="做什麼">找出便利貼</td><td data-label="在哪一步">步驟 4</td></tr>
+</tbody></table></div>
+<p class="ex-h">完成標準</p>
+<div class="code" data-lang="sh">
+<div class="code-bar"><span class="code-name">終端機</span><button class="copy" type="button" aria-label="複製 uv run color_numbers.py">複製</button></div>
+<pre tabindex="0"><code data-lang="sh"><span class="f">uv</span> run color_numbers.py</code></pre>
+</div>
+<p>印出的表格和第 02 節的表一樣，代表 OpenCV 裝好了。</p>
+<details class="fold">
+<summary><span>程式：color_numbers.py</span></summary>
+<div class="fold-body">
+<!-- code:python/color_numbers.py -->
+<div class="code" data-lang="py">
+<div class="code-bar"><span><span class="code-name">color_numbers.py</span><span class="code-lines">60 行</span></span><button class="copy" type="button" aria-label="複製 color_numbers.py">複製</button></div>
+<pre tabindex="0"><code data-lang="py"><span class="s">"""
+色彩辨識 0：同一張黃色便利貼，換個光線，RGB 和 HSV 各變成多少
+執行：uv run color_numbers.py（不用相機）
+用乘法模擬光線：陰影是三個顏色都變暗；黃色檯燈的光藍色少、綠色稍少，所以 B、G 乘得比 R 小。
+HSV 用 OpenCV 的 cv2.cvtColor 計算：H 是 0–179（角度除以 2），S、V 是 0–255。
+需要套件：opencv-python、numpy。
+"""</span>
+
+<span class="k">import</span> unicodedata
+
+<span class="k">import</span> cv2
+<span class="k">import</span> numpy <span class="k">as</span> np
+
+<span class="n">NOTE</span> = (<span class="n">250</span>, <span class="n">225</span>, <span class="n">70</span>)    <span class="c"># 黃色便利貼在一般光線下的 RGB</span>
+<span class="n">PAPER</span> = (<span class="n">240</span>, <span class="n">240</span>, <span class="n">235</span>)  <span class="c"># 白紙在一般光線下的 RGB</span>
+<span class="n">SHADOW</span> = (<span class="n">0.5</span>, <span class="n">0.5</span>, <span class="n">0.5</span>)       <span class="c"># 陰影：R、G、B 都剩一半</span>
+<span class="n">WARM_LAMP</span> = (<span class="n">1.0</span>, <span class="n">0.85</span>, <span class="n">0.55</span>)  <span class="c"># 黃色檯燈：R 不變、G 少一點、B 少很多</span>
+
+<span class="n">CASES</span> = [
+    (<span class="s">"一般光線"</span>, <span class="n">NOTE</span>, (<span class="n">1</span>, <span class="n">1</span>, <span class="n">1</span>)),
+    (<span class="s">"在陰影裡"</span>, <span class="n">NOTE</span>, <span class="n">SHADOW</span>),
+    (<span class="s">"黃色檯燈下"</span>, <span class="n">NOTE</span>, <span class="n">WARM_LAMP</span>),
+    (<span class="s">"白紙，黃色檯燈下"</span>, <span class="n">PAPER</span>, <span class="n">WARM_LAMP</span>),
+]
+
+
+<span class="k">def</span> <span class="f">apply_light</span>(rgb, light):
+    <span class="s">"""每個顏色乘上光線的比例，四捨五入，限制在 0–255。"""</span>
+    <span class="k">return</span> <span class="t">tuple</span>(<span class="t">int</span>(np.<span class="f">clip</span>(<span class="f">round</span>(c * k), <span class="n">0</span>, <span class="n">255</span>)) <span class="k">for</span> c, k <span class="k">in</span> <span class="f">zip</span>(rgb, light))
+
+
+<span class="k">def</span> <span class="f">rgb_to_hsv</span>(rgb):
+    <span class="s">"""一個 RGB 顏色轉成 OpenCV 的 HSV。OpenCV 的順序是 BGR，所以先反過來。"""</span>
+    bgr = np.<span class="f">uint8</span>([[rgb[::-<span class="n">1</span>]]])
+    <span class="k">return</span> <span class="t">tuple</span>(<span class="t">int</span>(v) <span class="k">for</span> v <span class="k">in</span> cv2.<span class="f">cvtColor</span>(bgr, cv2.<span class="n">COLOR_BGR2HSV</span>)[<span class="n">0</span>, <span class="n">0</span>])
+
+
+<span class="k">def</span> <span class="f">width</span>(text):
+    <span class="s">"""終端機裡中文字佔兩格。"""</span>
+    <span class="k">return</span> <span class="f">sum</span>(<span class="n">2</span> <span class="k">if</span> unicodedata.<span class="f">east_asian_width</span>(ch) <span class="k">in</span> <span class="s">"WF"</span> <span class="k">else</span> <span class="n">1</span> <span class="k">for</span> ch <span class="k">in</span> text)
+
+
+<span class="k">def</span> <span class="f">pad</span>(text, n):
+    <span class="k">return</span> text + <span class="s">" "</span> * (n - <span class="f">width</span>(text))
+
+
+<span class="k">def</span> <span class="f">main</span>():
+    rows = [(<span class="s">"情況"</span>, <span class="s">"RGB"</span>, <span class="s">"HSV（OpenCV）"</span>)]
+    <span class="k">for</span> name, color, light <span class="k">in</span> <span class="n">CASES</span>:
+        rgb = <span class="f">apply_light</span>(color, light)
+        rows.<span class="f">append</span>((name, <span class="t">str</span>(<span class="t">list</span>(rgb)), <span class="t">str</span>(<span class="t">list</span>(<span class="f">rgb_to_hsv</span>(rgb)))))
+    cols = [<span class="f">max</span>(<span class="f">width</span>(r[i]) <span class="k">for</span> r <span class="k">in</span> rows) + <span class="n">2</span> <span class="k">for</span> i <span class="k">in</span> <span class="f">range</span>(<span class="n">3</span>)]
+    <span class="k">for</span> i, row <span class="k">in</span> <span class="f">enumerate</span>(rows):
+        <span class="f">print</span>(<span class="s">""</span>.<span class="f">join</span>(<span class="f">pad</span>(cell, n) <span class="k">for</span> cell, n <span class="k">in</span> <span class="f">zip</span>(row, cols)).<span class="f">rstrip</span>())
+        <span class="k">if</span> i == <span class="n">0</span>:
+            <span class="f">print</span>(<span class="s">"-"</span> * <span class="f">sum</span>(cols))
+
+
+<span class="k">if</span> __name__ == <span class="s">"__main__"</span>:
+    <span class="f">main</span>()
+</code></pre>
+</div>
+<!-- /code -->
+</div>
+</details>
+</article>
+<article class="ex" id="step2" aria-labelledby="step2-h">
+<p class="ex-no">步驟 2</p>
+<h3 id="step2-h">接上相機，看它能調什麼</h3>
+<p class="ex-tags"><span class="kind">Python</span></p>
+<p class="ex-goal"><b>目標</b>：程式拿得到畫面，並且知道這台相機回報了哪些參數。</p>
+<p class="ex-h">網路攝影機</p>
+<div class="code" data-lang="sh">
+<div class="code-bar"><span class="code-name">終端機</span><button class="copy" type="button" aria-label="複製 uv run color_camera.py --source 0">複製</button></div>
+<pre tabindex="0"><code data-lang="sh"><span class="f">uv</span> run color_camera.py <span class="n">--source</span> 0</code></pre>
+</div>
+<p>筆電接了外接鏡頭時，用 <code>--source 1</code> 試第二支。打不開鏡頭的話，照<a href="vision.html#s7">影像辨識</a>講義第 07 節，允許終端機使用相機。</p>
+<p class="ex-h"><span class="nw">ESP32-CAM</span></p>
+<p>先燒錄下面這支程式，燒錄前改 WIFI_SSID、WIFI_PASS。它和 <a href="esp32-cam.html"><span class="nw">ESP32-CAM</span></a> 講義的範例 3 一樣提供 /capture，另外多了 /status（讀相機設定）和 /control（改相機設定，第 08 節會用到）。序列埠印出板子的 IP 以後：</p>
+<div class="code" data-lang="sh">
+<div class="code-bar"><span class="code-name">終端機</span><button class="copy" type="button" aria-label="複製 uv run color_camera.py --source http://1">複製</button></div>
+<pre tabindex="0"><code data-lang="sh"><span class="f">uv</span> run color_camera.py <span class="n">--source</span> http://192.168.1.23/capture</code></pre>
+</div>
+<p>IP 換成序列埠印出的。電腦和板子要連同一個 2.4&nbsp;GHz 的 <span class="nw">Wi-Fi</span>。</p>
+<details class="fold">
+<summary><span>程式：color_cam.ino（<span class="nw">ESP32-CAM</span>）</span></summary>
+<div class="fold-body">
+<!-- code:esp32cam/color_cam/color_cam.ino -->
+<div class="code" data-lang="ino">
+<div class="code-bar"><span><span class="code-name">color_cam.ino</span><span class="code-lines">309 行</span></span><button class="copy" type="button" aria-label="複製 color_cam.ino">複製</button></div>
+<pre tabindex="0"><code data-lang="ino"><span class="c">// 範例：色彩辨識用的相機（串流、拍照，再加上白平衡、曝光的設定網址）</span>
+<span class="c">// 開發板選「AI Thinker ESP32-CAM」，序列埠監控視窗的速率選 115200</span>
+<span class="c">// 燒錄前先改 WIFI_SSID、WIFI_PASS；只能連 2.4 GHz 的 Wi-Fi</span>
+<span class="c">// 開機後序列埠會印出板子的 IP，例如 192.168.1.23：</span>
+<span class="c">//   http://192.168.1.23/                        瀏覽器看即時畫面</span>
+<span class="c">//   http://192.168.1.23/capture                 拍一張 JPEG（Python 用這個）</span>
+<span class="c">//   http://192.168.1.23:81/stream               連續畫面（同時只能一個人看）</span>
+<span class="c">//   http://192.168.1.23/status                  目前的白平衡、曝光、增益設定（JSON）</span>
+<span class="c">//   http://192.168.1.23/control?var=awb&amp;val=0   改一項設定，例如關掉自動白平衡</span>
+<span class="c">// 開機時白平衡、曝光、增益都是自動的：先看看燈光一變，顏色會怎麼跑</span>
+<span class="c">// 這些網址沒有密碼，連到同一個 Wi-Fi 的人都打得開，也都改得了設定</span>
+
+<span class="k">#include</span> <span class="s">"esp_camera.h"</span>
+<span class="k">#include</span> <span class="s">"esp_http_server.h"</span>
+<span class="k">#include</span> &lt;<span class="t">WiFi</span>.h&gt;
+
+<span class="k">const</span> <span class="t">char</span> *<span class="n">WIFI_SSID</span> = <span class="s">"你的 Wi-Fi 名稱"</span>;
+<span class="k">const</span> <span class="t">char</span> *<span class="n">WIFI_PASS</span> = <span class="s">"你的 Wi-Fi 密碼"</span>;
+
+<span class="k">const</span> framesize_t <span class="n">FRAME_SIZE</span> = <span class="n">FRAMESIZE_VGA</span>;  <span class="c">// 640×480；要更順可以改 FRAMESIZE_QVGA（320×240）</span>
+<span class="k">const</span> <span class="t">int</span> <span class="n">JPEG_QUALITY</span> = <span class="n">12</span>;                   <span class="c">// 10–63，數字越小畫質越好、檔案越大</span>
+<span class="k">const</span> <span class="t">int</span> <span class="n">RED_LED</span> = <span class="n">33</span>;                        <span class="c">// 背面紅色 LED，LOW 亮：亮著代表沒連上 Wi-Fi</span>
+<span class="k">const</span> <span class="t">int</span> <span class="n">FLASH_LED</span> = <span class="n">4</span>;                       <span class="c">// 閃光燈，這個範例不用，保持關閉</span>
+
+<span class="c">// AI Thinker ESP32-CAM 的相機腳位（和官方範例 camera_pins.h 的 CAMERA_MODEL_AI_THINKER 相同）</span>
+<span class="k">#define</span> <span class="n">PWDN_GPIO_NUM</span>  <span class="n">32</span>
+<span class="k">#define</span> <span class="n">RESET_GPIO_NUM</span> -<span class="n">1</span>
+<span class="k">#define</span> <span class="n">XCLK_GPIO_NUM</span>  <span class="n">0</span>
+<span class="k">#define</span> <span class="n">SIOD_GPIO_NUM</span>  <span class="n">26</span>
+<span class="k">#define</span> <span class="n">SIOC_GPIO_NUM</span>  <span class="n">27</span>
+<span class="k">#define</span> <span class="n">Y9_GPIO_NUM</span>    <span class="n">35</span>
+<span class="k">#define</span> <span class="n">Y8_GPIO_NUM</span>    <span class="n">34</span>
+<span class="k">#define</span> <span class="n">Y7_GPIO_NUM</span>    <span class="n">39</span>
+<span class="k">#define</span> <span class="n">Y6_GPIO_NUM</span>    <span class="n">36</span>
+<span class="k">#define</span> <span class="n">Y5_GPIO_NUM</span>    <span class="n">21</span>
+<span class="k">#define</span> <span class="n">Y4_GPIO_NUM</span>    <span class="n">19</span>
+<span class="k">#define</span> <span class="n">Y3_GPIO_NUM</span>    <span class="n">18</span>
+<span class="k">#define</span> <span class="n">Y2_GPIO_NUM</span>    <span class="n">5</span>
+<span class="k">#define</span> <span class="n">VSYNC_GPIO_NUM</span> <span class="n">25</span>
+<span class="k">#define</span> <span class="n">HREF_GPIO_NUM</span>  <span class="n">23</span>
+<span class="k">#define</span> <span class="n">PCLK_GPIO_NUM</span>  <span class="n">22</span>
+
+<span class="k">#define</span> <span class="n">BOUNDARY</span> <span class="s">"frame"</span>
+
+<span class="c">// 首頁：一張圖，來源是 81 埠的串流</span>
+<span class="k">const</span> <span class="t">char</span> <span class="n">INDEX_HTML</span>[] = R<span class="s">"html(&lt;!doctype html&gt;</span>
+&lt;html lang=<span class="s">"zh-Hant"</span>&gt;&lt;head&gt;&lt;meta charset=<span class="s">"utf-8"</span>&gt;
+&lt;meta name=<span class="s">"viewport"</span> content=<span class="s">"width=device-width, initial-scale=1"</span>&gt;&lt;title&gt;<span class="n">ESP32</span>-<span class="n">CAM</span>&lt;/title&gt;
+&lt;style&gt;body{margin:<span class="n">0</span>;background:#<span class="n">111</span>;color:#eee;font-family:sans-serif;text-align:center}img{max-width:<span class="n">100</span>%}a{color:#f9a}&lt;/style&gt;
+&lt;/head&gt;&lt;body&gt;&lt;img id=<span class="s">"v"</span> alt=<span class="s">"即時畫面"</span>&gt;&lt;p&gt;&lt;a href=<span class="s">"/capture"</span>&gt;拍一張&lt;/a&gt;　&lt;a href=<span class="s">"/status"</span>&gt;目前設定&lt;/a&gt;&lt;/p&gt;
+&lt;script&gt;document.<span class="f">getElementById</span>(<span class="s">"v"</span>).src = <span class="s">"http://"</span> + location.hostname + <span class="s">":81/stream"</span>;&lt;/script&gt;
+&lt;/body&gt;&lt;/html&gt;)html<span class="s">";</span>
+
+httpd_handle_t webServer = <span class="n">NULL</span>;     <span class="c">// 80 埠：首頁、拍照、設定</span>
+httpd_handle_t streamServer = <span class="n">NULL</span>;  <span class="c">// 81 埠：串流</span>
+
+<span class="t">bool</span> <span class="f">initCamera</span>() {
+  camera_config_t c = {};
+  c.ledc_channel = <span class="n">LEDC_CHANNEL_0</span>;
+  c.ledc_timer = <span class="n">LEDC_TIMER_0</span>;
+  c.pin_d0 = <span class="n">Y2_GPIO_NUM</span>;
+  c.pin_d1 = <span class="n">Y3_GPIO_NUM</span>;
+  c.pin_d2 = <span class="n">Y4_GPIO_NUM</span>;
+  c.pin_d3 = <span class="n">Y5_GPIO_NUM</span>;
+  c.pin_d4 = <span class="n">Y6_GPIO_NUM</span>;
+  c.pin_d5 = <span class="n">Y7_GPIO_NUM</span>;
+  c.pin_d6 = <span class="n">Y8_GPIO_NUM</span>;
+  c.pin_d7 = <span class="n">Y9_GPIO_NUM</span>;
+  c.pin_xclk = <span class="n">XCLK_GPIO_NUM</span>;
+  c.pin_pclk = <span class="n">PCLK_GPIO_NUM</span>;
+  c.pin_vsync = <span class="n">VSYNC_GPIO_NUM</span>;
+  c.pin_href = <span class="n">HREF_GPIO_NUM</span>;
+  c.pin_sccb_sda = <span class="n">SIOD_GPIO_NUM</span>;
+  c.pin_sccb_scl = <span class="n">SIOC_GPIO_NUM</span>;
+  c.pin_pwdn = <span class="n">PWDN_GPIO_NUM</span>;
+  c.pin_reset = <span class="n">RESET_GPIO_NUM</span>;
+  c.xclk_freq_hz = <span class="n">20000000</span>;
+  c.pixel_format = <span class="n">PIXFORMAT_JPEG</span>;     <span class="c">// 相機直接輸出 JPEG</span>
+  c.frame_size = <span class="n">FRAME_SIZE</span>;
+  c.jpeg_quality = <span class="n">JPEG_QUALITY</span>;
+  c.fb_count = <span class="n">2</span>;                      <span class="c">// 兩個畫面緩衝區，放在 PSRAM</span>
+  c.fb_location = <span class="n">CAMERA_FB_IN_PSRAM</span>;
+  c.grab_mode = <span class="n">CAMERA_GRAB_LATEST</span>;    <span class="c">// 永遠拿最新的畫面</span>
+  esp_err_t err = <span class="f">esp_camera_init</span>(&amp;c);
+  <span class="k">if</span> (err != <span class="n">ESP_OK</span>) {
+    <span class="t">Serial</span>.<span class="f">printf</span>(<span class="s">"相機啟動失敗：0x%x（排線沒插好，或開發板選錯）\n"</span>, err);
+    <span class="k">return</span> <span class="n">false</span>;
+  }
+  <span class="k">return</span> <span class="n">true</span>;
+}
+
+<span class="c">// 每個回應都加上這兩行：瀏覽器、Python 不要用舊的快取；別的網頁也能讀</span>
+<span class="t">void</span> <span class="f">addCommonHeaders</span>(httpd_req_t *req) {
+  <span class="f">httpd_resp_set_hdr</span>(req, <span class="s">"Cache-Control"</span>, <span class="s">"no-store"</span>);
+  <span class="f">httpd_resp_set_hdr</span>(req, <span class="s">"Access-Control-Allow-Origin"</span>, <span class="s">"*"</span>);
+}
+
+esp_err_t <span class="f">sendText</span>(httpd_req_t *req, <span class="k">const</span> <span class="t">char</span> *status, <span class="k">const</span> <span class="t">char</span> *text) {
+  <span class="f">httpd_resp_set_status</span>(req, status);
+  <span class="f">httpd_resp_set_type</span>(req, <span class="s">"text/plain; charset=utf-8"</span>);
+  <span class="f">addCommonHeaders</span>(req);
+  <span class="k">return</span> <span class="f">httpd_resp_send</span>(req, text, <span class="n">HTTPD_RESP_USE_STRLEN</span>);
+}
+
+<span class="c">// http://IP/</span>
+esp_err_t <span class="f">indexHandler</span>(httpd_req_t *req) {
+  <span class="f">httpd_resp_set_type</span>(req, <span class="s">"text/html; charset=utf-8"</span>);
+  <span class="k">return</span> <span class="f">httpd_resp_send</span>(req, <span class="n">INDEX_HTML</span>, <span class="n">HTTPD_RESP_USE_STRLEN</span>);
+}
+
+<span class="c">// http://IP/capture：回傳一張 JPEG</span>
+esp_err_t <span class="f">captureHandler</span>(httpd_req_t *req) {
+  camera_fb_t *fb = <span class="f">esp_camera_fb_get</span>();
+  <span class="k">if</span> (!fb) {
+    <span class="f">httpd_resp_send_500</span>(req);
+    <span class="k">return</span> <span class="n">ESP_FAIL</span>;
+  }
+  <span class="f">httpd_resp_set_type</span>(req, <span class="s">"image/jpeg"</span>);
+  <span class="f">addCommonHeaders</span>(req);
+  esp_err_t res = <span class="f">httpd_resp_send</span>(req, (<span class="k">const</span> <span class="t">char</span> *)fb-&gt;buf, fb-&gt;len);
+  <span class="f">esp_camera_fb_return</span>(fb);
+  <span class="k">return</span> res;
+}
+
+<span class="c">// 能改的設定：名稱、最小值、最大值（範圍照 esp32-camera 的 sensor.h）</span>
+<span class="k">struct</span> <span class="t">Control</span> {
+  <span class="k">const</span> <span class="t">char</span> *name;
+  <span class="t">int</span> minVal;
+  <span class="t">int</span> maxVal;
+};
+<span class="k">const</span> <span class="t">Control</span> <span class="n">CONTROLS</span>[] = {
+  {<span class="s">"awb"</span>, <span class="n">0</span>, <span class="n">1</span>},          <span class="c">// 自動白平衡</span>
+  {<span class="s">"awb_gain"</span>, <span class="n">0</span>, <span class="n">1</span>},     <span class="c">// 自動白平衡增益</span>
+  {<span class="s">"wb_mode"</span>, <span class="n">0</span>, <span class="n">4</span>},      <span class="c">// 白平衡模式：0 自動、1 晴天、2 陰天、3 辦公室、4 居家</span>
+  {<span class="s">"aec"</span>, <span class="n">0</span>, <span class="n">1</span>},          <span class="c">// 自動曝光</span>
+  {<span class="s">"aec_value"</span>, <span class="n">0</span>, <span class="n">1200</span>}, <span class="c">// 手動曝光時間（aec 關掉才有用）</span>
+  {<span class="s">"ae_level"</span>, -<span class="n">2</span>, <span class="n">2</span>},    <span class="c">// 自動曝光的亮暗偏好</span>
+  {<span class="s">"agc"</span>, <span class="n">0</span>, <span class="n">1</span>},          <span class="c">// 自動增益</span>
+  {<span class="s">"agc_gain"</span>, <span class="n">0</span>, <span class="n">30</span>},    <span class="c">// 手動增益（agc 關掉才有用）</span>
+  {<span class="s">"saturation"</span>, -<span class="n">2</span>, <span class="n">2</span>},  <span class="c">// 飽和度</span>
+};
+
+<span class="c">// 依名稱呼叫對應的函式，成功回傳 0</span>
+<span class="t">int</span> <span class="f">applyControl</span>(sensor_t *s, <span class="k">const</span> <span class="t">char</span> *name, <span class="t">int</span> val) {
+  <span class="k">if</span> (!<span class="f">strcmp</span>(name, <span class="s">"awb"</span>)) <span class="k">return</span> s-&gt;<span class="f">set_whitebal</span>(s, val);
+  <span class="k">if</span> (!<span class="f">strcmp</span>(name, <span class="s">"awb_gain"</span>)) <span class="k">return</span> s-&gt;<span class="f">set_awb_gain</span>(s, val);
+  <span class="k">if</span> (!<span class="f">strcmp</span>(name, <span class="s">"wb_mode"</span>)) <span class="k">return</span> s-&gt;<span class="f">set_wb_mode</span>(s, val);
+  <span class="k">if</span> (!<span class="f">strcmp</span>(name, <span class="s">"aec"</span>)) <span class="k">return</span> s-&gt;<span class="f">set_exposure_ctrl</span>(s, val);
+  <span class="k">if</span> (!<span class="f">strcmp</span>(name, <span class="s">"aec_value"</span>)) <span class="k">return</span> s-&gt;<span class="f">set_aec_value</span>(s, val);
+  <span class="k">if</span> (!<span class="f">strcmp</span>(name, <span class="s">"ae_level"</span>)) <span class="k">return</span> s-&gt;<span class="f">set_ae_level</span>(s, val);
+  <span class="k">if</span> (!<span class="f">strcmp</span>(name, <span class="s">"agc"</span>)) <span class="k">return</span> s-&gt;<span class="f">set_gain_ctrl</span>(s, val);
+  <span class="k">if</span> (!<span class="f">strcmp</span>(name, <span class="s">"agc_gain"</span>)) <span class="k">return</span> s-&gt;<span class="f">set_agc_gain</span>(s, val);
+  <span class="k">if</span> (!<span class="f">strcmp</span>(name, <span class="s">"saturation"</span>)) <span class="k">return</span> s-&gt;<span class="f">set_saturation</span>(s, val);
+  <span class="k">return</span> -<span class="n">1</span>;
+}
+
+<span class="c">// http://IP/control?var=名稱&amp;val=整數：改一項相機設定</span>
+esp_err_t <span class="f">controlHandler</span>(httpd_req_t *req) {
+  <span class="t">char</span> query[<span class="n">64</span>], name[<span class="n">24</span>], value[<span class="n">12</span>];
+  <span class="k">if</span> (<span class="f">httpd_req_get_url_query_str</span>(req, query, <span class="k">sizeof</span>(query)) != <span class="n">ESP_OK</span> ||
+      <span class="f">httpd_query_key_value</span>(query, <span class="s">"var"</span>, name, <span class="k">sizeof</span>(name)) != <span class="n">ESP_OK</span> ||
+      <span class="f">httpd_query_key_value</span>(query, <span class="s">"val"</span>, value, <span class="k">sizeof</span>(value)) != <span class="n">ESP_OK</span>) {
+    <span class="k">return</span> <span class="f">sendText</span>(req, <span class="s">"400 Bad Request"</span>, <span class="s">"要有 var 和 val，例如 /control?var=awb&amp;val=0"</span>);
+  }
+
+  <span class="k">const</span> <span class="t">Control</span> *ctrl = <span class="n">NULL</span>;
+  <span class="k">for</span> (<span class="k">const</span> <span class="t">Control</span> &amp;c : <span class="n">CONTROLS</span>) {
+    <span class="k">if</span> (!<span class="f">strcmp</span>(name, c.name)) ctrl = &amp;c;
+  }
+  <span class="k">if</span> (!ctrl) <span class="k">return</span> <span class="f">sendText</span>(req, <span class="s">"400 Bad Request"</span>, <span class="s">"不認得這個設定名稱"</span>);
+
+  <span class="c">// val 必須整串都是整數，而且在範圍內</span>
+  <span class="t">char</span> *end;
+  <span class="t">long</span> val = <span class="f">strtol</span>(value, &amp;end, <span class="n">10</span>);
+  <span class="k">if</span> (end == value || *end != <span class="s">'\0'</span> || val &lt; ctrl-&gt;minVal || val &gt; ctrl-&gt;maxVal) {
+    <span class="t">char</span> msg[<span class="n">64</span>];
+    <span class="f">snprintf</span>(msg, <span class="k">sizeof</span>(msg), <span class="s">"%s 的值要是 %d 到 %d 的整數"</span>, ctrl-&gt;name, ctrl-&gt;minVal, ctrl-&gt;maxVal);
+    <span class="k">return</span> <span class="f">sendText</span>(req, <span class="s">"400 Bad Request"</span>, msg);
+  }
+
+  sensor_t *s = <span class="f">esp_camera_sensor_get</span>();
+  <span class="k">if</span> (<span class="f">applyControl</span>(s, ctrl-&gt;name, (<span class="t">int</span>)val) != <span class="n">0</span>) {
+    <span class="k">return</span> <span class="f">sendText</span>(req, <span class="s">"500 Internal Server Error"</span>, <span class="s">"相機沒有接受這個設定"</span>);
+  }
+  <span class="t">Serial</span>.<span class="f">printf</span>(<span class="s">"設定 %s = %ld\n"</span>, ctrl-&gt;name, val);
+  <span class="k">return</span> <span class="f">sendText</span>(req, <span class="s">"200 OK"</span>, <span class="s">"ok"</span>);
+}
+
+<span class="c">// 從感測器暫存器讀出「現在」的曝光時間（只有 OV2640）</span>
+<span class="c">// status.aec_value 只記得上次手動設定的值，自動曝光時不會跟著變；</span>
+<span class="c">// 這裡直接讀暫存器 REG45、AEC、REG04 拼起來（0x1xx 代表感測器那一組暫存器）</span>
+<span class="t">int</span> <span class="f">readExposureNow</span>(sensor_t *s) {
+  <span class="k">if</span> (s-&gt;id.<span class="n">PID</span> != <span class="n">OV2640_PID</span>) <span class="k">return</span> -<span class="n">1</span>;
+  <span class="t">int</span> high = s-&gt;<span class="f">get_reg</span>(s, <span class="n">0x145</span>, <span class="n">0x3F</span>);
+  <span class="t">int</span> mid = s-&gt;<span class="f">get_reg</span>(s, <span class="n">0x110</span>, <span class="n">0xFF</span>);
+  <span class="t">int</span> low = s-&gt;<span class="f">get_reg</span>(s, <span class="n">0x104</span>, <span class="n">0x03</span>);
+  <span class="k">if</span> (high &lt; <span class="n">0</span> || mid &lt; <span class="n">0</span> || low &lt; <span class="n">0</span>) <span class="k">return</span> -<span class="n">1</span>;
+  <span class="k">return</span> (high &lt;&lt; <span class="n">10</span>) | (mid &lt;&lt; <span class="n">2</span>) | low;
+}
+
+<span class="c">// http://IP/status：目前的設定，JSON 格式</span>
+esp_err_t <span class="f">statusHandler</span>(httpd_req_t *req) {
+  sensor_t *s = <span class="f">esp_camera_sensor_get</span>();
+  camera_status_t &amp;st = s-&gt;status;
+  <span class="t">char</span> json[<span class="n">256</span>];
+  <span class="f">snprintf</span>(json, <span class="k">sizeof</span>(json),
+           <span class="s">"{\"awb\":%u,\"awb_gain\":%u,\"wb_mode\":%u,"</span>
+           <span class="s">"\"aec\":%u,\"aec_value\":%u,\"ae_level\":%d,"</span>
+           <span class="s">"\"agc\":%u,\"agc_gain\":%u,\"saturation\":%d,"</span>
+           <span class="s">"\"aec_now\":%d}"</span>,
+           st.awb, st.awb_gain, st.wb_mode,
+           st.aec, st.aec_value, st.ae_level,
+           st.agc, st.agc_gain, st.saturation,
+           <span class="f">readExposureNow</span>(s));
+  <span class="f">httpd_resp_set_type</span>(req, <span class="s">"application/json"</span>);
+  <span class="f">addCommonHeaders</span>(req);
+  <span class="k">return</span> <span class="f">httpd_resp_send</span>(req, json, <span class="n">HTTPD_RESP_USE_STRLEN</span>);
+}
+
+<span class="c">// http://IP:81/stream：一張接一張送 JPEG，直到對方關掉</span>
+esp_err_t <span class="f">streamHandler</span>(httpd_req_t *req) {
+  <span class="f">httpd_resp_set_type</span>(req, <span class="s">"multipart/x-mixed-replace;boundary="</span> <span class="n">BOUNDARY</span>);
+  <span class="f">addCommonHeaders</span>(req);
+  <span class="t">char</span> head[<span class="n">80</span>];
+  <span class="k">while</span> (<span class="n">true</span>) {
+    camera_fb_t *fb = <span class="f">esp_camera_fb_get</span>();
+    <span class="k">if</span> (!fb) <span class="k">return</span> <span class="n">ESP_FAIL</span>;
+    <span class="t">int</span> n = <span class="f">snprintf</span>(head, <span class="k">sizeof</span>(head),
+                     <span class="s">"\r\n--"</span> <span class="n">BOUNDARY</span> <span class="s">"\r\nContent-Type: image/jpeg\r\nContent-Length: %u\r\n\r\n"</span>, fb-&gt;len);
+    esp_err_t res = <span class="f">httpd_resp_send_chunk</span>(req, head, n);
+    <span class="k">if</span> (res == <span class="n">ESP_OK</span>) res = <span class="f">httpd_resp_send_chunk</span>(req, (<span class="k">const</span> <span class="t">char</span> *)fb-&gt;buf, fb-&gt;len);
+    <span class="f">esp_camera_fb_return</span>(fb);
+    <span class="k">if</span> (res != <span class="n">ESP_OK</span>) <span class="k">return</span> res;  <span class="c">// 瀏覽器或 Python 關掉了</span>
+  }
+}
+
+<span class="t">void</span> <span class="f">startServers</span>() {
+  httpd_config_t config = <span class="f">HTTPD_DEFAULT_CONFIG</span>();
+  httpd_uri_t indexUri = {.uri = <span class="s">"/"</span>, .method = <span class="n">HTTP_GET</span>, .handler = indexHandler, .user_ctx = <span class="n">NULL</span>};
+  httpd_uri_t captureUri = {.uri = <span class="s">"/capture"</span>, .method = <span class="n">HTTP_GET</span>, .handler = captureHandler, .user_ctx = <span class="n">NULL</span>};
+  httpd_uri_t controlUri = {.uri = <span class="s">"/control"</span>, .method = <span class="n">HTTP_GET</span>, .handler = controlHandler, .user_ctx = <span class="n">NULL</span>};
+  httpd_uri_t statusUri = {.uri = <span class="s">"/status"</span>, .method = <span class="n">HTTP_GET</span>, .handler = statusHandler, .user_ctx = <span class="n">NULL</span>};
+  httpd_uri_t streamUri = {.uri = <span class="s">"/stream"</span>, .method = <span class="n">HTTP_GET</span>, .handler = streamHandler, .user_ctx = <span class="n">NULL</span>};
+
+  <span class="k">if</span> (<span class="f">httpd_start</span>(&amp;webServer, &amp;config) == <span class="n">ESP_OK</span>) {
+    <span class="f">httpd_register_uri_handler</span>(webServer, &amp;indexUri);
+    <span class="f">httpd_register_uri_handler</span>(webServer, &amp;captureUri);
+    <span class="f">httpd_register_uri_handler</span>(webServer, &amp;controlUri);
+    <span class="f">httpd_register_uri_handler</span>(webServer, &amp;statusUri);
+  }
+  <span class="c">// 串流會一直佔著伺服器，所以另外開一個在 81 埠</span>
+  config.server_port += <span class="n">1</span>;
+  config.ctrl_port += <span class="n">1</span>;
+  <span class="k">if</span> (<span class="f">httpd_start</span>(&amp;streamServer, &amp;config) == <span class="n">ESP_OK</span>) {
+    <span class="f">httpd_register_uri_handler</span>(streamServer, &amp;streamUri);
+  }
+}
+
+<span class="t">void</span> <span class="f">setup</span>() {
+  <span class="t">Serial</span>.<span class="f">begin</span>(<span class="n">115200</span>);
+  <span class="f">pinMode</span>(<span class="n">RED_LED</span>, <span class="n">OUTPUT</span>);
+  <span class="f">digitalWrite</span>(<span class="n">RED_LED</span>, <span class="n">LOW</span>);
+  <span class="f">pinMode</span>(<span class="n">FLASH_LED</span>, <span class="n">OUTPUT</span>);
+  <span class="f">digitalWrite</span>(<span class="n">FLASH_LED</span>, <span class="n">LOW</span>);
+
+  <span class="k">if</span> (!<span class="f">initCamera</span>()) {
+    <span class="k">while</span> (<span class="n">true</span>) <span class="f">delay</span>(<span class="n">1000</span>);  <span class="c">// 相機壞了就停在這裡，紅燈一直亮</span>
+  }
+
+  <span class="t">WiFi</span>.<span class="f">mode</span>(<span class="n">WIFI_STA</span>);
+  <span class="t">WiFi</span>.<span class="f">setSleep</span>(<span class="n">false</span>);  <span class="c">// 關掉 Wi-Fi 省電模式，畫面延遲比較小</span>
+  <span class="t">WiFi</span>.<span class="f">begin</span>(<span class="n">WIFI_SSID</span>, <span class="n">WIFI_PASS</span>);
+  <span class="t">Serial</span>.<span class="f">print</span>(<span class="s">"連線 Wi-Fi"</span>);
+  <span class="t">unsigned</span> <span class="t">long</span> start = <span class="f">millis</span>();
+  <span class="k">while</span> (<span class="t">WiFi</span>.<span class="f">status</span>() != <span class="n">WL_CONNECTED</span>) {
+    <span class="k">if</span> (<span class="f">millis</span>() - start &gt; <span class="n">20000</span>) {
+      <span class="t">Serial</span>.<span class="f">println</span>(<span class="s">"\n連不上 Wi-Fi：檢查名稱、密碼，以及是不是 2.4 GHz。5 秒後重新開機"</span>);
+      <span class="f">delay</span>(<span class="n">5000</span>);
+      <span class="n">ESP</span>.<span class="f">restart</span>();
+    }
+    <span class="f">delay</span>(<span class="n">500</span>);
+    <span class="t">Serial</span>.<span class="f">print</span>(<span class="s">"."</span>);
+  }
+  <span class="f">digitalWrite</span>(<span class="n">RED_LED</span>, <span class="n">HIGH</span>);
+
+  <span class="f">startServers</span>();
+  <span class="t">String</span> ip = <span class="t">WiFi</span>.<span class="f">localIP</span>().<span class="f">toString</span>();
+  <span class="t">Serial</span>.<span class="f">println</span>();
+  <span class="t">Serial</span>.<span class="f">println</span>(<span class="s">"即時畫面：http://"</span> + ip + <span class="s">"/"</span>);
+  <span class="t">Serial</span>.<span class="f">println</span>(<span class="s">"拍一張：  http://"</span> + ip + <span class="s">"/capture"</span>);
+  <span class="t">Serial</span>.<span class="f">println</span>(<span class="s">"串流：    http://"</span> + ip + <span class="s">":81/stream"</span>);
+  <span class="t">Serial</span>.<span class="f">println</span>(<span class="s">"目前設定：http://"</span> + ip + <span class="s">"/status"</span>);
+}
+
+<span class="t">void</span> <span class="f">loop</span>() {
+  <span class="c">// 網頁伺服器在背景執行，這裡只顯示 Wi-Fi 狀態</span>
+  <span class="k">static</span> <span class="t">bool</span> wasConnected = <span class="n">true</span>;
+  <span class="t">bool</span> connected = <span class="t">WiFi</span>.<span class="f">status</span>() == <span class="n">WL_CONNECTED</span>;
+  <span class="k">if</span> (connected != wasConnected) {
+    <span class="k">if</span> (connected) {
+      <span class="t">Serial</span>.<span class="f">println</span>(<span class="s">"Wi-Fi 重新連上了，IP："</span> + <span class="t">WiFi</span>.<span class="f">localIP</span>().<span class="f">toString</span>());  <span class="c">// IP 可能和之前不同</span>
+    } <span class="k">else</span> {
+      <span class="t">Serial</span>.<span class="f">println</span>(<span class="s">"Wi-Fi 斷線，自動重連中"</span>);
+    }
+    <span class="f">digitalWrite</span>(<span class="n">RED_LED</span>, connected ? <span class="n">HIGH</span> : <span class="n">LOW</span>);
+    wasConnected = connected;
+  }
+  <span class="f">delay</span>(<span class="n">1000</span>);
+}
+</code></pre>
+</div>
+<!-- /code -->
+</div>
+</details>
+<!-- code:python/color_camera.py -->
+<div class="code" data-lang="py">
+<div class="code-bar"><span><span class="code-name">color_camera.py</span><span class="code-lines">171 行</span></span><button class="copy" type="button" aria-label="複製 color_camera.py">複製</button></div>
+<pre tabindex="0"><code data-lang="py"><span class="s">"""
+色彩辨識的畫面來源：color_pick.py、color_track.py 都用這支（四支 py 放在同一個資料夾）
+直接執行會印出相機回報的參數，比較看看「每台相機看得到、調得到的東西不一樣」：
+  uv run color_camera.py --source 0 [--size 1280x720] [--backend auto]
+  --source   0：電腦內建或 USB 網路攝影機（預設）；1：第二支鏡頭
+             http://ESP32-CAM的IP/capture 或 http://IP:81/stream：ESP32-CAM（color_cam 的程式）
+             圖片或影片檔的路徑
+  --size     網路攝影機的解析度，例如 1280x720；不設就用相機預設
+  --backend  網路攝影機用哪一種驅動介面：auto（預設）、dshow、msmf（Windows）、
+             v4l2（Linux）、avfoundation（macOS）
+需要套件：opencv-python、numpy、requests。
+"""</span>
+
+<span class="k">import</span> argparse
+<span class="k">import</span> unicodedata
+<span class="k">from</span> pathlib <span class="k">import</span> <span class="t">Path</span>
+<span class="k">from</span> urllib.parse <span class="k">import</span> urlsplit
+
+<span class="k">import</span> cv2
+<span class="k">import</span> numpy <span class="k">as</span> np
+<span class="k">import</span> requests
+
+<span class="n">IMAGE_EXT</span> = {<span class="s">".jpg"</span>, <span class="s">".jpeg"</span>, <span class="s">".png"</span>, <span class="s">".bmp"</span>, <span class="s">".webp"</span>}
+<span class="n">BACKENDS</span> = {
+    <span class="s">"auto"</span>: cv2.<span class="n">CAP_ANY</span>,
+    <span class="s">"dshow"</span>: cv2.<span class="n">CAP_DSHOW</span>,
+    <span class="s">"msmf"</span>: cv2.<span class="n">CAP_MSMF</span>,
+    <span class="s">"v4l2"</span>: cv2.<span class="n">CAP_V4L2</span>,
+    <span class="s">"avfoundation"</span>: cv2.<span class="n">CAP_AVFOUNDATION</span>,
+}
+
+<span class="c"># 網路攝影機要問的參數。OpenCV 讀不到時回傳 -1；有些 backend 不支援時回 0</span>
+<span class="n">PROPS</span> = [
+    (<span class="s">"自動白平衡 AUTO_WB"</span>, cv2.<span class="n">CAP_PROP_AUTO_WB</span>),
+    (<span class="s">"白平衡色溫 WB_TEMPERATURE"</span>, cv2.<span class="n">CAP_PROP_WB_TEMPERATURE</span>),
+    (<span class="s">"自動曝光 AUTO_EXPOSURE"</span>, cv2.<span class="n">CAP_PROP_AUTO_EXPOSURE</span>),
+    (<span class="s">"曝光 EXPOSURE"</span>, cv2.<span class="n">CAP_PROP_EXPOSURE</span>),
+    (<span class="s">"增益 GAIN"</span>, cv2.<span class="n">CAP_PROP_GAIN</span>),
+    (<span class="s">"亮度 BRIGHTNESS"</span>, cv2.<span class="n">CAP_PROP_BRIGHTNESS</span>),
+    (<span class="s">"飽和度 SATURATION"</span>, cv2.<span class="n">CAP_PROP_SATURATION</span>),
+]
+
+
+<span class="k">def</span> <span class="f">show_value</span>(v):
+    <span class="k">if</span> v == -<span class="n">1</span>:
+        <span class="k">return</span> <span class="s">"不支援或不回報"</span>
+    <span class="k">if</span> v == <span class="n">0</span>:
+        <span class="k">return</span> <span class="s">"0（不支援或不回報，也可能真的是 0）"</span>
+    <span class="k">return</span> <span class="s">f"{</span>v:g<span class="s">}"</span>
+
+
+<span class="k">def</span> <span class="f">camera_base</span>(source):
+    <span class="s">"""http://IP/capture → http://IP。:81/stream 的設定網址在 80 埠，所以去掉 :81。"""</span>
+    parts = <span class="f">urlsplit</span>(source)
+    host = parts.hostname
+    <span class="k">if</span> parts.port <span class="k">and</span> parts.port != <span class="n">81</span>:
+        host += <span class="s">f":{</span>parts.port<span class="s">}"</span>
+    <span class="k">return</span> <span class="s">f"{</span>parts.scheme<span class="s">}://{</span>host<span class="s">}"</span>
+
+
+<span class="k">def</span> <span class="f">parse_size</span>(text):
+    <span class="s">"""'1280x720' → (1280, 720)。"""</span>
+    <span class="k">try</span>:
+        w, h = text.<span class="f">lower</span>().<span class="f">replace</span>(<span class="s">"×"</span>, <span class="s">"x"</span>).<span class="f">split</span>(<span class="s">"x"</span>)
+        <span class="k">return</span> <span class="t">int</span>(w), <span class="t">int</span>(h)
+    <span class="k">except</span> <span class="t">ValueError</span>:
+        <span class="k">raise</span> argparse.<span class="t">ArgumentTypeError</span>(<span class="s">"解析度要寫成 寬x高，例如 1280x720"</span>) <span class="k">from</span> <span class="n">None</span>
+
+
+<span class="k">class</span> <span class="t">Source</span>:
+    <span class="s">"""網路攝影機、ESP32-CAM 網址、圖片、影片，都用 read() 拿一張畫面。"""</span>
+
+    <span class="k">def</span> <span class="f">__init__</span>(self, src: <span class="t">str</span>, size=<span class="n">None</span>, backend=<span class="s">"auto"</span>):
+        self.src = src
+        self.cap = <span class="n">None</span>
+        self.url = <span class="n">None</span>
+        self.image = <span class="n">None</span>
+        <span class="k">if</span> src.<span class="f">isdigit</span>():
+            self.kind = <span class="s">"網路攝影機"</span>
+            self.cap = cv2.<span class="t">VideoCapture</span>(<span class="t">int</span>(src), <span class="n">BACKENDS</span>[backend])
+            <span class="k">if</span> self.cap.<span class="f">isOpened</span>() <span class="k">and</span> size:
+                self.cap.<span class="t">set</span>(cv2.<span class="n">CAP_PROP_FRAME_WIDTH</span>, size[<span class="n">0</span>])
+                self.cap.<span class="t">set</span>(cv2.<span class="n">CAP_PROP_FRAME_HEIGHT</span>, size[<span class="n">1</span>])
+        <span class="k">elif</span> src.<span class="f">startswith</span>(<span class="s">"http"</span>):
+            self.kind = <span class="s">"ESP32-CAM"</span>
+            <span class="k">if</span> src.<span class="f">rstrip</span>(<span class="s">"/"</span>).<span class="f">endswith</span>(<span class="s">"/capture"</span>):
+                self.url = src  <span class="c"># 每次要一張最新的</span>
+            <span class="k">else</span>:
+                self.cap = cv2.<span class="t">VideoCapture</span>(src)  <span class="c"># :81/stream 連續畫面</span>
+        <span class="k">elif</span> <span class="t">Path</span>(src).suffix.<span class="f">lower</span>() <span class="k">in</span> <span class="n">IMAGE_EXT</span>:
+            self.kind = <span class="s">"圖片"</span>
+            self.image = cv2.<span class="f">imread</span>(src)
+            <span class="k">if</span> self.image <span class="k">is</span> <span class="n">None</span>:
+                <span class="k">raise</span> <span class="t">SystemExit</span>(<span class="s">f"讀不到圖片：{</span>src<span class="s">}"</span>)
+        <span class="k">else</span>:
+            self.kind = <span class="s">"影片"</span>
+            self.cap = cv2.<span class="t">VideoCapture</span>(src)
+        <span class="k">if</span> self.cap <span class="k">is</span> <span class="k">not</span> <span class="n">None</span> <span class="k">and</span> <span class="k">not</span> self.cap.<span class="f">isOpened</span>():
+            <span class="k">raise</span> <span class="t">SystemExit</span>(<span class="s">f"打不開 {</span>src<span class="s">}：鏡頭被別的程式用著、編號不對、backend 不支援、檔案不存在，或網址打錯"</span>)
+
+    <span class="k">def</span> <span class="f">read</span>(self):
+        <span class="k">if</span> self.image <span class="k">is</span> <span class="k">not</span> <span class="n">None</span>:
+            <span class="k">return</span> self.image.<span class="f">copy</span>()
+        <span class="k">if</span> self.url:
+            <span class="k">try</span>:
+                r = requests.<span class="f">get</span>(self.url, timeout=<span class="n">5</span>)
+                r.<span class="f">raise_for_status</span>()
+            <span class="k">except</span> requests.<span class="t">RequestException</span> <span class="k">as</span> e:
+                <span class="f">print</span>(<span class="s">f"拿不到畫面：{</span>e<span class="s">}"</span>)
+                <span class="k">return</span> <span class="n">None</span>
+            <span class="k">return</span> cv2.<span class="f">imdecode</span>(np.<span class="f">frombuffer</span>(r.content, np.uint8), cv2.<span class="n">IMREAD_COLOR</span>)
+        ok, frame = self.cap.<span class="f">read</span>()
+        <span class="k">return</span> frame <span class="k">if</span> ok <span class="k">else</span> <span class="n">None</span>
+
+    <span class="k">def</span> <span class="f">info</span>(self):
+        <span class="s">"""回傳 [(名稱, 值), ...]：相機回報的參數。"""</span>
+        rows = [(<span class="s">"類型"</span>, self.kind)]
+        <span class="k">if</span> self.kind == <span class="s">"ESP32-CAM"</span>:
+            base = <span class="f">camera_base</span>(self.src)
+            <span class="k">try</span>:
+                r = requests.<span class="f">get</span>(<span class="s">f"{</span>base<span class="s">}/status"</span>, timeout=<span class="n">3</span>)
+                r.<span class="f">raise_for_status</span>()
+                rows += <span class="t">list</span>(r.<span class="f">json</span>().<span class="f">items</span>())  <span class="c"># color_cam 的 /status</span>
+            <span class="k">except</span> (requests.<span class="t">RequestException</span>, <span class="t">ValueError</span>) <span class="k">as</span> e:
+                rows.<span class="f">append</span>((<span class="s">"/status"</span>, <span class="s">f"讀不到（{</span>e<span class="s">}）：板子上不是 color_cam 的程式？"</span>))
+        <span class="k">if</span> self.cap <span class="k">is</span> <span class="k">not</span> <span class="n">None</span>:
+            rows.<span class="f">append</span>((<span class="s">"FPS"</span>, <span class="f">show_value</span>(self.cap.<span class="f">get</span>(cv2.<span class="n">CAP_PROP_FPS</span>))))
+        <span class="k">if</span> self.kind == <span class="s">"網路攝影機"</span>:
+            rows.<span class="f">append</span>((<span class="s">"backend"</span>, self.cap.<span class="f">getBackendName</span>()))
+            rows += [(name, <span class="f">show_value</span>(self.cap.<span class="f">get</span>(prop))) <span class="k">for</span> name, prop <span class="k">in</span> <span class="n">PROPS</span>]
+        <span class="k">return</span> rows
+
+    <span class="k">def</span> <span class="f">close</span>(self):
+        <span class="k">if</span> self.cap <span class="k">is</span> <span class="k">not</span> <span class="n">None</span>:
+            self.cap.<span class="f">release</span>()
+
+
+<span class="k">def</span> <span class="f">add_source_args</span>(parser):
+    <span class="s">"""color_pick.py、color_track.py 共用的參數。"""</span>
+    parser.<span class="f">add_argument</span>(<span class="s">"--source"</span>, default=<span class="s">"0"</span>,
+                        help=<span class="s">"0、1（網路攝影機）、ESP32-CAM 的 /capture 或 :81/stream 網址、圖片或影片檔"</span>)
+    parser.<span class="f">add_argument</span>(<span class="s">"--size"</span>, type=parse_size, help=<span class="s">"網路攝影機的解析度，例如 1280x720"</span>)
+    parser.<span class="f">add_argument</span>(<span class="s">"--backend"</span>, default=<span class="s">"auto"</span>, choices=<span class="t">list</span>(<span class="n">BACKENDS</span>), help=<span class="s">"網路攝影機的驅動介面"</span>)
+
+
+<span class="k">def</span> <span class="f">open_source</span>(args):
+    <span class="k">return</span> <span class="t">Source</span>(args.source, args.size, args.backend)
+
+
+<span class="k">def</span> <span class="f">text_width</span>(text):
+    <span class="s">"""終端機裡中文字佔兩格。"""</span>
+    <span class="k">return</span> <span class="f">sum</span>(<span class="n">2</span> <span class="k">if</span> unicodedata.<span class="f">east_asian_width</span>(ch) <span class="k">in</span> <span class="s">"WF"</span> <span class="k">else</span> <span class="n">1</span> <span class="k">for</span> ch <span class="k">in</span> <span class="t">str</span>(text))
+
+
+<span class="k">def</span> <span class="f">main</span>():
+    parser = argparse.<span class="t">ArgumentParser</span>(description=<span class="s">"印出相機回報的參數"</span>)
+    <span class="f">add_source_args</span>(parser)
+    args = parser.<span class="f">parse_args</span>()
+
+    src = <span class="f">open_source</span>(args)
+    frame = src.<span class="f">read</span>()  <span class="c"># 有些相機要拿到第一張畫面，解析度才會正確</span>
+    rows = src.<span class="f">info</span>()
+    rows.<span class="f">insert</span>(<span class="n">1</span>, (<span class="s">"實際解析度"</span>, <span class="s">f"{</span>frame.shape[1]<span class="s">}×{</span>frame.shape[0]<span class="s">}"</span> <span class="k">if</span> frame <span class="k">is</span> <span class="k">not</span> <span class="n">None</span> <span class="k">else</span> <span class="s">"拿不到畫面"</span>))
+    width = <span class="f">max</span>(<span class="f">text_width</span>(name) <span class="k">for</span> name, _ <span class="k">in</span> rows)
+    <span class="k">for</span> name, value <span class="k">in</span> rows:
+        <span class="f">print</span>(<span class="s">f"{</span>name<span class="s">}{</span>' ' * (width - text_width(name))<span class="s">}  {</span>value<span class="s">}"</span>)
+    src.<span class="f">close</span>()
+
+
+<span class="k">if</span> __name__ == <span class="s">"__main__"</span>:
+    <span class="f">main</span>()
+</code></pre>
+</div>
+<!-- /code -->
+<p class="ex-h">完成標準</p>
+<p>終端機印出畫面來源的類型、解析度，以及白平衡、曝光、增益這些參數讀到的值。把結果記下來：哪些有數字、哪些是「不支援或不回報」。和用不同相機、不同作業系統的同學比一比。</p>
+<details class="fold">
+<summary>常見問題</summary>
+<div class="fold-body">
+<ul class="prose">
+<li><b>拿不到 <span class="nw">ESP32-CAM</span> 的畫面：Connection refused／timed out</b>：電腦和板子不在同一個網路，或 IP 打錯。先用瀏覽器打開 /capture 確認。</li>
+<li><b>網路攝影機的參數幾乎都是「不支援」</b>：很常見。macOS 上 OpenCV 讀不到也改不了相機設定；Windows 預設的 backend 讀回來的是預設值，不是目前的值，加 <code>--backend dshow</code> 再試一次。這不影響後面的步驟。</li>
+</ul>
+</div>
+</details>
+</article>
+<article class="ex" id="step3" aria-labelledby="step3-h">
+<p class="ex-no">步驟 3</p>
+<h3 id="step3-h">找出便利貼的顏色範圍</h3>
+<p class="ex-tags"><span class="kind">Python</span></p>
+<p class="ex-goal"><b>目標</b>：先只用滑桿手動調出範圍，再用滑鼠取樣算一次，比較兩種做法，最後存進 color.json。</p>
+<p class="ex-h">程式</p>
+<div class="code" data-lang="sh">
+<div class="code-bar"><span class="code-name">終端機</span><button class="copy" type="button" aria-label="複製 # 網路攝影機">複製</button></div>
+<pre tabindex="0"><code data-lang="sh"><span class="c"># 網路攝影機</span>
+<span class="f">uv</span> run color_pick.py <span class="n">--source</span> 0 <span class="n">--name</span> yellow
+<span class="c"># ESP32-CAM（IP 換成你的）</span>
+<span class="f">uv</span> run color_pick.py <span class="n">--source</span> http://192.168.1.23/capture <span class="n">--name</span> yellow</code></pre>
+</div>
+<p>會開兩個視窗：「畫面」是相機拍到的畫面；「遮罩」是黑白的遮罩，上面有 H min、H max、S min、S max、V min、V max 六個滑桿，白色就是在範圍內的像素。黃色便利貼貼在桌上或牆上，相機對著它，等幾秒讓相機的自動白平衡和曝光穩定。畫面一直動的時候，按空白鍵可以先暫停。</p>
+<p class="ex-h">第一段：只用滑桿</p>
+<p>一開始 H 是 0 到 179，也就是所有顏色都選，所以遮罩大部分是白的。</p>
+<ol class="prose">
+<li>查第 03 節的顏色範圍表，黃色的 H 大約在 20 到 35。先把 <b>H min、H max</b> 拉到這附近，看遮罩怎麼變。</li>
+<li>背景的白牆、桌面還是白的，就把 <b>S min</b> 往上拉，直到它們變黑、便利貼還是白的。</li>
+<li>陰影、暗處也被選進來，就把 <b>V min</b> 往上拉一點。</li>
+<li>便利貼出現黑洞或缺一角，就把剛才拉的範圍放寬一點。</li>
+</ol>
+<p>調到滿意後，把六個數字記在紙上，也記下大約花了多久。<b>先不要存檔。</b></p>
+<p class="ex-h">第二段：滑鼠取樣</p>
+<ol class="prose">
+<li>在「畫面」視窗裡，用滑鼠左鍵點便利貼。<b>亮的地方、暗的地方、靠近邊緣的地方都點</b>，點 5 到 10 下。終端機會印出每次取樣的 HSV 和算出的範圍，滑桿也會自動跳到這個範圍。</li>
+<li>看「遮罩」視窗，還不理想就用滑桿微調。點錯了按 R 重來。</li>
+<li>按 S 存檔，按 Q 結束。</li>
+</ol>
+<!-- code:python/color_pick.py -->
+<div class="code" data-lang="py">
+<div class="code-bar"><span><span class="code-name">color_pick.py</span><span class="code-lines">205 行</span></span><button class="copy" type="button" aria-label="複製 color_pick.py">複製</button></div>
+<pre tabindex="0"><code data-lang="py"><span class="s">"""
+色彩辨識 1：在畫面上點便利貼取樣，算出這個顏色的 HSV 範圍，存到 color.json
+執行：uv run color_pick.py --source 來源 --name 顏色名稱 [--config color.json]
+  --source   0：電腦內建或 USB 網路攝影機（預設）；1：第二支鏡頭
+             http://ESP32-CAM的IP/capture 或 http://IP:81/stream：ESP32-CAM（color_cam 的程式）
+             圖片或影片檔的路徑
+  --size     網路攝影機的解析度，例如 1280x720；--backend 見 color_camera.py
+  --name     顏色名稱，例如 yellow、pink（用英文，畫面上的字才顯示得出來）
+  --config   存到哪個檔案，預設是這個程式同一個資料夾的 color.json
+「畫面」視窗：在便利貼上按滑鼠左鍵取樣，亮的地方、暗的地方都點幾下。
+「遮罩」視窗：白色是範圍內的像素；滑桿可以手動微調範圍。
+按鍵：S 存檔；R 或滑鼠右鍵清除樣本；空白鍵暫停／繼續畫面；Q 或 Esc 結束。
+需要套件：opencv-python、numpy、requests；同一個資料夾要有 color_camera.py。
+"""</span>
+
+<span class="k">import</span> argparse
+<span class="k">import</span> json
+<span class="k">import</span> time
+<span class="k">from</span> pathlib <span class="k">import</span> <span class="t">Path</span>
+
+<span class="k">import</span> cv2
+<span class="k">import</span> numpy <span class="k">as</span> np
+
+<span class="k">from</span> color_camera <span class="k">import</span> add_source_args, open_source  <span class="c"># 同一個資料夾的 color_camera.py</span>
+
+<span class="n">WIN</span> = <span class="s">"畫面"</span>
+<span class="n">MASK_WIN</span> = <span class="s">"遮罩"</span>
+<span class="n">PATCH</span> = <span class="n">5</span>           <span class="c"># 每次點擊取周圍 5×5 個像素</span>
+<span class="n">H_PERCENT</span> = (<span class="n">2</span>, <span class="n">98</span>) <span class="c"># H 取樣本的 2%–98%，去掉少數離群的點</span>
+<span class="n">H_MARGIN</span> = <span class="n">4</span>        <span class="c"># H 範圍兩邊再各放寬一點（OpenCV 的 H 是 0–179，1 格是 2 度）</span>
+<span class="n">SV_PERCENT</span> = <span class="n">2</span>      <span class="c"># S、V 的下限取樣本最低的 2%</span>
+<span class="n">SV_MARGIN</span> = <span class="n">30</span>      <span class="c"># 下限再往下放寬一點，比較暗、比較淡的地方也收進來</span>
+
+<span class="c"># 滑桿：名稱、最大值。還沒取樣時先用 START 的寬鬆範圍（H 整圈、S 和 V 去掉太淡太暗的）</span>
+<span class="n">SLIDERS</span> = {<span class="s">"H min"</span>: <span class="n">179</span>, <span class="s">"H max"</span>: <span class="n">179</span>, <span class="s">"S min"</span>: <span class="n">255</span>, <span class="s">"S max"</span>: <span class="n">255</span>, <span class="s">"V min"</span>: <span class="n">255</span>, <span class="s">"V max"</span>: <span class="n">255</span>}
+<span class="n">KEYS</span> = {<span class="s">"H min"</span>: <span class="s">"h_min"</span>, <span class="s">"H max"</span>: <span class="s">"h_max"</span>, <span class="s">"S min"</span>: <span class="s">"s_min"</span>, <span class="s">"S max"</span>: <span class="s">"s_max"</span>, <span class="s">"V min"</span>: <span class="s">"v_min"</span>, <span class="s">"V max"</span>: <span class="s">"v_max"</span>}
+<span class="n">START</span> = {<span class="s">"h_min"</span>: <span class="n">0</span>, <span class="s">"h_max"</span>: <span class="n">179</span>, <span class="s">"s_min"</span>: <span class="n">80</span>, <span class="s">"s_max"</span>: <span class="n">255</span>, <span class="s">"v_min"</span>: <span class="n">80</span>, <span class="s">"v_max"</span>: <span class="n">255</span>}
+
+<span class="n">DEFAULT_CONFIG</span> = <span class="t">Path</span>(__file__).<span class="f">with_name</span>(<span class="s">"color.json"</span>)
+
+
+<span class="c"># ---------- 取樣、算範圍 ----------</span>
+
+<span class="k">def</span> <span class="f">sample_patch</span>(hsv, x, y, size=<span class="n">PATCH</span>):
+    <span class="s">"""取 (x, y) 周圍 size×size 個像素的 HSV，回傳 N×3 的陣列。靠近邊緣時只取畫面內的部分。"""</span>
+    r = size // <span class="n">2</span>
+    h, w = hsv.shape[:<span class="n">2</span>]
+    patch = hsv[<span class="f">max</span>(<span class="n">0</span>, y - r):<span class="f">min</span>(h, y + r + <span class="n">1</span>), <span class="f">max</span>(<span class="n">0</span>, x - r):<span class="f">min</span>(w, x + r + <span class="n">1</span>)]
+    <span class="k">return</span> patch.<span class="f">reshape</span>(-<span class="n">1</span>, <span class="n">3</span>)
+
+
+<span class="k">def</span> <span class="f">hue_range</span>(hues):
+    <span class="s">"""由樣本的 H 算出範圍。紅色、粉紅色會同時有接近 0 和接近 179 的值，
+    所以試兩種切法：直接算，或先把色相環轉半圈（+90）再算，選比較窄的那個。
+    回傳 (h_min, h_max)；h_min &gt; h_max 代表範圍跨過 0。"""</span>
+    hues = hues.<span class="f">astype</span>(<span class="t">int</span>)
+    best = <span class="n">None</span>
+    <span class="k">for</span> shift <span class="k">in</span> (<span class="n">0</span>, <span class="n">90</span>):
+        shifted = (hues + shift) % <span class="n">180</span>
+        lo, hi = np.<span class="f">percentile</span>(shifted, <span class="n">H_PERCENT</span>)
+        <span class="k">if</span> best <span class="k">is</span> <span class="n">None</span> <span class="k">or</span> hi - lo &lt; best[<span class="n">1</span>] - best[<span class="n">0</span>]:
+            best = (lo, hi, shift)
+    lo, hi, shift = best
+    lo, hi = <span class="t">int</span>(np.<span class="f">floor</span>(lo)) - <span class="n">H_MARGIN</span>, <span class="t">int</span>(np.<span class="f">ceil</span>(hi)) + <span class="n">H_MARGIN</span>
+    <span class="k">if</span> hi - lo &gt;= <span class="n">160</span>:
+        <span class="k">return</span> <span class="n">0</span>, <span class="n">179</span>  <span class="c"># 幾乎整圈：樣本的顏色太雜（例如點到白、灰的地方），乾脆整圈都要</span>
+    <span class="k">return</span> (lo - shift) % <span class="n">180</span>, (hi - shift) % <span class="n">180</span>
+
+
+<span class="k">def</span> <span class="f">range_from_samples</span>(samples):
+    <span class="s">"""samples：N×3 的 HSV 陣列。回傳 {"h_min":..,"h_max":..,"s_min":..,"s_max":..,"v_min":..,"v_max":..}。
+    S、V 只設下限：便利貼被照亮時會更鮮豔、更亮，上限放到 255。"""</span>
+    h_min, h_max = <span class="f">hue_range</span>(samples[:, <span class="n">0</span>])
+    s_min = <span class="f">max</span>(<span class="n">0</span>, <span class="t">int</span>(np.<span class="f">percentile</span>(samples[:, <span class="n">1</span>], <span class="n">SV_PERCENT</span>)) - <span class="n">SV_MARGIN</span>)
+    v_min = <span class="f">max</span>(<span class="n">0</span>, <span class="t">int</span>(np.<span class="f">percentile</span>(samples[:, <span class="n">2</span>], <span class="n">SV_PERCENT</span>)) - <span class="n">SV_MARGIN</span>)
+    <span class="k">return</span> {<span class="s">"h_min"</span>: h_min, <span class="s">"h_max"</span>: h_max, <span class="s">"s_min"</span>: s_min, <span class="s">"s_max"</span>: <span class="n">255</span>, <span class="s">"v_min"</span>: v_min, <span class="s">"v_max"</span>: <span class="n">255</span>}
+
+
+<span class="k">def</span> <span class="f">color_mask</span>(hsv, rng):
+    <span class="s">"""回傳黑白遮罩：顏色在範圍內的像素是白色（255）。h_min &gt; h_max 代表跨過 0。"""</span>
+    lo_s, hi_s, lo_v, hi_v = rng[<span class="s">"s_min"</span>], rng[<span class="s">"s_max"</span>], rng[<span class="s">"v_min"</span>], rng[<span class="s">"v_max"</span>]
+    <span class="k">if</span> rng[<span class="s">"h_min"</span>] &lt;= rng[<span class="s">"h_max"</span>]:
+        <span class="k">return</span> cv2.<span class="f">inRange</span>(hsv, (rng[<span class="s">"h_min"</span>], lo_s, lo_v), (rng[<span class="s">"h_max"</span>], hi_s, hi_v))
+    <span class="c"># 跨過 0：H ≥ h_min 或 H ≤ h_max 都算</span>
+    <span class="k">return</span> (cv2.<span class="f">inRange</span>(hsv, (rng[<span class="s">"h_min"</span>], lo_s, lo_v), (<span class="n">179</span>, hi_s, hi_v))
+            | cv2.<span class="f">inRange</span>(hsv, (<span class="n">0</span>, lo_s, lo_v), (rng[<span class="s">"h_max"</span>], hi_s, hi_v)))
+
+
+<span class="k">def</span> <span class="f">save_color</span>(path, name, rng):
+    <span class="s">"""把一種顏色寫進 color.json：檔案裡其他顏色保留，同名的覆蓋。"""</span>
+    path = <span class="t">Path</span>(path)
+    data = {}
+    <span class="k">if</span> path.<span class="f">exists</span>():
+        <span class="k">try</span>:
+            data = json.<span class="f">loads</span>(path.<span class="f">read_text</span>(encoding=<span class="s">"utf-8"</span>))
+        <span class="k">except</span> json.<span class="t">JSONDecodeError</span> <span class="k">as</span> e:
+            <span class="k">raise</span> <span class="t">SystemExit</span>(<span class="s">f"{</span>path<span class="s">} 的格式壞了，先修好或刪掉再存：{</span>e<span class="s">}"</span>)
+    data[name] = {k: <span class="t">int</span>(rng[k]) <span class="k">for</span> k <span class="k">in</span> <span class="n">START</span>}
+    path.<span class="f">write_text</span>(json.<span class="f">dumps</span>(data, ensure_ascii=<span class="n">False</span>, indent=<span class="n">2</span>) + <span class="s">"\n"</span>, encoding=<span class="s">"utf-8"</span>)
+    <span class="k">return</span> data
+
+
+<span class="k">def</span> <span class="f">format_range</span>(rng):
+    h = <span class="s">f"H {</span>rng['h_min']<span class="s">}–{</span>rng['h_max']<span class="s">}"</span>
+    <span class="k">if</span> rng[<span class="s">"h_min"</span>] &gt; rng[<span class="s">"h_max"</span>]:
+        h += <span class="s">"（跨過 0）"</span>
+    <span class="k">return</span> <span class="s">f"{</span>h<span class="s">}、S {</span>rng['s_min']<span class="s">}–{</span>rng['s_max']<span class="s">}、V {</span>rng['v_min']<span class="s">}–{</span>rng['v_max']<span class="s">}"</span>
+
+
+<span class="c"># ---------- 視窗 ----------</span>
+
+state = {<span class="s">"frame"</span>: <span class="n">None</span>, <span class="s">"samples"</span>: [], <span class="s">"changed"</span>: <span class="n">False</span>}
+
+
+<span class="k">def</span> <span class="f">on_click</span>(event, x, y, flags, param):
+    frame = state[<span class="s">"frame"</span>]
+    <span class="k">if</span> frame <span class="k">is</span> <span class="n">None</span>:
+        <span class="k">return</span>
+    <span class="k">if</span> event == cv2.<span class="n">EVENT_LBUTTONDOWN</span>:
+        hsv = cv2.<span class="f">cvtColor</span>(frame, cv2.<span class="n">COLOR_BGR2HSV</span>)
+        patch = <span class="f">sample_patch</span>(hsv, x, y)
+        state[<span class="s">"samples"</span>].<span class="f">append</span>(patch)
+        state[<span class="s">"changed"</span>] = <span class="n">True</span>
+        h, s, v = patch.<span class="f">mean</span>(axis=<span class="n">0</span>)
+        <span class="f">print</span>(<span class="s">f"第 {</span>len(state['samples'])<span class="s">} 次取樣 ({</span>x<span class="s">}, {</span>y<span class="s">})：平均 H={</span>h:.0f<span class="s">} S={</span>s:.0f<span class="s">} V={</span>v:.0f<span class="s">}"</span>)
+    <span class="k">elif</span> event == cv2.<span class="n">EVENT_RBUTTONDOWN</span>:
+        <span class="f">clear_samples</span>()
+
+
+<span class="k">def</span> <span class="f">clear_samples</span>():
+    state[<span class="s">"samples"</span>].<span class="f">clear</span>()
+    <span class="f">print</span>(<span class="s">"樣本清除了"</span>)
+
+
+<span class="k">def</span> <span class="f">set_sliders</span>(rng):
+    <span class="k">for</span> name, key <span class="k">in</span> <span class="n">KEYS</span>.<span class="f">items</span>():
+        cv2.<span class="f">setTrackbarPos</span>(name, <span class="n">MASK_WIN</span>, <span class="t">int</span>(rng[key]))
+
+
+<span class="k">def</span> <span class="f">read_sliders</span>():
+    <span class="k">return</span> {key: cv2.<span class="f">getTrackbarPos</span>(name, <span class="n">MASK_WIN</span>) <span class="k">for</span> name, key <span class="k">in</span> <span class="n">KEYS</span>.<span class="f">items</span>()}
+
+
+<span class="k">def</span> <span class="f">main</span>():
+    parser = argparse.<span class="t">ArgumentParser</span>(description=<span class="s">"取樣並調出顏色範圍"</span>)
+    <span class="f">add_source_args</span>(parser)
+    parser.<span class="f">add_argument</span>(<span class="s">"--name"</span>, required=<span class="n">True</span>, help=<span class="s">"顏色名稱，例如 yellow"</span>)
+    parser.<span class="f">add_argument</span>(<span class="s">"--config"</span>, default=<span class="t">str</span>(<span class="n">DEFAULT_CONFIG</span>), help=<span class="s">"存檔位置，預設 color.json"</span>)
+    args = parser.<span class="f">parse_args</span>()
+
+    src = <span class="f">open_source</span>(args)
+    cv2.<span class="f">namedWindow</span>(<span class="n">WIN</span>)
+    cv2.<span class="f">setMouseCallback</span>(<span class="n">WIN</span>, on_click)
+    cv2.<span class="f">namedWindow</span>(<span class="n">MASK_WIN</span>)
+    <span class="k">for</span> name, top <span class="k">in</span> <span class="n">SLIDERS</span>.<span class="f">items</span>():
+        cv2.<span class="f">createTrackbar</span>(name, <span class="n">MASK_WIN</span>, <span class="n">START</span>[<span class="n">KEYS</span>[name]], top, <span class="k">lambda</span> v: <span class="n">None</span>)
+    <span class="f">print</span>(<span class="s">f"在「{</span>WIN<span class="s">}」視窗點便利貼取樣（{</span>args.name<span class="s">}）。S 存檔、R 清除、空白鍵暫停、Q 結束。"</span>)
+
+    paused = <span class="n">False</span>
+    fails = <span class="n">0</span>
+    frame = <span class="n">None</span>
+    <span class="k">while</span> <span class="n">True</span>:
+        <span class="k">if</span> <span class="k">not</span> paused <span class="k">or</span> frame <span class="k">is</span> <span class="n">None</span>:
+            new = src.<span class="f">read</span>()
+            <span class="k">if</span> new <span class="k">is</span> <span class="n">None</span>:
+                fails += <span class="n">1</span>
+                <span class="k">if</span> fails &gt;= <span class="n">10</span>:
+                    <span class="f">print</span>(<span class="s">"連續 10 次沒有畫面，結束"</span>)
+                    <span class="k">break</span>
+                time.<span class="f">sleep</span>(<span class="n">0.5</span>)
+                <span class="k">continue</span>
+            fails = <span class="n">0</span>
+            frame = new
+        state[<span class="s">"frame"</span>] = frame
+
+        <span class="k">if</span> state[<span class="s">"changed"</span>]:  <span class="c"># 有新樣本：重算範圍，滑桿跳過去</span>
+            rng = <span class="f">range_from_samples</span>(np.<span class="f">concatenate</span>(state[<span class="s">"samples"</span>]))
+            <span class="f">set_sliders</span>(rng)
+            <span class="f">print</span>(<span class="s">f"  目前範圍：{</span>format_range(rng)<span class="s">}"</span>)
+            state[<span class="s">"changed"</span>] = <span class="n">False</span>
+
+        mask = <span class="f">color_mask</span>(cv2.<span class="f">cvtColor</span>(frame, cv2.<span class="n">COLOR_BGR2HSV</span>), <span class="f">read_sliders</span>())
+        cv2.<span class="f">imshow</span>(<span class="n">WIN</span>, frame)
+        cv2.<span class="f">imshow</span>(<span class="n">MASK_WIN</span>, mask)
+
+        key = cv2.<span class="f">waitKey</span>(<span class="n">30</span>) &amp; <span class="n">0xFF</span>
+        <span class="k">if</span> key <span class="k">in</span> (<span class="f">ord</span>(<span class="s">"q"</span>), <span class="f">ord</span>(<span class="s">"Q"</span>), <span class="n">27</span>):
+            <span class="k">break</span>
+        <span class="k">if</span> key <span class="k">in</span> (<span class="f">ord</span>(<span class="s">"r"</span>), <span class="f">ord</span>(<span class="s">"R"</span>)):
+            <span class="f">clear_samples</span>()
+        <span class="k">if</span> key == <span class="f">ord</span>(<span class="s">" "</span>):
+            paused = <span class="k">not</span> paused
+            <span class="f">print</span>(<span class="s">"畫面暫停"</span> <span class="k">if</span> paused <span class="k">else</span> <span class="s">"畫面繼續"</span>)
+        <span class="k">if</span> key <span class="k">in</span> (<span class="f">ord</span>(<span class="s">"s"</span>), <span class="f">ord</span>(<span class="s">"S"</span>)):
+            rng = <span class="f">read_sliders</span>()  <span class="c"># 存滑桿上的值，手動微調過的也算</span>
+            data = <span class="f">save_color</span>(args.config, args.name, rng)
+            <span class="f">print</span>(<span class="s">f"存到 {</span>args.config<span class="s">}：{</span>args.name<span class="s">} = {</span>format_range(rng)<span class="s">}"</span>)
+            <span class="f">print</span>(<span class="s">f"  檔案裡現在有：{</span>'、'.join(data)<span class="s">}"</span>)
+
+    src.<span class="f">close</span>()
+    cv2.<span class="f">destroyAllWindows</span>()
+
+
+<span class="k">if</span> __name__ == <span class="s">"__main__"</span>:
+    <span class="f">main</span>()
+</code></pre>
+</div>
+<!-- /code -->
+<p class="ex-h">完成標準</p>
+<p>專案資料夾裡多了 color.json，內容類似這樣（數字會不同）：</p>
+<div class="code" data-lang="json">
+<div class="code-bar"><span class="code-name">JSON</span><button class="copy" type="button" aria-label="複製 {&quot;yellow&quot;: {&quot;h_min&quot;: 22, &quot;h_max&quot;: 34, &quot;s">複製</button></div>
+<pre tabindex="0"><code data-lang="json">{<span class="a">"yellow"</span>: {<span class="a">"h_min"</span>: <span class="n">22</span>, <span class="a">"h_max"</span>: <span class="n">34</span>, <span class="a">"s_min"</span>: <span class="n">90</span>, <span class="a">"s_max"</span>: <span class="n">255</span>, <span class="a">"v_min"</span>: <span class="n">80</span>, <span class="a">"v_max"</span>: <span class="n">255</span>}}</code></pre>
+</div>
+<p>和紙上手動調的數字比一比：</p>
+<ul class="prose">
+<li>兩種做法的 H、S、V 範圍差多少？哪一個差最多？</li>
+<li>手動調的時候，哪一個滑桿最難調？為什麼？</li>
+<li>如果換成粉紅色，或換一台相機，哪一種做法比較快重新調好？</li>
+</ul>
+<details class="fold">
+<summary>常見問題</summary>
+<div class="fold-body">
+<ul class="prose">
+<li><b>遮罩幾乎全白</b>：S min 太低，連白牆、桌面都選進來了。把 S min 往上調。</li>
+<li><b>便利貼還是有一圈黑邊</b>：邊緣的顏色被壓縮混到背景，正常。步驟 4 的去雜訊會處理。</li>
+<li><b>H min 調到比 H max 大，選到一大片</b>：程式把它當成「跨過 0」，選的是 H min 到 179、再加上 0 到 H max。黃色用不到，粉紅色才會用到（步驟 6）。</li>
+</ul>
+</div>
+</details>
+</article>
+<article class="ex" id="step4" aria-labelledby="step4-h">
+<p class="ex-no">步驟 4</p>
+<h3 id="step4-h">找出便利貼</h3>
+<p class="ex-tags"><span class="kind">Python</span></p>
+<p class="ex-goal"><b>目標</b>：程式即時框出便利貼，印出它的中心和面積。</p>
+<p class="ex-h">程式</p>
+<div class="code" data-lang="sh">
+<div class="code-bar"><span class="code-name">終端機</span><button class="copy" type="button" aria-label="複製 # 網路攝影機">複製</button></div>
+<pre tabindex="0"><code data-lang="sh"><span class="c"># 網路攝影機</span>
+<span class="f">uv</span> run color_track.py <span class="n">--source</span> 0
+<span class="c"># ESP32-CAM</span>
+<span class="f">uv</span> run color_track.py <span class="n">--source</span> http://192.168.1.23/capture</code></pre>
+</div>
+<ul class="prose">
+<li>畫面上便利貼被框起來，中間有一個點，旁邊寫著名稱和面積。OpenCV 在畫面上寫不出中文，所以 color.json 裡的顏色名稱用英文。</li>
+<li>終端機每秒印一次結果，例如「yellow：中心 (312, 188) 面積 5230」。</li>
+<li>按 M 切換成看遮罩（目前所選顏色的）；按 A 切換成標出所有符合的區域，不只最大的一塊；按 Q 結束。畫面左上角顯示目前的模式和正在調的顏色。</li>
+<li>「調整」視窗上面是滑桿、下面是目前所選顏色的遮罩，可以一邊辨識一邊改，結果馬上看得到：
+<ul class="prose">
+<li><b>color</b>：選要調哪一種顏色（編號照 color.json 的順序），下面的滑桿就換成它的範圍，終端機會印出現在調的是哪一種。</li>
+<li><b>H min～V max</b>：和 color_pick.py 一樣。</li>
+<li><b>denoise</b>：去雜訊的方塊邊長，單位是像素。0 或 1 是不做；越大遮罩越乾淨，但尖角和細的部分也會被削掉。</li>
+<li><b>min area</b>：比這個面積小的區域不算。</li>
+</ul></li>
+<li>調好了按 S，把範圍存回 color.json；沒按 S 就結束，改的都不會留下來。color_track.py 會用到 color_pick.py 裡的函式，兩支要放在同一個資料夾。</li>
+</ul>
+<!-- code:python/color_track.py -->
+<div class="code" data-lang="py">
+<div class="code-bar"><span><span class="code-name">color_track.py</span><span class="code-lines">252 行</span></span><button class="copy" type="button" aria-label="複製 color_track.py">複製</button></div>
+<pre tabindex="0"><code data-lang="py"><span class="s">"""
+色彩辨識 2：依 color.json 的範圍，在畫面裡找出每一種顏色的便利貼，一邊看一邊調範圍
+執行：uv run color_track.py --source 來源 [--config color.json] [--min-area 800]
+  --source    0：電腦內建或 USB 網路攝影機（預設）；1：第二支鏡頭
+              http://ESP32-CAM的IP/capture 或 http://IP:81/stream：ESP32-CAM（color_cam 的程式）
+              圖片或影片檔的路徑
+  --size      網路攝影機的解析度，例如 1280x720；--backend 見 color_camera.py
+  --config    顏色範圍檔，由 color_pick.py 產生；預設是這個程式同一個資料夾的 color.json
+  --min-area  面積（像素數）小於這個值的區域當作雜訊，不標；之後可以用滑桿改
+「調整」視窗：上面是滑桿，下面是目前選的顏色的遮罩。拉了馬上看得到效果。
+  color       選要調哪一種顏色（編號照 color.json 的順序，名稱顯示在畫面左上角）
+  H min～V max 這個顏色的範圍；H min 比 H max 大代表跨過 0
+  denoise     去雜訊的方塊邊長（像素），0 是不去雜訊
+  min area    最小面積
+按鍵：A 切換「只標最大的一塊／標出全部」；M 切換畫面和目前選的顏色的遮罩；
+      S 把所有顏色的範圍存回 color.json；Q 或 Esc 結束（沒按 S 就不會存）。
+需要套件：opencv-python、numpy、requests；同一個資料夾要有 color_camera.py、color_pick.py。
+"""</span>
+
+<span class="k">import</span> argparse
+<span class="k">import</span> json
+<span class="k">import</span> time
+<span class="k">from</span> pathlib <span class="k">import</span> <span class="t">Path</span>
+
+<span class="k">import</span> cv2
+<span class="k">import</span> numpy <span class="k">as</span> np
+
+<span class="k">from</span> color_camera <span class="k">import</span> add_source_args, open_source  <span class="c"># 同一個資料夾的 color_camera.py</span>
+<span class="c"># 做遮罩、存檔和取樣用同一套寫法，所以直接拿 color_pick.py 的</span>
+<span class="k">from</span> color_pick <span class="k">import</span> <span class="n">KEYS</span>, <span class="n">SLIDERS</span>, color_mask, format_range, save_color
+
+<span class="n">WIN</span> = <span class="s">"畫面"</span>
+<span class="n">TUNE_WIN</span> = <span class="s">"調整"</span>
+<span class="n">DENOISE</span> = <span class="n">5</span>        <span class="c"># 去雜訊方塊的初始邊長：5×5</span>
+<span class="n">DENOISE_MAX</span> = <span class="n">15</span>
+<span class="n">AREA_MAX</span> = <span class="n">20000</span>
+<span class="n">DEFAULT_CONFIG</span> = <span class="t">Path</span>(__file__).<span class="f">with_name</span>(<span class="s">"color.json"</span>)
+
+
+<span class="c"># ---------- 找顏色 ----------</span>
+
+<span class="k">def</span> <span class="f">load_colors</span>(path):
+    <span class="s">"""讀 color.json，回傳 {名稱: 範圍}。"""</span>
+    path = <span class="t">Path</span>(path)
+    <span class="k">if</span> <span class="k">not</span> path.<span class="f">exists</span>():
+        <span class="k">raise</span> <span class="t">SystemExit</span>(<span class="s">f"找不到 {</span>path<span class="s">}：先用 color_pick.py 取樣存檔"</span>)
+    data = json.<span class="f">loads</span>(path.<span class="f">read_text</span>(encoding=<span class="s">"utf-8"</span>))
+    <span class="k">for</span> name, rng <span class="k">in</span> data.<span class="f">items</span>():
+        missing = [k <span class="k">for</span> k <span class="k">in</span> <span class="n">KEYS</span>.<span class="f">values</span>() <span class="k">if</span> k <span class="k">not</span> <span class="k">in</span> rng]
+        <span class="k">if</span> missing:
+            <span class="k">raise</span> <span class="t">SystemExit</span>(<span class="s">f"{</span>path<span class="s">} 裡的 {</span>name<span class="s">} 少了 {</span>'、'.join(missing)<span class="s">}"</span>)
+    <span class="k">if</span> <span class="k">not</span> data:
+        <span class="k">raise</span> <span class="t">SystemExit</span>(<span class="s">f"{</span>path<span class="s">} 裡沒有任何顏色"</span>)
+    <span class="k">return</span> data
+
+
+<span class="k">def</span> <span class="f">denoise</span>(mask, size):
+    <span class="s">"""用 size×size 的方塊去雜訊；size 是 0 或 1 就不做。
+    開運算（先縮再脹）：比方塊小的白點會消失。閉運算（先脹再縮）：比方塊小的黑洞會補起來。
+    方塊越大，去得越乾淨，但目標的尖角和細的部分也會被削掉。"""</span>
+    <span class="k">if</span> size &lt;= <span class="n">1</span>:
+        <span class="k">return</span> mask
+    kernel = np.<span class="f">ones</span>((size, size), np.uint8)
+    mask = cv2.<span class="f">morphologyEx</span>(mask, cv2.<span class="n">MORPH_OPEN</span>, kernel)
+    <span class="k">return</span> cv2.<span class="f">morphologyEx</span>(mask, cv2.<span class="n">MORPH_CLOSE</span>, kernel)
+
+
+<span class="k">def</span> <span class="f">find_blobs</span>(mask, min_area):
+    <span class="s">"""找出遮罩裡面積大於 min_area 的白色區域，由大到小排好。
+    每一塊是 {"area", "center", "box"}；box 是外框的 (x, y, 寬, 高)。"""</span>
+    contours, _ = cv2.<span class="f">findContours</span>(mask, cv2.<span class="n">RETR_EXTERNAL</span>, cv2.<span class="n">CHAIN_APPROX_SIMPLE</span>)
+    blobs = []
+    <span class="k">for</span> c <span class="k">in</span> contours:
+        area = cv2.<span class="f">contourArea</span>(c)
+        <span class="k">if</span> area &lt; min_area:
+            <span class="k">continue</span>  <span class="c"># 太小的當作雜訊</span>
+        x, y, w, h = cv2.<span class="f">boundingRect</span>(c)
+        blobs.<span class="f">append</span>({<span class="s">"area"</span>: <span class="t">int</span>(area), <span class="s">"center"</span>: (x + w // <span class="n">2</span>, y + h // <span class="n">2</span>), <span class="s">"box"</span>: (x, y, w, h)})
+    <span class="k">return</span> <span class="f">sorted</span>(blobs, key=<span class="k">lambda</span> b: b[<span class="s">"area"</span>], reverse=<span class="n">True</span>)
+
+
+<span class="k">def</span> <span class="f">detect</span>(frame, colors, min_area, denoise_size=<span class="n">DENOISE</span>):
+    <span class="s">"""每一種顏色都找一次。回傳 ({名稱: 區域清單}, {名稱: 遮罩})。"""</span>
+    hsv = cv2.<span class="f">cvtColor</span>(frame, cv2.<span class="n">COLOR_BGR2HSV</span>)
+    found, masks = {}, {}
+    <span class="k">for</span> name, rng <span class="k">in</span> colors.<span class="f">items</span>():
+        masks[name] = <span class="f">denoise</span>(<span class="f">color_mask</span>(hsv, rng), denoise_size)
+        found[name] = <span class="f">find_blobs</span>(masks[name], min_area)
+    <span class="k">return</span> found, masks
+
+
+<span class="k">def</span> <span class="f">summarize</span>(found, show_all):
+    <span class="s">"""整理成一行，例如「yellow：中心 (312, 188) 面積 5230｜pink：沒找到」。"""</span>
+    parts = []
+    <span class="k">for</span> name, blobs <span class="k">in</span> found.<span class="f">items</span>():
+        <span class="k">if</span> <span class="k">not</span> blobs:
+            parts.<span class="f">append</span>(<span class="s">f"{</span>name<span class="s">}：沒找到"</span>)
+        <span class="k">elif</span> <span class="k">not</span> show_all <span class="k">or</span> <span class="f">len</span>(blobs) == <span class="n">1</span>:
+            b = blobs[<span class="n">0</span>]
+            parts.<span class="f">append</span>(<span class="s">f"{</span>name<span class="s">}：中心 {</span>b['center']<span class="s">} 面積 {</span>b['area']<span class="s">}"</span>)
+        <span class="k">else</span>:
+            each = <span class="s">"、"</span>.<span class="f">join</span>(<span class="s">f"{</span>b['center']<span class="s">} {</span>b['area']<span class="s">}"</span> <span class="k">for</span> b <span class="k">in</span> blobs)
+            parts.<span class="f">append</span>(<span class="s">f"{</span>name<span class="s">}：{</span>len(blobs)<span class="s">} 塊，中心和面積 {</span>each<span class="s">}"</span>)
+    <span class="k">return</span> <span class="s">"｜"</span>.<span class="f">join</span>(parts)
+
+
+<span class="k">def</span> <span class="f">box_color</span>(rng):
+    <span class="s">"""外框用的顏色：範圍中間的 H，配上最鮮豔、最亮，轉回 BGR。"""</span>
+    h_min, h_max = rng[<span class="s">"h_min"</span>], rng[<span class="s">"h_max"</span>]
+    <span class="k">if</span> h_min &gt; h_max:
+        h_max += <span class="n">180</span>  <span class="c"># 跨過 0：先接起來再取中間</span>
+    hue = (h_min + h_max) // <span class="n">2</span> % <span class="n">180</span>
+    bgr = cv2.<span class="f">cvtColor</span>(np.<span class="f">uint8</span>([[[hue, <span class="n">255</span>, <span class="n">255</span>]]]), cv2.<span class="n">COLOR_HSV2BGR</span>)[<span class="n">0</span>, <span class="n">0</span>]
+    <span class="k">return</span> <span class="t">tuple</span>(<span class="t">int</span>(v) <span class="k">for</span> v <span class="k">in</span> bgr)
+
+
+<span class="k">def</span> <span class="f">draw</span>(out, found, colors, show_all):
+    <span class="k">for</span> name, blobs <span class="k">in</span> found.<span class="f">items</span>():
+        color = <span class="f">box_color</span>(colors[name])
+        <span class="k">for</span> b <span class="k">in</span> (blobs <span class="k">if</span> show_all <span class="k">else</span> blobs[:<span class="n">1</span>]):
+            x, y, w, h = b[<span class="s">"box"</span>]
+            cv2.<span class="f">rectangle</span>(out, (x, y), (x + w, y + h), color, <span class="n">2</span>)
+            cv2.<span class="f">circle</span>(out, b[<span class="s">"center"</span>], <span class="n">5</span>, (<span class="n">0</span>, <span class="n">0</span>, <span class="n">255</span>), -<span class="n">1</span>)
+            text = <span class="s">f"{</span>name<span class="s">} {</span>b['area']<span class="s">}"</span>
+            <span class="k">for</span> c, thick <span class="k">in</span> (((<span class="n">0</span>, <span class="n">0</span>, <span class="n">0</span>), <span class="n">4</span>), (color, <span class="n">2</span>)):  <span class="c"># 黑色外框讓字看得清楚</span>
+                cv2.<span class="f">putText</span>(out, text, (x, <span class="f">max</span>(<span class="n">20</span>, y - <span class="n">8</span>)), cv2.<span class="n">FONT_HERSHEY_SIMPLEX</span>, <span class="n">0.6</span>, c, thick, cv2.<span class="n">LINE_AA</span>)
+
+
+<span class="k">def</span> <span class="f">label</span>(img, text):
+    <span class="s">"""左上角寫字：先畫黑色粗字當外框，再畫白字。"""</span>
+    <span class="k">for</span> color, thick <span class="k">in</span> (((<span class="n">0</span>, <span class="n">0</span>, <span class="n">0</span>), <span class="n">5</span>), ((<span class="n">255</span>, <span class="n">255</span>, <span class="n">255</span>), <span class="n">2</span>)):
+        cv2.<span class="f">putText</span>(img, text, (<span class="n">12</span>, <span class="n">32</span>), cv2.<span class="n">FONT_HERSHEY_SIMPLEX</span>, <span class="n">0.8</span>, color, thick, cv2.<span class="n">LINE_AA</span>)
+
+
+<span class="c"># ---------- 滑桿（只處理數字，不碰視窗，方便測試） ----------</span>
+
+<span class="k">def</span> <span class="f">slider_values</span>(colors, names, index):
+    <span class="s">"""要顯示在滑桿上的值：顏色編號，加上那個顏色的範圍。"""</span>
+    rng = colors[names[index]]
+    <span class="k">return</span> {<span class="s">"color"</span>: index, **{slider: rng[key] <span class="k">for</span> slider, key <span class="k">in</span> <span class="n">KEYS</span>.<span class="f">items</span>()}}
+
+
+<span class="k">def</span> <span class="f">apply_sliders</span>(colors, names, index, values):
+    <span class="s">"""values 是滑桿目前的值。回傳 (現在選的顏色編號, 是否換了顏色)。
+    換了顏色：不改任何範圍，呼叫的人要把滑桿跳到新顏色的值。
+    沒換：把滑桿的值寫進目前這個顏色的範圍。"""</span>
+    new = <span class="f">min</span>(values[<span class="s">"color"</span>], <span class="f">len</span>(names) - <span class="n">1</span>)
+    <span class="k">if</span> new != index:
+        <span class="k">return</span> new, <span class="n">True</span>
+    colors[names[index]].<span class="f">update</span>({key: <span class="t">int</span>(values[slider]) <span class="k">for</span> slider, key <span class="k">in</span> <span class="n">KEYS</span>.<span class="f">items</span>()})
+    <span class="k">return</span> index, <span class="n">False</span>
+
+
+<span class="k">def</span> <span class="f">save_all</span>(path, colors):
+    <span class="s">"""把每個顏色的範圍寫回 color.json；檔案裡其他顏色保留（color_pick.py 的 save_color）。"""</span>
+    <span class="k">for</span> name, rng <span class="k">in</span> colors.<span class="f">items</span>():
+        <span class="f">save_color</span>(path, name, rng)
+
+
+<span class="c"># ---------- 視窗 ----------</span>
+
+<span class="k">def</span> <span class="f">open_tune_window</span>(count, min_area):
+    cv2.<span class="f">namedWindow</span>(<span class="n">TUNE_WIN</span>)
+    cv2.<span class="f">createTrackbar</span>(<span class="s">"color"</span>, <span class="n">TUNE_WIN</span>, <span class="n">0</span>, <span class="f">max</span>(count - <span class="n">1</span>, <span class="n">1</span>), <span class="k">lambda</span> v: <span class="n">None</span>)  <span class="c"># 至少要 0–1 才拉得動</span>
+    <span class="k">for</span> slider, top <span class="k">in</span> <span class="n">SLIDERS</span>.<span class="f">items</span>():
+        cv2.<span class="f">createTrackbar</span>(slider, <span class="n">TUNE_WIN</span>, <span class="n">0</span>, top, <span class="k">lambda</span> v: <span class="n">None</span>)
+    cv2.<span class="f">createTrackbar</span>(<span class="s">"denoise"</span>, <span class="n">TUNE_WIN</span>, <span class="n">DENOISE</span>, <span class="n">DENOISE_MAX</span>, <span class="k">lambda</span> v: <span class="n">None</span>)
+    cv2.<span class="f">createTrackbar</span>(<span class="s">"min area"</span>, <span class="n">TUNE_WIN</span>, <span class="f">min</span>(min_area, <span class="n">AREA_MAX</span>), <span class="n">AREA_MAX</span>, <span class="k">lambda</span> v: <span class="n">None</span>)
+
+
+<span class="k">def</span> <span class="f">read_trackbars</span>():
+    <span class="k">return</span> {name: cv2.<span class="f">getTrackbarPos</span>(name, <span class="n">TUNE_WIN</span>) <span class="k">for</span> name <span class="k">in</span> [<span class="s">"color"</span>, *<span class="n">SLIDERS</span>, <span class="s">"denoise"</span>, <span class="s">"min area"</span>]}
+
+
+<span class="k">def</span> <span class="f">set_trackbars</span>(values):
+    <span class="k">for</span> name, v <span class="k">in</span> values.<span class="f">items</span>():
+        cv2.<span class="f">setTrackbarPos</span>(name, <span class="n">TUNE_WIN</span>, <span class="t">int</span>(v))
+
+
+<span class="c"># ---------- 主程式 ----------</span>
+
+<span class="k">def</span> <span class="f">main</span>():
+    parser = argparse.<span class="t">ArgumentParser</span>(description=<span class="s">"依顏色找出便利貼，一邊看一邊調範圍"</span>)
+    <span class="f">add_source_args</span>(parser)
+    parser.<span class="f">add_argument</span>(<span class="s">"--config"</span>, default=<span class="t">str</span>(<span class="n">DEFAULT_CONFIG</span>), help=<span class="s">"顏色範圍檔，預設 color.json"</span>)
+    parser.<span class="f">add_argument</span>(<span class="s">"--min-area"</span>, type=<span class="t">int</span>, default=<span class="n">800</span>, help=<span class="s">"面積小於這個值的不標"</span>)
+    args = parser.<span class="f">parse_args</span>()
+
+    colors = <span class="f">load_colors</span>(args.config)
+    names = <span class="t">list</span>(colors)
+    <span class="f">print</span>(<span class="s">f"要找的顏色：{</span>'、'.join(f'{i} {n}' for i, n in enumerate(names))<span class="s">}"</span>)
+    src = <span class="f">open_source</span>(args)
+    <span class="f">open_tune_window</span>(<span class="f">len</span>(names), args.min_area)
+    index = <span class="n">0</span>
+    <span class="f">set_trackbars</span>(<span class="f">slider_values</span>(colors, names, index))
+    <span class="f">print</span>(<span class="s">"A 全部／最大、M 遮罩、S 存檔、Q 結束。"</span>)
+
+    show_all = <span class="n">False</span>
+    show_mask = <span class="n">False</span>
+    fails = <span class="n">0</span>
+    last_print = <span class="n">0.0</span>
+    <span class="k">while</span> <span class="n">True</span>:
+        frame = src.<span class="f">read</span>()
+        <span class="k">if</span> frame <span class="k">is</span> <span class="n">None</span>:
+            fails += <span class="n">1</span>
+            <span class="k">if</span> fails &gt;= <span class="n">10</span>:
+                <span class="f">print</span>(<span class="s">"連續 10 次沒有畫面，結束"</span>)
+                <span class="k">break</span>
+            time.<span class="f">sleep</span>(<span class="n">0.5</span>)
+            <span class="k">continue</span>
+        fails = <span class="n">0</span>
+
+        values = <span class="f">read_trackbars</span>()
+        index, switched = <span class="f">apply_sliders</span>(colors, names, index, values)
+        <span class="k">if</span> switched <span class="k">or</span> values[<span class="s">"color"</span>] != index:  <span class="c"># 換了顏色，或拉到超過最後一個</span>
+            <span class="f">set_trackbars</span>(<span class="f">slider_values</span>(colors, names, index))
+            <span class="f">print</span>(<span class="s">f"調整 {</span>names[index]<span class="s">}：{</span>format_range(colors[names[index]])<span class="s">}"</span>)
+
+        found, masks = <span class="f">detect</span>(frame, colors, values[<span class="s">"min area"</span>], values[<span class="s">"denoise"</span>])
+        name = names[index]
+        out = cv2.<span class="f">cvtColor</span>(masks[name], cv2.<span class="n">COLOR_GRAY2BGR</span>) <span class="k">if</span> show_mask <span class="k">else</span> frame.<span class="f">copy</span>()
+        <span class="f">draw</span>(out, found, colors, show_all)
+        <span class="c"># 畫面上的字只能用英文：mask 是「遮罩」，all 是「全部」，largest 是「最大的一塊」</span>
+        <span class="f">label</span>(out, <span class="s">f"{</span>'mask' if show_mask else 'image'<span class="s">}  {</span>'all' if show_all else 'largest'<span class="s">}  edit: {</span>name<span class="s">}"</span>)
+        cv2.<span class="f">imshow</span>(<span class="n">WIN</span>, out)
+        small = cv2.<span class="f">resize</span>(masks[name], <span class="n">None</span>, fx=<span class="n">0.5</span>, fy=<span class="n">0.5</span>, interpolation=cv2.<span class="n">INTER_NEAREST</span>)
+        cv2.<span class="f">imshow</span>(<span class="n">TUNE_WIN</span>, small)
+
+        <span class="k">if</span> time.<span class="f">time</span>() - last_print &gt;= <span class="n">1</span>:  <span class="c"># 每秒印一次結果</span>
+            <span class="f">print</span>(<span class="f">summarize</span>(found, show_all))
+            last_print = time.<span class="f">time</span>()
+
+        key = cv2.<span class="f">waitKey</span>(<span class="n">1</span>) &amp; <span class="n">0xFF</span>
+        <span class="k">if</span> key <span class="k">in</span> (<span class="f">ord</span>(<span class="s">"q"</span>), <span class="f">ord</span>(<span class="s">"Q"</span>), <span class="n">27</span>):
+            <span class="k">break</span>
+        <span class="k">if</span> key <span class="k">in</span> (<span class="f">ord</span>(<span class="s">"a"</span>), <span class="f">ord</span>(<span class="s">"A"</span>)):
+            show_all = <span class="k">not</span> show_all
+            <span class="f">print</span>(<span class="s">"標出所有超過門檻的區域"</span> <span class="k">if</span> show_all <span class="k">else</span> <span class="s">"每種顏色只標最大的一塊"</span>)
+        <span class="k">if</span> key <span class="k">in</span> (<span class="f">ord</span>(<span class="s">"m"</span>), <span class="f">ord</span>(<span class="s">"M"</span>)):
+            show_mask = <span class="k">not</span> show_mask
+        <span class="k">if</span> key <span class="k">in</span> (<span class="f">ord</span>(<span class="s">"s"</span>), <span class="f">ord</span>(<span class="s">"S"</span>)):
+            <span class="f">save_all</span>(args.config, colors)
+            <span class="f">print</span>(<span class="s">f"存到 {</span>args.config<span class="s">}："</span>)
+            <span class="k">for</span> n, rng <span class="k">in</span> colors.<span class="f">items</span>():
+                <span class="f">print</span>(<span class="s">f"  {</span>n<span class="s">} = {</span>format_range(rng)<span class="s">}"</span>)
+
+    src.<span class="f">close</span>()
+    cv2.<span class="f">destroyAllWindows</span>()
+
+
+<span class="k">if</span> __name__ == <span class="s">"__main__"</span>:
+    <span class="f">main</span>()
+</code></pre>
+</div>
+<!-- /code -->
+<p class="ex-h">完成標準</p>
+<p>拿著便利貼慢慢移動，框一直跟著；拿遠一點，面積變小；拿出畫面，印出「沒找到」。</p>
+<p class="ex-h">試試看</p>
+<p>按 M 看遮罩，一次只動一個滑桿：</p>
+<ul class="prose">
+<li><b>denoise</b> 拉到 0：遮罩上多了什麼？按 A，多出幾個框？再慢慢拉大，到多大時便利貼的角開始變圓、細長的東西整個消失？</li>
+<li><b>min area</b> 拉到 0 和拉到很大，各會怎樣？便利貼拿遠一點，面積小於門檻時會發生什麼事？</li>
+<li><b>S min</b> 慢慢往下拉，桌面、牆壁、皮膚，哪一個最先被選進來？</li>
+<li>便利貼斜放、捲起一角、只露出一半，框和面積怎麼變？</li>
+</ul>
+</article>
+<article class="ex" id="step5" aria-labelledby="step5-h">
+<p class="ex-no">步驟 5</p>
+<h3 id="step5-h">讓它失效，再修好</h3>
+<p class="ex-tags"><span class="kind">觀察</span></p>
+<p class="ex-goal"><b>目標</b>：親手找出第 08 節列的幾種失效，並想出對策。</p>
+<p>一次做一個實驗，每次都記下：做了什麼、遮罩怎麼變、終端機印出什麼。</p>
+<div class="table-wrap"><table class="tbl stack"><thead><tr><th scope="col">實驗</th><th scope="col">怎麼做</th><th scope="col">你應該會看到</th></tr></thead><tbody>
+<tr><th scope="row">同色的干擾物</th><td data-label="怎麼做">黃色鉛筆、香蕉放進畫面</td><td data-label="你應該會看到">按 A 看得到多出來的框；鉛筆比便利貼大時，連最大的那塊都選錯</td></tr>
+<tr><th scope="row">換燈光</th><td data-label="怎麼做">打開黃光檯燈，或拿到窗邊</td><td data-label="你應該會看到">白紙開始被選進去；或便利貼的 H 偏移，遮罩出現破洞</td></tr>
+<tr><th scope="row">便利貼填滿畫面</th><td data-label="怎麼做">便利貼拿到鏡頭前，佔滿大半個畫面</td><td data-label="你應該會看到">過幾秒，顏色變淡、偏移，遮罩縮小（自動白平衡在「修正」它）</td></tr>
+<tr><th scope="row">反光</th><td data-label="怎麼做">便利貼斜對著燈</td><td data-label="你應該會看到">反光的地方變白，S 很低，遮罩出現一塊黑洞</td></tr>
+</tbody></table></div>
+<p class="ex-h">想一想</p>
+<p>每個實驗做完，先不要看第 08 節，自己回答：</p>
+<ol class="prose">
+<li>被影響的是 H、S、V 哪一個？從遮罩和終端機印出的面積怎麼看出來？</li>
+<li>問題出在<b>畫面裡的東西</b>、<b>光線</b>，還是<b>相機自己的調整</b>？</li>
+<li>你會怎麼解決？想至少一個「改程式」的方法、一個「不改程式」的方法。</li>
+<li>你的方法有什麼代價？在什麼情況下又會失效？</li>
+</ol>
+<p class="ex-h">完成標準</p>
+<p>四個實驗都做過，每個都回答了上面四個問題。和同學比較：用不同相機的人，看到的現象一樣嗎？</p>
+</article>
+<article class="ex" id="step6" aria-labelledby="step6-h">
+<p class="ex-no">步驟 6</p>
+<h3 id="step6-h">同時找兩種顏色</h3>
+<p class="ex-tags"><span class="kind">Python</span></p>
+<p class="ex-goal"><b>目標</b>：同時找出黃色和粉紅色的便利貼。</p>
+<p>再取樣一次，名稱換成 pink（<code>--source</code> 照你用的相機）：</p>
+<div class="code" data-lang="sh">
+<div class="code-bar"><span class="code-name">終端機</span><button class="copy" type="button" aria-label="複製 uv run color_pick.py --source 0 --name p">複製</button></div>
+<pre tabindex="0"><code data-lang="sh"><span class="f">uv</span> run color_pick.py <span class="n">--source</span> 0 <span class="n">--name</span> pink</code></pre>
+</div>
+<p>color.json 會同時保留 yellow 和 pink。再執行 color_track.py，兩種顏色各自框出來，終端機印出「yellow：中心 (312, 188) 面積 5230｜pink：中心 (120, 260) 面積 4410」。</p>
+<p class="ex-h">完成標準</p>
+<p>兩張便利貼都框得到。打開 color.json 看 pink 的範圍：如果 h_min 比 h_max 大（例如 165 到 5），就是第 03 節說的「跨過 0」。</p>
+<p class="ex-h">挑戰</p>
+<ul class="prose">
+<li>用中心點判斷「黃色在粉紅色的左邊還是右邊」，印出來。</li>
+<li>加第三種顏色。哪兩種最容易互相選錯？為什麼？</li>
+<li>有兩種相機的話：同一張便利貼，用網路攝影機取樣存成 yellow_webcam、用 <span class="nw">ESP32-CAM</span> 取樣存成 yellow_esp32，比較兩組範圍差多少。拿 A 相機的範圍去找 B 相機的畫面，找得到嗎？</li>
+</ul>
+</article>
+</section>
+<section class="sec" id="s8" aria-labelledby="s8-h">
+<p class="sec-no">08</p>
+<h2 id="s8-h">什麼情況下會失效</h2>
+<p class="fails-h">畫面裡的東西</p>
+<ul class="fails">
+<li><div><b>背景有同樣的顏色</b>：黃色鉛筆、木頭桌面、膚色（偏橘），都可能被選進來。只挑最大的一塊，同色的東西比目標大時就選錯。</div></li>
+<li><div><b>目標被擋住一部分</b>：面積和中心點跟著變，程式不知道它其實還在原地。</div></li>
+<li><div><b>兩個同色的目標靠在一起</b>：遮罩連成一塊，程式當成一個大的。</div></li>
+<li><div><b>白、灰、黑的東西</b>：S 很低時 H 幾乎是亂的，只能靠 S、V 分，和燈光、陰影很容易混。</div></li>
+</ul>
+<p class="fails-h">光線和相機</p>
+<ul class="fails">
+<li><div><b>燈光的顏色</b>：黃光讓白紙變黃、藍色變暗。色相整個偏掉，取樣時的範圍就不對了。</div></li>
+<li><div><b>自動白平衡</b>：一大片同一種顏色進到畫面，相機會把它「修正」得比較灰，顏色跟著變淡、偏移。</div></li>
+<li><div><b>自動曝光</b>：畫面變亮或變暗時，相機自己調整，V 和 S 跟著變。</div></li>
+<li><div><b>反光和高光</b>：亮到接近白色的地方，S 掉下來，遮罩出現破洞。</div></li>
+<li><div><b>太暗</b>：V 很低時，相機的雜訊讓 H、S 跳來跳去。</div></li>
+<li><div><b>壓縮</b>：<span class="nw">ESP32-CAM</span> 送出 JPEG，多數網路攝影機送出 MJPEG，顏色的解析度都比亮度低，目標邊緣的顏色會和背景混在一起，小的目標特別明顯。</div></li>
+<li><div><b>換了相機</b>：不同相機拍同一個東西，H、S、V 都不一樣；用 A 相機取樣的範圍，拿到 B 相機上可能就不準。</div></li>
+</ul>
+<p>沒有一種對策能解決全部的問題，每一種都有代價，實際的系統通常會組合好幾種。對策分成三類：控制環境、調整相機設定、改程式。</p>
+<h3>對策一：控制環境</h3>
+<p>最可靠的做法，往往不是寫更聰明的程式，而是讓畫面變單純。</p>
+<div class="table-wrap"><table class="tbl stack"><thead><tr><th scope="col">方法</th><th scope="col">解決什麼</th><th scope="col">代價</th></tr></thead><tbody>
+<tr><th scope="row">固定光源：相機和燈裝在一起，或整個放進遮光的盒子</th><td data-label="解決什麼">燈光的顏色、陰影、自動白平衡和曝光的漂移</td><td data-label="代價">只適合固定的場地，例如輸送帶、分揀機</td></tr>
+<tr><th scope="row">柔光：燈前加描圖紙、白色塑膠板，或讓光打到白牆再反射</th><td data-label="解決什麼">反光、強烈的陰影</td><td data-label="代價">光變弱，要更亮的燈</td></tr>
+<tr><th scope="row">換背景：鋪一張和目標顏色差很多的素色底板</th><td data-label="解決什麼">同色的干擾物；背景固定，自動白平衡也比較穩</td><td data-label="代價">要能控制背景</td></tr>
+<tr><th scope="row">選顏色：自己決定目標的顏色時，挑鮮豔、背景沒有的</th><td data-label="解決什麼">同色的干擾物、S 太低</td><td data-label="代價">不是每次都能自己選</td></tr>
+<tr><th scope="row">讓目標在畫面裡不要太大</th><td data-label="解決什麼">自動白平衡被目標「帶偏」</td><td data-label="代價">目標太小又會被壓縮影響，要找平衡</td></tr>
+<tr><th scope="row">在畫面角落放一張白色或灰色的卡片當參考</th><td data-label="解決什麼">燈光的顏色：程式量卡片的顏色，就知道現在的光偏了多少，可以據此修正</td><td data-label="代價">卡片要一直在畫面裡，程式要多做一步</td></tr>
+</tbody></table></div>
+<h3>對策二：調整相機設定</h3>
+<p>很多相機可以關掉自動白平衡、自動曝光，固定在當下的設定。這樣相機不會在取樣之後自己改掉顏色；代價是燈光真的改變時，相機也不會幫你修正。</p>
+<div class="table-wrap"><table class="tbl stack"><thead><tr><th scope="col">相機</th><th scope="col">怎麼調</th></tr></thead><tbody>
+<tr><th scope="row"><span class="nw">ESP32-CAM</span></th><td data-label="怎麼調">燒了 color_cam 的話，瀏覽器打開板子 IP 後面加上 <span class="pin">/control?var=awb&amp;val=0</span>，關掉自動白平衡（<span class="pin">val=1</span> 打開）；曝光是 <span class="pin">var=aec</span>，增益是 <span class="pin">var=agc</span></td></tr>
+<tr><th scope="row">網路攝影機，Windows</th><td data-label="怎麼調">相機廠商的設定軟體；或 OpenCV 用 DirectShow 打開驅動程式的設定視窗</td></tr>
+<tr><th scope="row">網路攝影機，Linux</th><td data-label="怎麼調"><span class="pin"><span class="nw">v4l2-ctl</span> --list-ctrls</span> 列出可以調的設定，再用 <span class="pin">-c 名稱=值</span> 修改</td></tr>
+<tr><th scope="row">網路攝影機，macOS</th><td data-label="怎麼調">OpenCV 改不了，系統也沒有內建的設定介面；可以查相機廠商有沒有提供設定軟體</td></tr>
+<tr><th scope="row">手機</th><td data-label="怎麼調">相機 App 裡的「白平衡」「曝光鎖定」（AE/AF 鎖定）</td></tr>
+</tbody></table></div>
+<p>能不能調、怎麼調，每台相機都不一樣，步驟 2 的 color_camera.py 印出的就是線索。這也是選相機時要看的規格之一。</p>
+<h3>對策三：改程式</h3>
+<div class="table-wrap"><table class="tbl stack"><thead><tr><th scope="col">方法</th><th scope="col">解決什麼</th><th scope="col">代價</th></tr></thead><tbody>
+<tr><th scope="row">在不同光線下各取樣一次，範圍取聯集</th><td data-label="解決什麼">光線變化</td><td data-label="代價">範圍變寬，干擾物也更容易被選進來</td></tr>
+<tr><th scope="row">加上形狀、面積、長寬比的條件</th><td data-label="解決什麼">細長的鉛筆、零星的小塊</td><td data-label="代價">規則越多越難調</td></tr>
+<tr><th scope="row">記住上一張的位置，只在附近找</th><td data-label="解決什麼">背景其他地方的同色物體</td><td data-label="代價">目標移動太快就跟丟</td></tr>
+<tr><th scope="row">用參考卡片修正顏色（上面物理方法的那張卡片）</th><td data-label="解決什麼">燈光的顏色</td><td data-label="代價">要多寫一段程式</td></tr>
+<tr><th scope="row">改用 AI</th><td data-label="解決什麼">需要認「是什麼東西」，不只是顏色</td><td data-label="代價">要資料、要運算資源</td></tr>
+</tbody></table></div>
+</section>
+<section class="sec" id="s9" aria-labelledby="s9-h">
+<p class="sec-no">09</p>
+<h2 id="s9-h">下一步</h2>
+<h3>其他色彩空間</h3>
+<p>HSV 不是唯一把亮度分開的方式：</p>
+<ul class="prose">
+<li><b>Lab</b>：L 是亮度，a、b 是顏色。它的設計讓「數字差多少」接近「人眼覺得差多少」，常用在比對顏色是否一致，例如印刷、品質檢查。</li>
+<li><b>YCrCb</b>：Y 是亮度，Cr、Cb 是顏色。JPEG 內部就是用這種方式存的，膚色偵測也常用它。</li>
+</ul>
+<p>OpenCV 都轉得出來：<code>cv2.COLOR_BGR2LAB</code>、<code>cv2.COLOR_BGR2YCrCb</code>。做法和 HSV 一樣：轉換、設範圍、做遮罩。</p>
+<h3>什麼時候該改用 AI</h3>
+<ul class="prose">
+<li>要找的東西<b>顏色不固定</b>：人、貓、各種顏色的杯子。</li>
+<li>背景常常有<b>同樣的顏色</b>，又沒辦法換背景。</li>
+<li>光線<b>沒辦法控制</b>，而且變化很大。</li>
+</ul>
+<p>這時候就要收集影像、標註、訓練模型（「從取樣到辨識」講義製作中），或先用現成的模型，見<a href="vision.html#s5">影像辨識</a>講義第 05 節。你會發現第 08 節「光線」「背景」的失效，在 AI 那裡一樣存在，只是換成「訓練資料沒拍到這種光線」的形式出現。</p>
+<h3>在板子上做</h3>
+<p><span class="nw">ESP32-CAM</span> 講義的<a href="esp32-cam.html#ex5">範例 5</a> 在板子上比較前後兩張畫面。色彩辨識也做得到：相機改輸出 RGB565 這種沒壓縮的格式，縮小畫面，在板子上逐點判斷。這樣不用電腦也能讓板子自己找顏色，代價是畫面要小、速度慢、調範圍不方便。</p>
+<h3>請 AI 幫你寫</h3>
+<div class="code prompt" data-lang="plain">
+<div class="code-bar"><span class="code-name">提示詞</span><button class="copy" type="button" aria-label="複製 提示詞：我用 Python 和 OpenCV，畫面來源是網路攝影機（cv2.VideoC">複製</button></div>
+<pre tabindex="0"><code data-lang="plain">我用 Python 和 OpenCV，畫面來源是網路攝影機（cv2.VideoCapture(0)）。
+已經有一個 color.json，存著每種顏色的 HSV 範圍（h_min、h_max、s_min、s_max、v_min、v_max；h_min 大於 h_max 代表跨過 0）。
+請幫我寫一支程式：找出黃色便利貼，只算面積大於 1000、長寬比在 0.7 到 1.4 之間的區域，畫出外框，
+並且依中心點在畫面的左、中、右三分之一，印出「左」「中」「右」。
+程式註解用繁體中文。</code></pre>
+</div>
+</section>
+<section class="sec" id="s10" aria-labelledby="s10-h">
+<p class="sec-no">10</p>
+<h2 id="s10-h">名詞對照</h2>
+<div class="table-wrap lead-in"><table class="tbl stack"><thead><tr><th scope="col">名詞</th><th scope="col">英文</th><th scope="col">出現在</th></tr></thead><tbody>
+<tr><th scope="row">色彩辨識</th><td data-label="英文">color detection</td><td data-label="出現在"><a href="#s1">01</a></td></tr>
+<tr><th scope="row">像素、通道</th><td data-label="英文">pixel、channel</td><td data-label="出現在"><a href="#s2">02</a></td></tr>
+<tr><th scope="row">色相、飽和度、明度</th><td data-label="英文">hue、saturation、value</td><td data-label="出現在"><a href="#s3">03</a></td></tr>
+<tr><th scope="row">遮罩</th><td data-label="英文">mask</td><td data-label="出現在"><a href="#s4">04</a></td></tr>
+<tr><th scope="row">開運算、閉運算</th><td data-label="英文">opening、closing</td><td data-label="出現在"><a href="#s4">04</a></td></tr>
+<tr><th scope="row">輪廓、外框</th><td data-label="英文">contour、bounding box</td><td data-label="出現在"><a href="#s4">04</a></td></tr>
+<tr><th scope="row">自動白平衡</th><td data-label="英文">auto white balance（AWB）</td><td data-label="出現在"><a href="#s6">06</a></td></tr>
+<tr><th scope="row">自動曝光、增益</th><td data-label="英文">auto exposure（AE）、gain</td><td data-label="出現在"><a href="#s6">06</a></td></tr>
+<tr><th scope="row">壓縮</th><td data-label="英文">compression（JPEG、MJPEG）</td><td data-label="出現在"><a href="#s6">06</a></td></tr>
+</tbody></table></div>
+</section>
+<nav class="doc-end" aria-label="下一步"><a class="back" href="../handout.html">← 講義選單</a></nav>
+</main>
+</div>
+<script src="../assets/handout.js"></script>
+</body>
+</html>

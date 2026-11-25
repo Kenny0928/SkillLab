@@ -85,23 +85,7 @@
         <li><b>V 明度</b>：有多亮。陰影主要改變的是 V。</li>
       </ul>
       <p>所以找橘色的球，只要設定「H 在 5 到 20 之間、S 和 V 不能太低」，照到光和在陰影裡的部分都會被選到。</p>
-      <div class="table-wrap"><table class="tbl stack"><thead><tr><th scope="col">顏色</th><th scope="col">H 大約在</th></tr></thead><tbody>
-<tr><th scope="row">紅</th><td data-label="H 大約在"><span class="pin">0–10</span> 和 <span class="pin">170–179</span>（跨過 0，要分兩段）</td></tr>
-<tr><th scope="row">橘</th><td data-label="H 大約在"><span class="pin">10–25</span></td></tr>
-<tr><th scope="row">黃</th><td data-label="H 大約在"><span class="pin">25–35</span></td></tr>
-<tr><th scope="row">綠</th><td data-label="H 大約在"><span class="pin">35–85</span></td></tr>
-<tr><th scope="row">藍</th><td data-label="H 大約在"><span class="pin">100–130</span></td></tr>
-<tr><th scope="row">紫</th><td data-label="H 大約在"><span class="pin">130–160</span></td></tr>
-</tbody></table></div>
-      <p class="note">OpenCV 的 H 是 0–179：色相原本是 0–360 度，除以 2 才放得進 0–255。繪圖軟體和網路上的取色器多半用 0–360，數字要先除以 2。表上的範圍只是起點，實際要在現場對著東西調。</p>
-      <p>做法是五個步驟：</p>
-      <ol class="prose">
-        <li>把畫面從 RGB 轉成 HSV。</li>
-        <li>設定 H、S、V 的上下限，範圍內的像素變白、其他變黑，得到一張黑白的「遮罩」。</li>
-        <li>去掉零星的白點（雜訊）。</li>
-        <li>找出最大的一塊白色區域。</li>
-        <li>算出它的中心點和面積：中心點告訴你東西在哪裡，面積大致告訴你多近。</li>
-      </ol>
+      <p>接下來把範圍內的像素做成黑白的「遮罩」，去掉雜訊，找出最大的一塊，算出它的中心和面積，就知道東西在哪裡、大概多近。各種顏色的範圍、紅色為什麼要分兩段、怎麼取樣，以及燈光和相機會讓它在什麼情況下失效，見<a href="color.html">色彩辨識</a>講義。</p>
       <p class="note">第 07 節的程式有 HSV 模式，用滑桿調範圍、在畫面上點一下就看得到那一點的 HSV。</p>
 
       <h3>畫面相減：找出哪裡在動</h3>

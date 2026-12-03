@@ -473,7 +473,7 @@ HSV 用 OpenCV 的 cv2.cvtColor 計算：H 是 0–179（角度除以 2），S�
 <div class="fold-body">
 <!-- code:esp32cam/color_cam/color_cam.ino -->
 <div class="code" data-lang="ino">
-<div class="code-bar"><span><span class="code-name">color_cam.ino</span><span class="code-lines">309 行</span></span><button class="copy" type="button" aria-label="複製 color_cam.ino">複製</button></div>
+<div class="code-bar"><span><span class="code-name">color_cam.ino</span><span class="code-lines">326 行</span></span><button class="copy" type="button" aria-label="複製 color_cam.ino">複製</button></div>
 <pre tabindex="0"><code data-lang="ino"><span class="c">// 範例：色彩辨識用的相機（串流、拍照，再加上白平衡、曝光的設定網址）</span>
 <span class="c">// 開發板選「AI Thinker ESP32-CAM」，序列埠監控視窗的速率選 115200</span>
 <span class="c">// 燒錄前先改 WIFI_SSID、WIFI_PASS；只能連 2.4 GHz 的 Wi-Fi</span>
@@ -483,6 +483,7 @@ HSV 用 OpenCV 的 cv2.cvtColor 計算：H 是 0–179（角度除以 2），S�
 <span class="c">//   http://192.168.1.23:81/stream               連續畫面（同時只能一個人看）</span>
 <span class="c">//   http://192.168.1.23/status                  目前的白平衡、曝光、增益設定（JSON）</span>
 <span class="c">//   http://192.168.1.23/control?var=awb&amp;val=0   改一項設定，例如關掉自動白平衡</span>
+<span class="c">//   http://192.168.1.23/control?var=red_led&amp;val=1  點亮背面紅燈（0 關燈，警報回饋用）</span>
 <span class="c">// 開機時白平衡、曝光、增益都是自動的：先看看燈光一變，顏色會怎麼跑</span>
 <span class="c">// 這些網址沒有密碼，連到同一個 Wi-Fi 的人都打得開，也都改得了設定</span>
 
@@ -495,8 +496,9 @@ HSV 用 OpenCV 的 cv2.cvtColor 計算：H 是 0–179（角度除以 2），S�
 
 <span class="k">const</span> framesize_t <span class="n">FRAME_SIZE</span> = <span class="n">FRAMESIZE_VGA</span>;  <span class="c">// 640×480；要更順可以改 FRAMESIZE_QVGA（320×240）</span>
 <span class="k">const</span> <span class="t">int</span> <span class="n">JPEG_QUALITY</span> = <span class="n">12</span>;                   <span class="c">// 10–63，數字越小畫質越好、檔案越大</span>
-<span class="k">const</span> <span class="t">int</span> <span class="n">RED_LED</span> = <span class="n">33</span>;                        <span class="c">// 背面紅色 LED，LOW 亮：亮著代表沒連上 Wi-Fi</span>
+<span class="k">const</span> <span class="t">int</span> <span class="n">RED_LED</span> = <span class="n">33</span>;                        <span class="c">// 背面紅色 LED，LOW 亮：亮著代表沒連上 Wi-Fi（或警報打開）</span>
 <span class="k">const</span> <span class="t">int</span> <span class="n">FLASH_LED</span> = <span class="n">4</span>;                       <span class="c">// 閃光燈，這個範例不用，保持關閉</span>
+<span class="t">bool</span> redLedOn = <span class="n">false</span>;                         <span class="c">// 背面紅燈目前是否由 /control 點亮（預設滅）</span>
 
 <span class="c">// AI Thinker ESP32-CAM 的相機腳位（和官方範例 camera_pins.h 的 CAMERA_MODEL_AI_THINKER 相同）</span>
 <span class="k">#define</span> <span class="n">PWDN_GPIO_NUM</span>  <span class="n">32</span>
@@ -518,14 +520,23 @@ HSV 用 OpenCV 的 cv2.cvtColor 計算：H 是 0–179（角度除以 2），S�
 
 <span class="k">#define</span> <span class="n">BOUNDARY</span> <span class="s">"frame"</span>
 
-<span class="c">// 首頁：一張圖，來源是 81 埠的串流</span>
+<span class="c">// 首頁：一張串流圖、常用控制按鈕與狀態列</span>
 <span class="k">const</span> <span class="t">char</span> <span class="n">INDEX_HTML</span>[] = R<span class="s">"html(&lt;!doctype html&gt;</span>
 &lt;html lang=<span class="s">"zh-Hant"</span>&gt;&lt;head&gt;&lt;meta charset=<span class="s">"utf-8"</span>&gt;
 &lt;meta name=<span class="s">"viewport"</span> content=<span class="s">"width=device-width, initial-scale=1"</span>&gt;&lt;title&gt;<span class="n">ESP32</span>-<span class="n">CAM</span>&lt;/title&gt;
-&lt;style&gt;body{margin:<span class="n">0</span>;background:#<span class="n">111</span>;color:#eee;font-family:sans-serif;text-align:center}img{max-width:<span class="n">100</span>%}a{color:#f9a}&lt;/style&gt;
+&lt;style&gt;body{margin:<span class="n">0</span>;padding:<span class="n">8</span>px;background:#<span class="n">111</span>;color:#eee;font-family:sans-serif;text-align:center}img{max-width:<span class="n">100</span>%}a{color:#f9a}.row{display:flex;flex-wrap:wrap;gap:<span class="n">6</span>px;justify-content:center;margin:<span class="n">8</span>px <span class="n">0</span>}button{padding:<span class="n">6</span>px <span class="n">10</span>px;border:<span class="n">1</span>px solid #<span class="n">555</span>;border-radius:<span class="n">6</span>px;background:#<span class="n">262626</span>;color:#eee;cursor:pointer}button:hover{background:#<span class="n">3</span>a3a3a}#st{font-size:<span class="n">12</span>px;color:#bbb;<span class="t">word</span>-<span class="k">break</span>:<span class="k">break</span>-all}&lt;/style&gt;
 &lt;/head&gt;&lt;body&gt;&lt;img id=<span class="s">"v"</span> alt=<span class="s">"即時畫面"</span>&gt;&lt;p&gt;&lt;a href=<span class="s">"/capture"</span>&gt;拍一張&lt;/a&gt;　&lt;a href=<span class="s">"/status"</span>&gt;目前設定&lt;/a&gt;&lt;/p&gt;
-&lt;script&gt;document.<span class="f">getElementById</span>(<span class="s">"v"</span>).src = <span class="s">"http://"</span> + location.hostname + <span class="s">":81/stream"</span>;&lt;/script&gt;
-&lt;/body&gt;&lt;/html&gt;)html<span class="s">";</span>
+&lt;div <span class="k">class</span>=<span class="s">"row"</span>&gt;
+  &lt;button onclick=<span class="s">"ctl('awb',1)"</span>&gt;自動白平衡：開&lt;/button&gt;&lt;button onclick=<span class="s">"ctl('awb',0)"</span>&gt;自動白平衡：關（固定顏色）&lt;/button&gt;
+  &lt;button onclick=<span class="s">"ctl('aec',1)"</span>&gt;自動曝光：開&lt;/button&gt;&lt;button onclick=<span class="s">"ctl('aec',0)"</span>&gt;自動曝光：關&lt;/button&gt;
+  &lt;button onclick=<span class="s">"ctl('red_led',1)"</span>&gt;背面紅燈：亮&lt;/button&gt;&lt;button onclick=<span class="s">"ctl('red_led',0)"</span>&gt;背面紅燈：滅&lt;/button&gt;
+&lt;/div&gt;&lt;p id=<span class="s">"st"</span>&gt;讀取狀態中…&lt;/p&gt;
+&lt;script&gt;
+document.<span class="f">getElementById</span>(<span class="s">"v"</span>).src=<span class="s">"http://"</span>+location.hostname+<span class="s">":81/stream"</span>;
+async function <span class="f">load</span>(){try{<span class="k">const</span> r=await <span class="f">fetch</span>(<span class="s">"/status"</span>),s=await r.<span class="f">json</span>();document.<span class="f">getElementById</span>(<span class="s">"st"</span>).textContent=`<span class="n">AWB</span>:${s.awb} | <span class="n">AEC</span>:${s.aec} (now:${s.aec_now}) | <span class="n">AGC</span>:${s.agc} | 紅燈:${s.red_led}`;}<span class="f">catch</span>(e){document.<span class="f">getElementById</span>(<span class="s">"st"</span>).textContent=<span class="s">"無法讀取 /status"</span>;}}
+async function <span class="f">ctl</span>(k,v){try{await <span class="f">fetch</span>(<span class="s">"/control?var="</span>+k+<span class="s">"&amp;val="</span>+v);<span class="f">load</span>();}<span class="f">catch</span>(e){document.<span class="f">getElementById</span>(<span class="s">"st"</span>).textContent=<span class="s">"設定失敗"</span>;}}
+<span class="f">load</span>();
+&lt;/script&gt;&lt;/body&gt;&lt;/html&gt;)html<span class="s">";</span>
 
 httpd_handle_t webServer = <span class="n">NULL</span>;     <span class="c">// 80 埠：首頁、拍照、設定</span>
 httpd_handle_t streamServer = <span class="n">NULL</span>;  <span class="c">// 81 埠：串流</span>
@@ -614,6 +625,7 @@ esp_err_t <span class="f">captureHandler</span>(httpd_req_t *req) {
   {<span class="s">"agc"</span>, <span class="n">0</span>, <span class="n">1</span>},          <span class="c">// 自動增益</span>
   {<span class="s">"agc_gain"</span>, <span class="n">0</span>, <span class="n">30</span>},    <span class="c">// 手動增益（agc 關掉才有用）</span>
   {<span class="s">"saturation"</span>, -<span class="n">2</span>, <span class="n">2</span>},  <span class="c">// 飽和度</span>
+  {<span class="s">"red_led"</span>, <span class="n">0</span>, <span class="n">1</span>},      <span class="c">// 背面紅燈：1 亮、0 滅</span>
 };
 
 <span class="c">// 依名稱呼叫對應的函式，成功回傳 0</span>
@@ -627,6 +639,11 @@ esp_err_t <span class="f">captureHandler</span>(httpd_req_t *req) {
   <span class="k">if</span> (!<span class="f">strcmp</span>(name, <span class="s">"agc"</span>)) <span class="k">return</span> s-&gt;<span class="f">set_gain_ctrl</span>(s, val);
   <span class="k">if</span> (!<span class="f">strcmp</span>(name, <span class="s">"agc_gain"</span>)) <span class="k">return</span> s-&gt;<span class="f">set_agc_gain</span>(s, val);
   <span class="k">if</span> (!<span class="f">strcmp</span>(name, <span class="s">"saturation"</span>)) <span class="k">return</span> s-&gt;<span class="f">set_saturation</span>(s, val);
+  <span class="k">if</span> (!<span class="f">strcmp</span>(name, <span class="s">"red_led"</span>)) {
+    redLedOn = (val != <span class="n">0</span>);
+    <span class="f">digitalWrite</span>(<span class="n">RED_LED</span>, redLedOn ? <span class="n">LOW</span> : <span class="n">HIGH</span>);
+    <span class="k">return</span> <span class="n">0</span>;
+  }
   <span class="k">return</span> -<span class="n">1</span>;
 }
 
@@ -683,11 +700,11 @@ esp_err_t <span class="f">statusHandler</span>(httpd_req_t *req) {
            <span class="s">"{\"awb\":%u,\"awb_gain\":%u,\"wb_mode\":%u,"</span>
            <span class="s">"\"aec\":%u,\"aec_value\":%u,\"ae_level\":%d,"</span>
            <span class="s">"\"agc\":%u,\"agc_gain\":%u,\"saturation\":%d,"</span>
-           <span class="s">"\"aec_now\":%d}"</span>,
+           <span class="s">"\"aec_now\":%d,\"red_led\":%u}"</span>,
            st.awb, st.awb_gain, st.wb_mode,
            st.aec, st.aec_value, st.ae_level,
            st.agc, st.agc_gain, st.saturation,
-           <span class="f">readExposureNow</span>(s));
+           <span class="f">readExposureNow</span>(s), redLedOn ? <span class="n">1</span> : <span class="n">0</span>);
   <span class="f">httpd_resp_set_type</span>(req, <span class="s">"application/json"</span>);
   <span class="f">addCommonHeaders</span>(req);
   <span class="k">return</span> <span class="f">httpd_resp_send</span>(req, json, <span class="n">HTTPD_RESP_USE_STRLEN</span>);
@@ -778,7 +795,7 @@ esp_err_t <span class="f">streamHandler</span>(httpd_req_t *req) {
     } <span class="k">else</span> {
       <span class="t">Serial</span>.<span class="f">println</span>(<span class="s">"Wi-Fi 斷線，自動重連中"</span>);
     }
-    <span class="f">digitalWrite</span>(<span class="n">RED_LED</span>, connected ? <span class="n">HIGH</span> : <span class="n">LOW</span>);
+    <span class="f">digitalWrite</span>(<span class="n">RED_LED</span>, connected ? (redLedOn ? <span class="n">LOW</span> : <span class="n">HIGH</span>) : <span class="n">LOW</span>);
     wasConnected = connected;
   }
   <span class="f">delay</span>(<span class="n">1000</span>);
@@ -990,7 +1007,7 @@ esp_err_t <span class="f">streamHandler</span>(httpd_req_t *req) {
 <span class="c"># ESP32-CAM（IP 換成你的）</span>
 <span class="f">uv</span> run color_pick.py <span class="n">--source</span> http://192.168.1.23/capture <span class="n">--name</span> yellow</code></pre>
 </div>
-<p>會開兩個視窗：「畫面」是相機拍到的畫面；「遮罩」是黑白的遮罩，上面有 H min、H max、S min、S max、V min、V max 六個滑桿，白色就是在範圍內的像素。黃色便利貼貼在桌上或牆上，相機對著它，等幾秒讓相機的自動白平衡和曝光穩定。畫面一直動的時候，按空白鍵可以先暫停。</p>
+<p>會開兩個視窗：image 是相機拍到的畫面；mask 是黑白的遮罩，上面有 H min、H max、S min、S max、V min、V max 六個滑桿，白色就是在範圍內的像素。黃色便利貼貼在桌上或牆上，相機對著它，等幾秒讓相機的自動白平衡和曝光穩定。畫面一直動的時候，按空白鍵可以先暫停。</p>
 <p class="ex-h">第一段：只用滑桿</p>
 <p>一開始 H 是 0 到 179，也就是所有顏色都選，所以遮罩大部分是白的。</p>
 <ol class="prose">
@@ -1002,13 +1019,13 @@ esp_err_t <span class="f">streamHandler</span>(httpd_req_t *req) {
 <p>調到滿意後，把六個數字記在紙上，也記下大約花了多久。<b>先不要存檔。</b></p>
 <p class="ex-h">第二段：滑鼠取樣</p>
 <ol class="prose">
-<li>在「畫面」視窗裡，用滑鼠左鍵點便利貼。<b>亮的地方、暗的地方、靠近邊緣的地方都點</b>，點 5 到 10 下。終端機會印出每次取樣的 HSV 和算出的範圍，滑桿也會自動跳到這個範圍。</li>
-<li>看「遮罩」視窗，還不理想就用滑桿微調。點錯了按 R 重來。</li>
+<li>在 image 視窗裡，用滑鼠左鍵點便利貼。<b>亮的地方、暗的地方、靠近邊緣的地方都點</b>，點 5 到 10 下。終端機會印出每次取樣的 HSV 和算出的範圍，滑桿也會自動跳到這個範圍。</li>
+<li>看 mask 視窗，還不理想就用滑桿微調。點錯了按 R 重來。</li>
 <li>按 S 存檔，按 Q 結束。</li>
 </ol>
 <!-- code:python/color_pick.py -->
 <div class="code" data-lang="py">
-<div class="code-bar"><span><span class="code-name">color_pick.py</span><span class="code-lines">205 行</span></span><button class="copy" type="button" aria-label="複製 color_pick.py">複製</button></div>
+<div class="code-bar"><span><span class="code-name">color_pick.py</span><span class="code-lines">206 行</span></span><button class="copy" type="button" aria-label="複製 color_pick.py">複製</button></div>
 <pre tabindex="0"><code data-lang="py"><span class="s">"""
 色彩辨識 1：在畫面上點便利貼取樣，算出這個顏色的 HSV 範圍，存到 color.json
 執行：uv run color_pick.py --source 來源 --name 顏色名稱 [--config color.json]
@@ -1018,8 +1035,8 @@ esp_err_t <span class="f">streamHandler</span>(httpd_req_t *req) {
   --size     網路攝影機的解析度，例如 1280x720；--backend 見 color_camera.py
   --name     顏色名稱，例如 yellow、pink（用英文，畫面上的字才顯示得出來）
   --config   存到哪個檔案，預設是這個程式同一個資料夾的 color.json
-「畫面」視窗：在便利貼上按滑鼠左鍵取樣，亮的地方、暗的地方都點幾下。
-「遮罩」視窗：白色是範圍內的像素；滑桿可以手動微調範圍。
+image 視窗（畫面）：在便利貼上按滑鼠左鍵取樣，亮的地方、暗的地方都點幾下。
+mask 視窗（遮罩）：白色是範圍內的像素；滑桿可以手動微調範圍。
 按鍵：S 存檔；R 或滑鼠右鍵清除樣本；空白鍵暫停／繼續畫面；Q 或 Esc 結束。
 需要套件：opencv-python、numpy、requests；同一個資料夾要有 color_camera.py。
 """</span>
@@ -1034,8 +1051,9 @@ esp_err_t <span class="f">streamHandler</span>(httpd_req_t *req) {
 
 <span class="k">from</span> color_camera <span class="k">import</span> add_source_args, open_source  <span class="c"># 同一個資料夾的 color_camera.py</span>
 
-<span class="n">WIN</span> = <span class="s">"畫面"</span>
-<span class="n">MASK_WIN</span> = <span class="s">"遮罩"</span>
+<span class="c"># 視窗標題用英文：中文標題在 Windows 上可能變成亂碼</span>
+<span class="n">WIN</span> = <span class="s">"image"</span>
+<span class="n">MASK_WIN</span> = <span class="s">"mask"</span>
 <span class="n">PATCH</span> = <span class="n">5</span>           <span class="c"># 每次點擊取周圍 5×5 個像素</span>
 <span class="n">H_PERCENT</span> = (<span class="n">2</span>, <span class="n">98</span>) <span class="c"># H 取樣本的 2%–98%，去掉少數離群的點</span>
 <span class="n">H_MARGIN</span> = <span class="n">4</span>        <span class="c"># H 範圍兩邊再各放寬一點（OpenCV 的 H 是 0–179，1 格是 2 度）</span>
@@ -1165,7 +1183,7 @@ state = {<span class="s">"frame"</span>: <span class="n">None</span>, <span clas
     cv2.<span class="f">namedWindow</span>(<span class="n">MASK_WIN</span>)
     <span class="k">for</span> name, top <span class="k">in</span> <span class="n">SLIDERS</span>.<span class="f">items</span>():
         cv2.<span class="f">createTrackbar</span>(name, <span class="n">MASK_WIN</span>, <span class="n">START</span>[<span class="n">KEYS</span>[name]], top, <span class="k">lambda</span> v: <span class="n">None</span>)
-    <span class="f">print</span>(<span class="s">f"在「{</span>WIN<span class="s">}」視窗點便利貼取樣（{</span>args.name<span class="s">}）。S 存檔、R 清除、空白鍵暫停、Q 結束。"</span>)
+    <span class="f">print</span>(<span class="s">f"在 {</span>WIN<span class="s">} 視窗點便利貼取樣（{</span>args.name<span class="s">}）。S 存檔、R 清除、空白鍵暫停、Q 結束。"</span>)
 
     paused = <span class="n">False</span>
     fails = <span class="n">0</span>
@@ -1257,7 +1275,7 @@ state = {<span class="s">"frame"</span>: <span class="n">None</span>, <span clas
 <li>畫面上便利貼被框起來，中間有一個點，旁邊寫著名稱和面積。OpenCV 在畫面上寫不出中文，所以 color.json 裡的顏色名稱用英文。</li>
 <li>終端機每秒印一次結果，例如「yellow：中心 (312, 188) 面積 5230」。</li>
 <li>按 M 切換成看遮罩（目前所選顏色的）；按 A 切換成標出所有符合的區域，不只最大的一塊；按 Q 結束。畫面左上角顯示目前的模式和正在調的顏色。</li>
-<li>「調整」視窗上面是滑桿、下面是目前所選顏色的遮罩，可以一邊辨識一邊改，結果馬上看得到：
+<li>另一個視窗 tune 用來調整，上面是滑桿、下面是目前所選顏色的遮罩，可以一邊辨識一邊改，結果馬上看得到：
 <ul class="prose">
 <li><b>color</b>：選要調哪一種顏色（編號照 color.json 的順序），下面的滑桿就換成它的範圍，終端機會印出現在調的是哪一種。</li>
 <li><b>H min～V max</b>：和 color_pick.py 一樣。</li>
@@ -1268,7 +1286,7 @@ state = {<span class="s">"frame"</span>: <span class="n">None</span>, <span clas
 </ul>
 <!-- code:python/color_track.py -->
 <div class="code" data-lang="py">
-<div class="code-bar"><span><span class="code-name">color_track.py</span><span class="code-lines">252 行</span></span><button class="copy" type="button" aria-label="複製 color_track.py">複製</button></div>
+<div class="code-bar"><span><span class="code-name">color_track.py</span><span class="code-lines">253 行</span></span><button class="copy" type="button" aria-label="複製 color_track.py">複製</button></div>
 <pre tabindex="0"><code data-lang="py"><span class="s">"""
 色彩辨識 2：依 color.json 的範圍，在畫面裡找出每一種顏色的便利貼，一邊看一邊調範圍
 執行：uv run color_track.py --source 來源 [--config color.json] [--min-area 800]
@@ -1278,7 +1296,7 @@ state = {<span class="s">"frame"</span>: <span class="n">None</span>, <span clas
   --size      網路攝影機的解析度，例如 1280x720；--backend 見 color_camera.py
   --config    顏色範圍檔，由 color_pick.py 產生；預設是這個程式同一個資料夾的 color.json
   --min-area  面積（像素數）小於這個值的區域當作雜訊，不標；之後可以用滑桿改
-「調整」視窗：上面是滑桿，下面是目前選的顏色的遮罩。拉了馬上看得到效果。
+tune 視窗（調整）：上面是滑桿，下面是目前選的顏色的遮罩。拉了馬上看得到效果。
   color       選要調哪一種顏色（編號照 color.json 的順序，名稱顯示在畫面左上角）
   H min～V max 這個顏色的範圍；H min 比 H max 大代表跨過 0
   denoise     去雜訊的方塊邊長（像素），0 是不去雜訊
@@ -1300,8 +1318,9 @@ state = {<span class="s">"frame"</span>: <span class="n">None</span>, <span clas
 <span class="c"># 做遮罩、存檔和取樣用同一套寫法，所以直接拿 color_pick.py 的</span>
 <span class="k">from</span> color_pick <span class="k">import</span> <span class="n">KEYS</span>, <span class="n">SLIDERS</span>, color_mask, format_range, save_color
 
-<span class="n">WIN</span> = <span class="s">"畫面"</span>
-<span class="n">TUNE_WIN</span> = <span class="s">"調整"</span>
+<span class="c"># 視窗標題用英文：中文標題在 Windows 上可能變成亂碼</span>
+<span class="n">WIN</span> = <span class="s">"image"</span>
+<span class="n">TUNE_WIN</span> = <span class="s">"tune"</span>
 <span class="n">DENOISE</span> = <span class="n">5</span>        <span class="c"># 去雜訊方塊的初始邊長：5×5</span>
 <span class="n">DENOISE_MAX</span> = <span class="n">15</span>
 <span class="n">AREA_MAX</span> = <span class="n">20000</span>

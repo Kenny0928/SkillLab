@@ -276,7 +276,7 @@ uv run yolo predict model=https://huggingface.co/Bingsu/adetailer/resolve/main/h
 > [!NOTE]
 > 這份權重是從 Ultralytics 的 YOLOv8 繼續訓練來的，Ultralytics 的授權是 AGPL-3.0。這種情況授權怎麼算，說法不一；用在上課沒問題，要做成產品前先查清楚。
 
-想認的東西真的沒有人分享，就要自己訓練，見[微專題 03：簡易猜拳遊戲](rps-webcam.html)。
+想認的東西真的沒有人分享，就要自己訓練，見[微專題 04：簡易猜拳遊戲](rps-webcam.html)。
 
 ## 匯出到其他裝置
 

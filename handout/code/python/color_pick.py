@@ -7,8 +7,8 @@
   --size     網路攝影機的解析度，例如 1280x720；--backend 見 color_camera.py
   --name     顏色名稱，例如 yellow、pink（用英文，畫面上的字才顯示得出來）
   --config   存到哪個檔案，預設是這個程式同一個資料夾的 color.json
-「畫面」視窗：在便利貼上按滑鼠左鍵取樣，亮的地方、暗的地方都點幾下。
-「遮罩」視窗：白色是範圍內的像素；滑桿可以手動微調範圍。
+image 視窗（畫面）：在便利貼上按滑鼠左鍵取樣，亮的地方、暗的地方都點幾下。
+mask 視窗（遮罩）：白色是範圍內的像素；滑桿可以手動微調範圍。
 按鍵：S 存檔；R 或滑鼠右鍵清除樣本；空白鍵暫停／繼續畫面；Q 或 Esc 結束。
 需要套件：opencv-python、numpy、requests；同一個資料夾要有 color_camera.py。
 """
@@ -23,8 +23,9 @@ import numpy as np
 
 from color_camera import add_source_args, open_source  # 同一個資料夾的 color_camera.py
 
-WIN = "畫面"
-MASK_WIN = "遮罩"
+# 視窗標題用英文：中文標題在 Windows 上可能變成亂碼
+WIN = "image"
+MASK_WIN = "mask"
 PATCH = 5           # 每次點擊取周圍 5×5 個像素
 H_PERCENT = (2, 98) # H 取樣本的 2%–98%，去掉少數離群的點
 H_MARGIN = 4        # H 範圍兩邊再各放寬一點（OpenCV 的 H 是 0–179，1 格是 2 度）
@@ -154,7 +155,7 @@ def main():
     cv2.namedWindow(MASK_WIN)
     for name, top in SLIDERS.items():
         cv2.createTrackbar(name, MASK_WIN, START[KEYS[name]], top, lambda v: None)
-    print(f"在「{WIN}」視窗點便利貼取樣（{args.name}）。S 存檔、R 清除、空白鍵暫停、Q 結束。")
+    print(f"在 {WIN} 視窗點便利貼取樣（{args.name}）。S 存檔、R 清除、空白鍵暫停、Q 結束。")
 
     paused = False
     fails = 0

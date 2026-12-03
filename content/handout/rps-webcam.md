@@ -1,7 +1,7 @@
 ---
 slug: rps-webcam
 type: project
-tag: 微專題 03
+tag: 微專題 04
 version: 網路攝影機版
 title: 簡易猜拳遊戲
 lead: 用網路攝影機拍自己和同學的手勢，讓 AI 先框出手、自己檢查修正，再訓練 YOLO26 物件偵測模型。兩個人同時對著鏡頭出拳，程式框出兩隻手、分出左右玩家、判斷誰贏。

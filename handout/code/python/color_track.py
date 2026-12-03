@@ -7,7 +7,7 @@
   --size      網路攝影機的解析度，例如 1280x720；--backend 見 color_camera.py
   --config    顏色範圍檔，由 color_pick.py 產生；預設是這個程式同一個資料夾的 color.json
   --min-area  面積（像素數）小於這個值的區域當作雜訊，不標；之後可以用滑桿改
-「調整」視窗：上面是滑桿，下面是目前選的顏色的遮罩。拉了馬上看得到效果。
+tune 視窗（調整）：上面是滑桿，下面是目前選的顏色的遮罩。拉了馬上看得到效果。
   color       選要調哪一種顏色（編號照 color.json 的順序，名稱顯示在畫面左上角）
   H min～V max 這個顏色的範圍；H min 比 H max 大代表跨過 0
   denoise     去雜訊的方塊邊長（像素），0 是不去雜訊
@@ -29,8 +29,9 @@ from color_camera import add_source_args, open_source  # 同一個資料夾的 c
 # 做遮罩、存檔和取樣用同一套寫法，所以直接拿 color_pick.py 的
 from color_pick import KEYS, SLIDERS, color_mask, format_range, save_color
 
-WIN = "畫面"
-TUNE_WIN = "調整"
+# 視窗標題用英文：中文標題在 Windows 上可能變成亂碼
+WIN = "image"
+TUNE_WIN = "tune"
 DENOISE = 5        # 去雜訊方塊的初始邊長：5×5
 DENOISE_MAX = 15
 AREA_MAX = 20000

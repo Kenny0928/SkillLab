@@ -7,6 +7,7 @@
 //   http://192.168.1.23:81/stream               連續畫面（同時只能一個人看）
 //   http://192.168.1.23/status                  目前的白平衡、曝光、增益設定（JSON）
 //   http://192.168.1.23/control?var=awb&val=0   改一項設定，例如關掉自動白平衡
+//   http://192.168.1.23/control?var=red_led&val=1  點亮背面紅燈（0 關燈，警報回饋用）
 // 開機時白平衡、曝光、增益都是自動的：先看看燈光一變，顏色會怎麼跑
 // 這些網址沒有密碼，連到同一個 Wi-Fi 的人都打得開，也都改得了設定
 
@@ -19,8 +20,9 @@ const char *WIFI_PASS = "你的 Wi-Fi 密碼";
 
 const framesize_t FRAME_SIZE = FRAMESIZE_VGA;  // 640×480；要更順可以改 FRAMESIZE_QVGA（320×240）
 const int JPEG_QUALITY = 12;                   // 10–63，數字越小畫質越好、檔案越大
-const int RED_LED = 33;                        // 背面紅色 LED，LOW 亮：亮著代表沒連上 Wi-Fi
+const int RED_LED = 33;                        // 背面紅色 LED，LOW 亮：亮著代表沒連上 Wi-Fi（或警報打開）
 const int FLASH_LED = 4;                       // 閃光燈，這個範例不用，保持關閉
+bool redLedOn = false;                         // 背面紅燈目前是否由 /control 點亮（預設滅）
 
 // AI Thinker ESP32-CAM 的相機腳位（和官方範例 camera_pins.h 的 CAMERA_MODEL_AI_THINKER 相同）
 #define PWDN_GPIO_NUM  32
@@ -42,14 +44,23 @@ const int FLASH_LED = 4;                       // 閃光燈，這個範例不用
 
 #define BOUNDARY "frame"
 
-// 首頁：一張圖，來源是 81 埠的串流
+// 首頁：一張串流圖、常用控制按鈕與狀態列
 const char INDEX_HTML[] = R"html(<!doctype html>
 <html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1"><title>ESP32-CAM</title>
-<style>body{margin:0;background:#111;color:#eee;font-family:sans-serif;text-align:center}img{max-width:100%}a{color:#f9a}</style>
+<style>body{margin:0;padding:8px;background:#111;color:#eee;font-family:sans-serif;text-align:center}img{max-width:100%}a{color:#f9a}.row{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0}button{padding:6px 10px;border:1px solid #555;border-radius:6px;background:#262626;color:#eee;cursor:pointer}button:hover{background:#3a3a3a}#st{font-size:12px;color:#bbb;word-break:break-all}</style>
 </head><body><img id="v" alt="即時畫面"><p><a href="/capture">拍一張</a>　<a href="/status">目前設定</a></p>
-<script>document.getElementById("v").src = "http://" + location.hostname + ":81/stream";</script>
-</body></html>)html";
+<div class="row">
+  <button onclick="ctl('awb',1)">自動白平衡：開</button><button onclick="ctl('awb',0)">自動白平衡：關（固定顏色）</button>
+  <button onclick="ctl('aec',1)">自動曝光：開</button><button onclick="ctl('aec',0)">自動曝光：關</button>
+  <button onclick="ctl('red_led',1)">背面紅燈：亮</button><button onclick="ctl('red_led',0)">背面紅燈：滅</button>
+</div><p id="st">讀取狀態中…</p>
+<script>
+document.getElementById("v").src="http://"+location.hostname+":81/stream";
+async function load(){try{const r=await fetch("/status"),s=await r.json();document.getElementById("st").textContent=`AWB:${s.awb} | AEC:${s.aec} (now:${s.aec_now}) | AGC:${s.agc} | 紅燈:${s.red_led}`;}catch(e){document.getElementById("st").textContent="無法讀取 /status";}}
+async function ctl(k,v){try{await fetch("/control?var="+k+"&val="+v);load();}catch(e){document.getElementById("st").textContent="設定失敗";}}
+load();
+</script></body></html>)html";
 
 httpd_handle_t webServer = NULL;     // 80 埠：首頁、拍照、設定
 httpd_handle_t streamServer = NULL;  // 81 埠：串流
@@ -138,6 +149,7 @@ const Control CONTROLS[] = {
   {"agc", 0, 1},          // 自動增益
   {"agc_gain", 0, 30},    // 手動增益（agc 關掉才有用）
   {"saturation", -2, 2},  // 飽和度
+  {"red_led", 0, 1},      // 背面紅燈：1 亮、0 滅
 };
 
 // 依名稱呼叫對應的函式，成功回傳 0
@@ -151,6 +163,11 @@ int applyControl(sensor_t *s, const char *name, int val) {
   if (!strcmp(name, "agc")) return s->set_gain_ctrl(s, val);
   if (!strcmp(name, "agc_gain")) return s->set_agc_gain(s, val);
   if (!strcmp(name, "saturation")) return s->set_saturation(s, val);
+  if (!strcmp(name, "red_led")) {
+    redLedOn = (val != 0);
+    digitalWrite(RED_LED, redLedOn ? LOW : HIGH);
+    return 0;
+  }
   return -1;
 }
 
@@ -207,11 +224,11 @@ esp_err_t statusHandler(httpd_req_t *req) {
            "{\"awb\":%u,\"awb_gain\":%u,\"wb_mode\":%u,"
            "\"aec\":%u,\"aec_value\":%u,\"ae_level\":%d,"
            "\"agc\":%u,\"agc_gain\":%u,\"saturation\":%d,"
-           "\"aec_now\":%d}",
+           "\"aec_now\":%d,\"red_led\":%u}",
            st.awb, st.awb_gain, st.wb_mode,
            st.aec, st.aec_value, st.ae_level,
            st.agc, st.agc_gain, st.saturation,
-           readExposureNow(s));
+           readExposureNow(s), redLedOn ? 1 : 0);
   httpd_resp_set_type(req, "application/json");
   addCommonHeaders(req);
   return httpd_resp_send(req, json, HTTPD_RESP_USE_STRLEN);
@@ -302,7 +319,7 @@ void loop() {
     } else {
       Serial.println("Wi-Fi 斷線，自動重連中");
     }
-    digitalWrite(RED_LED, connected ? HIGH : LOW);
+    digitalWrite(RED_LED, connected ? (redLedOn ? LOW : HIGH) : LOW);
     wasConnected = connected;
   }
   delay(1000);

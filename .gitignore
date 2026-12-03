@@ -18,6 +18,8 @@ handout/_preview-*.html
 
 # local test runs
 _try/
+handout/code/python/config.json
+handout/code/python/color.json
 
 # 使用者提供的原稿（不推送）
 _drafts/

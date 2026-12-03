@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>電腦影像與色彩遮罩互動實驗室｜SkillLab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="stylesheet" href="../assets/handout.css">
+<link rel="stylesheet" href="../assets/image-lab.css">
+</head>
+<body class="hd">
+<header class="topbar"><div class="topbar-in">
+  <a class="brand" href="../index.html">SkillLab</a><span class="sep">/</span>
+  <a href="../handout.html">講義</a><span class="sep">/</span>
+  <span class="here">影像與色彩遮罩實驗室</span>
+</div></header>
+
+<main class="page ilab-page">
+  <header class="doc-head">
+    <p class="kicker" data-type="concept"><span class="type-tag">觀念</span>互動實驗室・像素與色彩遮罩</p>
+    <h1>電腦影像與色彩遮罩實驗室</h1>
+    <p class="lead">直接切換模式、拉動滑桿或點擊畫面，看電腦怎麼把照片變成數字、做黑白二值化遮罩，以及為什麼找顏色時 HSV 不怕陰影。</p>
+    <a class="switch" href="workshop-hsv.html"><span>← 回到《<span class="nw">ESP32-CAM</span> 色彩辨識與簡易物件歸位系統》講義</span></a>
+  </header>
+
+  <section class="ilab-guide" aria-label="三步操作引導">
+    <div class="ilab-guide-item">
+      <strong>1. 看看像素怎麼存顏色</strong>
+      把滑鼠移到黃色便利貼亮處與陰影交界，觀察右側放大鏡的 RGB 與 HSV 數字。
+    </div>
+    <div class="ilab-guide-item">
+      <strong>2. 體驗二值化與遮罩</strong>
+      切到「黑白二值化」拉動門檻，看電腦怎麼用 <code>0</code>（黑）與 <code>255</code>（白）篩出像素。
+    </div>
+    <div class="ilab-guide-item">
+      <strong>3. 比較 RGB vs HSV</strong>
+      切到第 4 個模式點「找黃色」，再切換 RGB 與 HSV，立刻看到陰影是否會讓便利貼消失。
+    </div>
+  </section>
+
+  <div class="ilab-mount" data-fullpage="1"></div>
+</main>
+
+<script src="../assets/image-lab.js" defer></script>
+</body>
+</html>

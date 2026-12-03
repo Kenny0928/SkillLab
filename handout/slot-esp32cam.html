@@ -145,7 +145,7 @@
 <div class="code-bar"><span class="code-name">powershell</span><button class="copy" type="button" aria-label="複製 irm https://raw.githubusercontent.com/Ke">複製</button></div>
 <pre tabindex="0"><code data-lang="plain">irm https://raw.githubusercontent.com/Kenny0928/SkillLab/main/handout/code/win_setup/install_win.ps1 | iex</code></pre>
 </div>
-<p>安裝完成不用重新開機，桌面會出現 **<code>1_啟動 SkillLab 課程面板</code>**。打開課程面板就能用按鈕開啟 Arduino 範例、測試相機、鎖定白平衡、取樣顏色與啟動本專題，不需要自己敲終端機指令。</p>
+<p>安裝完成不用重新開機，桌面會出現 <code>1_啟動 SkillLab 課程面板</code>。打開課程面板就能用按鈕開啟 Arduino 範例、測試相機、鎖定白平衡、取樣顏色與啟動本專題，不需要自己敲終端機指令。</p>
 </div>
 </details>
 </section>
@@ -1186,11 +1186,11 @@ esp_err_t <span class="f">streamHandler</span>(httpd_req_t *req) {
 <pre tabindex="0"><code data-lang="sh"><span class="f">uv</span> run color_slot.py <span class="n">--source</span> http://192.168.1.23/capture</code></pre>
 </div>
 <p class="ex-h">用滑鼠對齊格位</p>
-<p>視窗打開後會看到預設的 <code>Left</code>、<code>Right</code> 兩個框（**先用滑鼠點一下 <code>slot</code> 視窗**，讓鍵盤按鍵送到這個視窗）：</p>
+<p>視窗打開後會看到預設的 <code>Left</code>、<code>Right</code> 兩個框（<b>先用滑鼠點一下</b> <code>slot</code> <b>視窗</b>，讓鍵盤按鍵送到這個視窗）：</p>
 <ol class="prose">
-<li>按鍵盤數字鍵 **<code>1</code>**，底部提示變成 <code>Drag mouse for Slot 1...</code>，在畫面上按住滑鼠左鍵，沿著白紙左邊的黑框拖曳拉出長方形後放開。</li>
-<li>按數字鍵 **<code>2</code>**，同樣用滑鼠拖曳框出右邊那一格。</li>
-<li>按 **<code>S</code>** 把兩個格子的位置存回 <code>config.json</code>（座標會存成 <code>0</code> 到 <code>1</code> 的畫面比例，之後換解析度也不會跑掉）。</li>
+<li>按鍵盤數字鍵 <code>1</code>，底部提示變成 <code>Drag mouse for Slot 1...</code>，在畫面上按住滑鼠左鍵，沿著白紙左邊的黑框拖曳拉出長方形後放開。</li>
+<li>按數字鍵 <code>2</code>，同樣用滑鼠拖曳框出右邊那一格。</li>
+<li>按 <code>S</code> 把兩個格子的位置存回 <code>config.json</code>（座標會存成 <code>0</code> 到 <code>1</code> 的畫面比例，之後換解析度也不會跑掉）。</li>
 </ol>
 <details class="fold">
 <summary><span><span class="tag">教學</span>用課程面板操作</span></summary>
@@ -1322,7 +1322,7 @@ esp_err_t <span class="f">streamHandler</span>(httpd_req_t *req) {
 <h2 id="s6-h">延伸挑戰</h2>
 <ul class="prose">
 <li><b>擴充成三個格位</b>：在 <code>color_pick.py</code> 多取樣第三種顏色（例如 <code>green</code> 或 <code>blue</code>），在 <code>config.json</code> 的 <code>slots</code> 加上第三格，啟動後按 <code>3</code> 用滑鼠框出來。試試看哪兩種顏色最容易互相認錯。</li>
-<li><b>防止小紙屑冒充</b>：除了 <code>min_area</code>，再加上面積上限與長寬比檢查（例如長寬比介於 <code>0.6</code> 到 <code>1.6</code> 才算便利貼），讓細長的黃色鉛筆騙不過系統。</li>
+<li><b>過濾小紙屑冒充</b>：除了 <code>min_area</code>，再加上面積上限與長寬比檢查（例如長寬比介於 <code>0.6</code> 到 <code>1.6</code> 才算便利貼），讓細長的黃色鉛筆騙不過系統。</li>
 <li><b>歸還時統計借用時間</b>：從 <code>MISSING</code> 或 <code>OVERDUE</code> 回到 <code>OK</code> 時，算出這次一共拿走了幾秒，印在終端機或發一則「已歸還（共借用 24 秒）」到 Discord。</li>
 <li><b>改做成簡易色卡密碼鎖</b>：只留畫面正中央一個感應框，寫一個新規則：必須依序放入「先 <code>yellow</code> 維持 1 秒 → 再換 <code>pink</code> 維持 1 秒」才印出「解鎖成功」並拍下簽到照；順序錯了或超過 5 秒沒完成就重置。</li>
 </ul>

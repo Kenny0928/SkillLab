@@ -22,21 +22,21 @@
 <header class="doc-head">
 <p class="kicker" data-type="project"><span class="type-tag">微專題&nbsp;03</span>4 小時一頁實戰版</p>
 <h1><span class="nw">ESP32-CAM</span> 色彩辨識與簡易物件歸位系統<span class="badge">初稿・尚未實機測試</span></h1>
-<p class="lead">從零裝好電腦環境、點亮 <span class="nw">ESP32-CAM</span> 相機板、學會 HSV 色彩辨識，最後用白紙和兩色便利貼做出一個會倒數、亮板子紅燈、發 Discord 截圖通知的桌面物件歸位系統。整堂課照這頁從上往下依序做完，不用換頁。</p>
+<p class="lead">從「電腦怎麼把圖片讀成像素數字」開始，趁電腦背景安裝環境時先在網頁上匯入圖片玩灰階、黑白與 RGB／HSV 遮罩；接著點亮 <span class="nw">ESP32-CAM</span> 把單張圖片推進到即時串流，最後做出一套會倒數、亮板子紅燈、發 Discord 截圖通知的桌面物件歸位系統。整堂課照這頁從上往下做完，不用換頁。</p>
 <p class="scope"><b>學習用的雛形</b>　用便宜的相機板與彩色便利貼練習把「感測、色彩辨識、區域與時間判斷、燈號和通知」串成一個系統。光線改變、手遮擋或放進同色物品都會讓它誤判（見第 07 節），不能拿來管理貴重或危險物品。</p>
-<p class="meta"><span><b>對象</b>　零 Python 經驗可操作（全程附圖形課程面板）</span><span><b>硬體</b>　AI&nbsp;Thinker&nbsp;<span class="nw">ESP32-CAM</span>＋<span class="nw">ESP32-CAM-MB</span> 燒錄底板（或電腦鏡頭）</span><span><b>電腦</b>　Windows 10／11（含一鍵安裝包），或 macOS、Linux</span></p>
+<p class="meta"><span><b>對象</b>　零 Python 經驗可操作（全程附網頁實驗室與圖形課程面板）</span><span><b>硬體</b>　AI&nbsp;Thinker&nbsp;<span class="nw">ESP32-CAM</span>＋<span class="nw">ESP32-CAM-MB</span> 燒錄底板（或電腦鏡頭）</span><span><b>電腦</b>　Windows 10／11（含一鍵安裝包），或 macOS、Linux</span></p>
 </header>
 <nav class="toc" aria-label="目錄">
 <p class="toc-h">目錄</p>
 <ol>
 <li><a href="#s1"><span class="n">01</span>學習地圖與材料</a></li>
-<li><a href="#s2"><span class="n">02</span>第 1 關：一鍵裝好環境與開啟課程面板</a></li>
-<li><a href="#s3"><span class="n">03</span>第 2 關：認識並點亮 <span class="nw">ESP32-CAM</span> 相機板</a></li>
-<li><a href="#s4"><span class="n">04</span>第 3 關：為什麼電腦找顏色要用 HSV？</a></li>
-<li><a href="#s5"><span class="n">05</span>第 4 關：從像素到物體，親手製造失效再修好</a></li>
+<li><a href="#s2"><span class="n">02</span>第 1 關：啟動一鍵安裝（放背景跑，不用乾等）</a></li>
+<li><a href="#s3"><span class="n">03</span>第 2 關：電腦怎麼讀取與篩選影像？</a></li>
+<li><a href="#s4"><span class="n">04</span>第 3 關：認識並點亮 <span class="nw">ESP32-CAM</span> 相機板</a></li>
+<li><a href="#s5"><span class="n">05</span>第 4 關：從單張圖片進到即時串流（取樣與防失效）</a></li>
 <li><a href="#s6"><span class="n">06</span>第 5 關：做出小系統——簡易物件歸位系統</a></li>
 <li><a href="#s7"><span class="n">07</span>交換驗收與「什麼情況下會失效」</a></li>
-<li><a href="#s8"><span class="n">08</span>全部程式檔案總表</a></li>
+<li><a href="#s8"><span class="n">08</span>全部程式檔案與工具總表</a></li>
 </ol>
 </nav>
 <main class="doc">
@@ -114,11 +114,11 @@
 <h3>4 小時五關卡路線圖</h3>
 <p>左邊的目錄隨時看得到你現在在第幾關，照順序往下做就好：</p>
 <div class="table-wrap"><table class="tbl stack"><thead><tr><th scope="col">關卡</th><th scope="col">對應章節</th><th scope="col">你會完成什麼</th><th scope="col">時間</th></tr></thead><tbody>
-<tr><th scope="row"><b>第 1 關｜裝好環境</b></th><td data-label="對應章節"><a href="#s2">第 02 節</a>（步驟 1～2）</td><td data-label="你會完成什麼">跑完一鍵安裝，打開桌面的「<b>SkillLab 課程面板</b>」印出第一張色彩數字表</td><td data-label="時間">約 15 分鐘</td></tr>
-<tr><th scope="row"><b>第 2 關｜點亮相機板</b></th><td data-label="對應章節"><a href="#s3">第 03 節</a>（步驟 3～4）</td><td data-label="你會完成什麼">燒錄 <span class="pin">board_check</span> 確認燈號，再燒錄 <span class="pin">color_cam</span> 連上手機熱點看到即時畫面</td><td data-label="時間">約 40 分鐘</td></tr>
-<tr><th scope="row"><b>第 3 關｜HSV 取樣</b></th><td data-label="對應章節"><a href="#s4">第 04 節</a>（步驟 5）</td><td data-label="你會完成什麼">看懂為什麼陰影會讓 RGB 失效，用滑鼠點選取樣存好 <span class="pin">yellow</span> 和 <span class="pin">pink</span></td><td data-label="時間">約 45 分鐘</td></tr>
-<tr><th scope="row"><b>第 4 關｜去雜訊與防失效</b></th><td data-label="對應章節"><a href="#s5">第 05 節</a>（步驟 6～7）</td><td data-label="你會完成什麼">測試去雜訊滑桿，親手製造白平衡與桌面干擾失效，再用「白紙＋鎖白平衡」修好</td><td data-label="時間">約 35 分鐘</td></tr>
-<tr><th scope="row"><b>第 5 關｜物件歸位系統</b></th><td data-label="對應章節"><a href="#s6">第 06～07 節</a>（步驟 8～9）</td><td data-label="你會完成什麼">畫白紙雙格位、滑鼠拉框，跑通倒數、放錯、亮紅燈與 Discord 通知，和隔壁組互測</td><td data-label="時間">約 85 分鐘</td></tr>
+<tr><th scope="row"><b>第 1 關｜啟動背景安裝</b></th><td data-label="對應章節"><a href="#s2">第 02 節</a>（步驟 1）</td><td data-label="你會完成什麼">點下一鍵安裝腳本放著跑，不用乾等，立刻往下滑進第 2 關</td><td data-label="時間">約 5 分鐘</td></tr>
+<tr><th scope="row"><b>第 2 關｜網頁影像實驗</b></th><td data-label="對應章節"><a href="#s3">第 03 節</a>（步驟 2）</td><td data-label="你會完成什麼">認識像素、彩色、灰階、黑白二值化；匯入圖片用 RGB 與 HSV 遮罩做出「只顯示指定顏色」</td><td data-label="時間">約 25 分鐘</td></tr>
+<tr><th scope="row"><b>第 3 關｜點亮相機板</b></th><td data-label="對應章節"><a href="#s4">第 04 節</a>（步驟 3～4）</td><td data-label="你會完成什麼">開啟桌面「<b>SkillLab 課程面板</b>」，燒錄 <span class="pin">board_check</span> 測燈號，再燒 <span class="pin">color_cam</span> 連上熱點送出串流</td><td data-label="時間">約 40 分鐘</td></tr>
+<tr><th scope="row"><b>第 4 關｜串流取樣與防失效</b></th><td data-label="對應章節"><a href="#s5">第 05 節</a>（步驟 5～7）</td><td data-label="你會完成什麼">從靜態圖片進到即時串流，取樣 <span class="pin">yellow</span> 與 <span class="pin">pink</span>，親手製造光線失效再用「白紙＋鎖白平衡」修好</td><td data-label="時間">約 50 分鐘</td></tr>
+<tr><th scope="row"><b>第 5 關｜物件歸位系統</b></th><td data-label="對應章節"><a href="#s6">第 06～07 節</a>（步驟 8～9）</td><td data-label="你會完成什麼">畫白紙雙格位、滑鼠拉框，跑通倒數、放錯、亮紅燈與 Discord 通知，和隔壁組交換挑戰</td><td data-label="時間">約 85 分鐘</td></tr>
 </tbody></table></div>
 <h3>材料檢查</h3>
 <div class="table-wrap"><table class="tbl stack"><thead><tr><th scope="col">零件</th><th scope="col">數量</th><th scope="col">注意事項</th></tr></thead><tbody>
@@ -132,27 +132,26 @@
 </section>
 <section class="sec" id="s2" aria-labelledby="s2-h">
 <p class="sec-no">02</p>
-<h2 id="s2-h">第 1 關：一鍵裝好環境與開啟課程面板</h2>
-<p>電腦還沒有 Arduino 和 Python 環境時，先做這兩步。<b>跑完步驟 1，今天會用到的全部 8 支範例程式都會自動放進電腦裡，後面不用自己新增檔案、也不用複製貼上程式碼。</b></p>
+<h2 id="s2-h">第 1 關：啟動一鍵安裝（放背景跑，不用乾等）</h2>
+<p>電腦還沒有 Arduino 和 Python 環境時，一上課先把安裝點下去放著跑，接著直接往下滑看第 2 關的影像原理與網頁實驗！<b>跑完步驟 1，今天會用到的全部 8 支範例程式都會自動放進電腦裡，後面不用自己新增檔案、也不用複製貼上程式碼。</b></p>
 <ol class="ex-index lead-in">
-<li><a href="#step1"><span class="n">步驟 1</span>執行 Windows 一鍵安裝<span class="k">Windows</span></a></li>
-<li><a href="#step2"><span class="n">步驟 2</span>打開「課程面板」，跑第一個數字實驗<span class="k">圖形面板</span></a></li>
+<li><a href="#step1"><span class="n">步驟 1</span>啟動 Windows 一鍵安裝<span class="k">Windows</span></a></li>
 </ol>
 <article class="ex" id="step1" aria-labelledby="step1-h">
 <p class="ex-no">步驟 1</p>
-<h3 id="step1-h">執行 Windows 一鍵安裝</h3>
-<p class="ex-tags"><span class="kind">Windows</span><span>免重開機</span></p>
-<p class="ex-goal"><b>目標</b>：一次裝好 Python 3.13、OpenCV、USB 驅動程式、Arduino&nbsp;IDE 與 ESP32 開發板套件，並在桌面建立捷徑。</p>
+<h3 id="step1-h">啟動 Windows 一鍵安裝</h3>
+<p class="ex-tags"><span class="kind">Windows</span><span>背景執行</span><span>免重開機</span></p>
+<p class="ex-goal"><b>目標</b>：啟動安裝程式下載 Python 3.13、OpenCV、USB 驅動程式與 Arduino ESP32 工具鏈。</p>
 <p class="ex-h">做法 A：隨身碟或下載安裝包（推薦）</p>
 <ol class="prose">
 <li>若老師有發隨身碟，打開隨身碟裡的 <code>win_setup</code> 資料夾；若沒有隨身碟，點這裡下載安裝包：<a href="code/SkillLab_WinSetup.zip">SkillLab_WinSetup.zip</a>。</li>
 <li>下載 ZIP 的人，對著壓縮檔按<b>滑鼠右鍵 → 解壓縮全部</b>，打開解壓出來的資料夾。</li>
-<li>對著裡面的 **<code>install_win.bat</code>** 點兩下執行：
+<li>對著裡面的 <code>install_win.bat</code> <b>點兩下執行</b>：
 <ul class="prose">
 <li>跳出藍色「Windows 已保護您的電腦」視窗時，點「<b>其他資訊</b>」→「<b>仍要執行</b>」。</li>
 <li>跳出「要不要允許變更裝置」（安裝 CH340 驅動程式）時，點「<b>是</b>」。</li>
 </ul></li>
-<li>第一次連網路下載 ESP32 套件約需數分鐘，請等視窗印出綠色的「<b>SkillLab Windows 環境部署完成！</b>」再關掉。<b>全程不用重新開機</b>（教室電腦重開機可能會還原清空）。</li>
+<li>看到黑色視窗開始跑下載進度後，<b>不要關掉它</b>，直接把瀏覽器往下滑到<b>第 2 關</b>開始玩網頁影像實驗！（等一下裝好不用重新開機，教室電腦重開機可能會還原清空。）</li>
 </ol>
 <p class="ex-h">做法 B：一行指令安裝（備用）</p>
 <p>不想下載壓縮檔的話，也可以從開始選單打開「<b>PowerShell</b>」，複製下面這一行貼上並按 Enter：</p>
@@ -179,29 +178,244 @@
 </div>
 </details>
 <p class="ex-h">完成標準</p>
-<p>電腦桌面上出現三個新圖示：**<code>1_啟動 SkillLab 課程面板</code>**、<code>2_開啟 Arduino IDE</code>、<code>3_開啟 課程終端機</code>。</p>
+<p>安裝視窗正在背景執行中（全部跑完時桌面會出現 <code>1_啟動 SkillLab 課程面板</code>、<code>2_開啟 Arduino IDE</code>、<code>3_開啟 課程終端機</code> 三個圖示）。現在先往下滑做第 2 關！</p>
 </article>
+</section>
+<section class="sec" id="s3" aria-labelledby="s3-h">
+<p class="sec-no">03</p>
+<h2 id="s3-h">第 2 關：電腦怎麼讀取與篩選影像？</h2>
+<p class="lead-q">「我們眼睛看到的是黃色便利貼，電腦讀進記憶體裡看到的到底是什麼？」</p>
+<h3>像素（Pixel）與三種常見影像：彩色、灰階、黑白</h3>
+<p>把任何一張數位照片不斷放大，最後都會變成一格一格的小方塊，每一格叫做一個<b>像素（pixel）</b>。例如一張 <code>640×480</code> 的照片，橫的有 <code>640</code> 格、直的有 <code>480</code> 格，總共由 <b>307,200 個像素</b>排成。電腦看不懂「便利貼」，它只存每一格裡的<b>數字</b>：</p>
+<div class="table-wrap"><table class="tbl stack"><thead><tr><th scope="col">影像種類</th><th scope="col">每一格像素存什麼</th><th scope="col">數字範圍與意思</th><th scope="col">用在哪裡</th></tr></thead><tbody>
+<tr><th scope="row"><b>彩色（RGB）</b></th><td data-label="每一格像素存什麼"><b>3 個數字</b>：紅（R）、綠（G）、藍（B）光的強度</td><td data-label="數字範圍與意思">各 <span class="pin">0–255</span>。三個都是 <span class="pin">0</span> 是純黑，都是 <span class="pin">255</span> 是純白；R、G 高而 B 低混出來就是黃色</td><td data-label="用在哪裡">手機照片、電腦螢幕、相機拍出來的原圖</td></tr>
+<tr><th scope="row"><b>灰階（Grayscale）</b></th><td data-label="每一格像素存什麼"><b>1 個數字</b>：只有明暗亮度</td><td data-label="數字範圍與意思"><span class="pin">0–255</span>。<span class="pin">0</span> 是全黑、<span class="pin">255</span> 是全白，中間的 <span class="pin">80</span>、<span class="pin">180</span> 是深淺不同的灰色</td><td data-label="用在哪裡">不需要顏色、只看明暗輪廓或條碼時，資料量只剩三分之一</td></tr>
+<tr><th scope="row"><b>黑白二值化（Binary）</b></th><td data-label="每一格像素存什麼"><b>非黑即白</b>：只准是 <span class="pin">0</span> 或 <span class="pin">255</span></td><td data-label="數字範圍與意思">定一個門檻（例如 <span class="pin">128</span>），大於等於門檻變 <span class="pin">255</span>（純白），否則變 <span class="pin">0</span>（純黑），沒有灰色</td><td data-label="用在哪裡"><b>遮罩（Mask）</b>：把符合條件的像素標成白色、不要的標成黑色</td></tr>
+</tbody></table></div>
+<figure class="figure panel">
+  <svg class="dg" viewBox="0 0 480 220" role="img" aria-label="便利貼的照片放大到看得見一格一格的像素，其中一格拉出來，是三個數字：R 250、G 225、B 70，用三條長條表示，最長是 255" xmlns="http://www.w3.org/2000/svg">
+    <text x="80" y="26" text-anchor="middle">放大後的照片</text>
+    <rect class="px-w" x="20" y="40" width="24" height="24"/>
+    <rect class="px-w" x="44" y="40" width="24" height="24"/>
+    <rect class="px-w" x="68" y="40" width="24" height="24"/>
+    <rect class="px-w" x="92" y="40" width="24" height="24"/>
+    <rect class="px-w" x="116" y="40" width="24" height="24"/>
+    <rect style="fill: #fae146; stroke: var(--face); stroke-width: 1" x="20" y="64" width="24" height="24"/>
+    <rect style="fill: #fae146; stroke: var(--face); stroke-width: 1" x="44" y="64" width="24" height="24"/>
+    <rect style="fill: #fae146; stroke: var(--face); stroke-width: 1" x="68" y="64" width="24" height="24"/>
+    <rect style="fill: #fae146; stroke: var(--face); stroke-width: 1" x="92" y="64" width="24" height="24"/>
+    <rect class="px-w" x="116" y="64" width="24" height="24"/>
+    <rect style="fill: #fae146; stroke: var(--face); stroke-width: 1" x="20" y="88" width="24" height="24"/>
+    <rect style="fill: #fae146; stroke: var(--face); stroke-width: 1" x="44" y="88" width="24" height="24"/>
+    <rect style="fill: #fae146; stroke: var(--face); stroke-width: 1" x="68" y="88" width="24" height="24"/>
+    <rect style="fill: #fae146; stroke: var(--face); stroke-width: 1" x="92" y="88" width="24" height="24"/>
+    <rect class="px-w" x="116" y="88" width="24" height="24"/>
+    <rect style="fill: #fae146; stroke: var(--face); stroke-width: 1" x="20" y="112" width="24" height="24"/>
+    <rect style="fill: #fae146; stroke: var(--face); stroke-width: 1" x="44" y="112" width="24" height="24"/>
+    <rect style="fill: #fae146; stroke: var(--face); stroke-width: 1" x="68" y="112" width="24" height="24"/>
+    <rect style="fill: #fae146; stroke: var(--face); stroke-width: 1" x="92" y="112" width="24" height="24"/>
+    <rect class="px-w" x="116" y="112" width="24" height="24"/>
+    <rect style="fill: #fae146; stroke: var(--face); stroke-width: 1" x="20" y="136" width="24" height="24"/>
+    <rect style="fill: #fae146; stroke: var(--face); stroke-width: 1" x="44" y="136" width="24" height="24"/>
+    <rect style="fill: #fae146; stroke: var(--face); stroke-width: 1" x="68" y="136" width="24" height="24"/>
+    <rect style="fill: #fae146; stroke: var(--face); stroke-width: 1" x="92" y="136" width="24" height="24"/>
+    <rect class="px-w" x="116" y="136" width="24" height="24"/>
+    <rect class="px-hl" x="68" y="88" width="24" height="24"/>
+    <line class="ln2 dash" x1="94" y1="100" x2="160" y2="100"/>
+    <text x="335" y="40" text-anchor="middle">一個像素</text>
+    <rect class="ln2" x="220" y="60" width="230" height="22"/>
+    <text class="tm" x="212" y="76" text-anchor="end">R 250</text>
+    <rect x="220" y="60" width="225.5" height="22" style="fill: #d9412e"/>
+    <rect class="ln2" x="220" y="100" width="230" height="22"/>
+    <text class="tm" x="212" y="116" text-anchor="end">G 225</text>
+    <rect x="220" y="100" width="202.9" height="22" style="fill: #3e9b4f"/>
+    <rect class="ln2" x="220" y="140" width="230" height="22"/>
+    <text class="tm" x="212" y="156" text-anchor="end">B 70</text>
+    <rect x="220" y="140" width="63.1" height="22" style="fill: #3466c8"/>
+    <text class="tm" x="450" y="196" text-anchor="end">最大 255</text>
+    <text class="tm" x="80" y="196" text-anchor="middle">640×480 個</text>
+  </svg>
+  <figcaption>照片由一格一格的像素組成。每個像素存三個 0 到 255 的數字：紅、綠、藍的強度。R、G 高、B 低，看起來就是黃色。</figcaption>
+</figure>
+<h3>為什麼用 RGB 篩選顏色很容易失敗？改用 HSV 差在哪？</h3>
+<p>假設你想叫電腦「把照片裡的黃色便利貼挑出來，做成一張白色是便利貼、黑色是背景的<b>遮罩</b>」。直覺的寫法是用 RGB 設範圍：「R 大於 180、G 大於 160、B 小於 110 就是黃色」。</p>
+<p>問題出在<b>光線與陰影</b>。同一張黃色便利貼，一半在亮處、一半被陰影蓋住時，三個數字會一起掉下來：</p>
+<div class="table-wrap"><table class="tbl stack"><thead><tr><th scope="col">情況</th><th scope="col">彩色 RGB 數值</th><th scope="col">OpenCV 的 HSV 數值</th></tr></thead><tbody>
+<tr><th scope="row">黃色便利貼（亮處）</th><td data-label="彩色 RGB 數值"><span class="pin">[250, 225, 70]</span></td><td data-label="OpenCV 的 HSV 數值"><span class="pin">[26, 184, 250]</span>（<b>H = 26</b>）</td></tr>
+<tr><th scope="row">黃色便利貼（在陰影裡，亮度減半）</th><td data-label="彩色 RGB 數值"><span class="pin">[125, 112, 35]</span></td><td data-label="OpenCV 的 HSV 數值"><span class="pin">[26, 184, 125]</span>（<b>H 仍是 26</b>）</td></tr>
+<tr><th scope="row">黃色檯燈下的黃色便利貼</th><td data-label="彩色 RGB 數值"><span class="pin">[250, 191, 38]</span></td><td data-label="OpenCV 的 HSV 數值"><span class="pin">[22, 216, 250]</span></td></tr>
+<tr><th scope="row">黃色檯燈下的白紙</th><td data-label="彩色 RGB 數值"><span class="pin">[240, 204, 129]</span></td><td data-label="OpenCV 的 HSV 數值"><span class="pin">[20, 118, 240]</span></td></tr>
+</tbody></table></div>
+<p>在陰影裡，R 從 <code>250</code> 掉到 <code>125</code>，原本的 RGB 規則就漏掉陰影那一半了；如果你把門檻放寬成「R 大於 100」，旁邊偏黃褐色的<b>木頭桌面</b>、牆壁和皮膚又會全部被誤選進來！因為 <b>RGB 把「是什麼顏色」和「有多亮」混在同三個數字裡</b>。</p>
+<p>所以做色彩辨識時，我們會先把圖片轉成 <b>HSV</b>——一樣是三個數字，但把「顏色」和「亮度」拆開了：</p>
+<div class="table-wrap"><table class="tbl stack"><thead><tr><th scope="col">通道</th><th scope="col">意思</th><th scope="col">OpenCV 範圍</th><th scope="col">陰影會不會改變它</th></tr></thead><tbody>
+<tr><th scope="row"><b>H 色相（Hue）</b></th><td data-label="意思">是什麼顏色（紅、黃、綠、藍繞一圈 360°）</td><td data-label="OpenCV 範圍"><span class="pin">0–179</span>（把 360° 除以 2）</td><td data-label="陰影會不會改變它"><b>幾乎不會</b>（上面亮處與陰影都是 <span class="pin">26</span>！）</td></tr>
+<tr><th scope="row"><b>S 飽和度（Saturation）</b></th><td data-label="意思">顏色多鮮豔；白紙、灰牆都很低</td><td data-label="OpenCV 範圍"><span class="pin">0–255</span></td><td data-label="陰影會不會改變它">稍微</td></tr>
+<tr><th scope="row"><b>V 明度（Value）</b></th><td data-label="意思">有多亮；全黑是 0</td><td data-label="OpenCV 範圍"><span class="pin">0–255</span></td><td data-label="陰影會不會改變它"><b>主要只改變這個</b>（<span class="pin">250</span> 變 <span class="pin">125</span>）</td></tr>
+</tbody></table></div>
+<figure class="figure panel">
+  <svg class="dg" viewBox="0 0 480 320" role="img" aria-label="HSV 圓柱。上方圓面的一圈是色相 H，依序是紅 0、黃 30、綠 60、青 90、藍 120、紫 150，紅色在 179 和 0 接起來；從圓心往外是飽和度 S；高度是明度 V，底部全黑。黃色便利貼在一般光線和陰影裡是同一個方向、不同高度的兩點：H 不變，V 變低" xmlns="http://www.w3.org/2000/svg">
+    <path class="ln2 dash" d="M 50 250 A 140 40 0 0 1 330 250"/>
+    <line class="ln" x1="50" y1="70" x2="50" y2="250"/>
+    <line class="ln" x1="330" y1="70" x2="330" y2="250"/>
+    <path class="ln" d="M 50 250 A 140 40 0 0 0 330 250"/>
+    <ellipse class="face" cx="190" cy="70" rx="140" ry="40"/>
+
+    <line class="ln2" x1="190" y1="70" x2="322" y2="70"/>
+    <path class="ln2" d="M 316 66 L 322 70 L 316 74"/>
+    <text class="tm" x="236" y="64" text-anchor="middle">S 越外越鮮豔</text>
+
+    <circle cx="50" cy="70" r="6" style="fill: #f2c500; stroke: var(--ink); stroke-width: 1"/>
+    <text x="42" y="75" text-anchor="end">黃 30</text>
+    <circle cx="120" cy="35" r="6" style="fill: #2e9e44; stroke: var(--ink); stroke-width: 1"/>
+    <text x="112" y="26" text-anchor="end">綠 60</text>
+    <circle cx="260" cy="35" r="6" style="fill: #1fa6b8; stroke: var(--ink); stroke-width: 1"/>
+    <text x="268" y="26">青 90</text>
+    <circle cx="330" cy="70" r="6" style="fill: #2d5bd3; stroke: var(--ink); stroke-width: 1"/>
+    <text x="338" y="75">藍 120</text>
+    <circle cx="260" cy="105" r="6" style="fill: #8e44c9; stroke: var(--ink); stroke-width: 1"/>
+    <text x="268" y="125">紫 150</text>
+    <circle cx="120" cy="105" r="6" style="fill: #e0352b; stroke: var(--ink); stroke-width: 1"/>
+    <text x="150" y="128" text-anchor="middle">紅 179／0</text>
+
+    <line class="ln dash" x1="78" y1="76" x2="78" y2="164"/>
+    <circle cx="78" cy="70" r="7" style="fill: #fae146; stroke: var(--ink); stroke-width: 1.25"/>
+    <circle cx="78" cy="170" r="7" style="fill: #7d7023; stroke: var(--ink); stroke-width: 1.25"/>
+    <text class="tm" x="90" y="134">H 不變</text>
+    <text class="tm" x="90" y="152">V 變低</text>
+    <text x="90" y="196">陰影 V 125</text>
+
+    <line class="ln" x1="410" y1="250" x2="410" y2="112"/>
+    <path class="ln" d="M 405 118 L 410 111 L 415 118"/>
+    <text x="420" y="122">V 亮</text>
+    <text x="420" y="255">暗</text>
+    <text class="tm" x="190" y="312" text-anchor="middle">底部 V = 0，全黑</text>
+  </svg>
+  <figcaption>HSV 圓柱：繞一圈是色相 H（OpenCV 的數字），從圓心往外是飽和度 S，高度是明度 V。黃色便利貼照到光是上方的點，在陰影裡是正下方的點：H 一樣，只有 V 變低。</figcaption>
+</figure>
+<p class="note"><b>紅色與粉紅色跨過 0</b>：因為色相 H 是一個圓圈，紅色剛好在 <code>179</code> 接回 <code>0</code> 的接縫上（偏紫紅在 <code>165–179</code>，偏橘紅在 <code>0–8</code>）。所以當 <code>H min</code> 拉得比 <code>H max</code> 大時，代表同時選取頭尾兩段。</p>
+<h3>網頁互動實驗室：親手切色彩、下遮罩！</h3>
+<p>不用等環境裝好，直接在下面這個實驗室移動滑鼠、切換模式，或匯入你電腦裡的照片試試看：</p>
+<link rel="stylesheet" href="../assets/image-lab.css">
+<div class="ilab-mount" data-standalone="image-lab.html"></div>
+<script src="../assets/image-lab.js" defer></script>
+<ol class="ex-index">
+<li><a href="#step2"><span class="n">步驟 2</span>在網頁實驗室完成三個濾色任務<span class="k">瀏覽器互動</span></a></li>
+</ol>
 <article class="ex" id="step2" aria-labelledby="step2-h">
 <p class="ex-no">步驟 2</p>
-<h3 id="step2-h">打開「課程面板」，跑第一個數字實驗</h3>
-<p class="ex-tags"><span class="kind">圖形面板</span></p>
-<p class="ex-goal"><b>目標</b>：熟悉今天全程要用的控制台，確認 Python 環境正常運作。</p>
-<p class="ex-h">操作步驟</p>
+<h3 id="step2-h">在網頁實驗室完成三個濾色任務</h3>
+<p class="ex-tags"><span class="kind">瀏覽器互動</span><span>免寫程式</span></p>
+<p class="ex-goal"><b>目標</b>：親手驗證像素讀數、灰階／黑白轉換，以及用 HSV 遮罩讓整張圖「只顯示指定顏色」。</p>
+<p class="ex-h">任務 1：用「像素放大鏡」驗證彩色、灰階與黑白</p>
 <ol class="prose">
-<li>對著桌面的 **<code>1_啟動 SkillLab 課程面板</code>** 點兩下，會打開一個白色卡片式的視窗（後面整堂課都開著它操作，不用關掉）：
-<ul class="prose">
-<li><b>第 1 區（硬體燒錄快捷區）</b>：一鍵用 Arduino&nbsp;IDE 打開今天要燒的兩支相機板程式。</li>
-<li><b>第 2 區（相機來源與控制區）</b>：填相機 IP、測試連線、鎖定白平衡、測試板子紅燈。</li>
-<li><b>第 3 區（色彩辨識與微專題主步驟）</b>：照步驟 1～4 點按鈕就會開對應的視窗。</li>
-<li><b>第 4 區（微專題參數調整區）</b>：拉滑桿改逾時秒數、改組別與格子名稱、填 Discord 網址。</li>
-<li><b>第 5 區（即時執行紀錄）</b>：程式印出的所有文字都會顯示在這裡。</li>
-</ul></li>
-<li>現在請在面板 <b>第 3 區</b> 點一下「<b>步驟 1｜顏色數字實驗 (color_numbers)</b>」。</li>
+<li>在上方實驗室保持「<b>1. 彩色 (RGB)</b>」，把滑鼠游標移到黃色便利貼的<b>左上亮處</b>，再移到<b>右下陰影處</b>，看右邊 <code>9×9</code> 像素放大鏡底下的讀數：是不是 <code>RGB</code> 差了快一半，但 <code>OpenCV HSV</code> 的第一個數字（H）幾乎不變？</li>
+<li>點「<b>2. 灰階 (0–255)</b>」，再點「<b>3. 黑白二值化</b>」並左右拉動「亮度門檻」滑桿，觀察整張圖怎麼變成只有 <code>0</code>（黑）與 <code>255</code>（白）兩色。</li>
+</ol>
+<p class="ex-h">任務 2：RGB 遮罩 vs HSV 遮罩正面對決</p>
+<ol class="prose">
+<li>點「<b>4. 色彩遮罩濾鏡</b>」，先選「<b>用 RGB 篩選</b>」再點快捷鈕「<b>找黃色</b>」：你看，黃色便利貼在陰影裡的那一半是不是沒被選到（褪成灰色了）？試著自己拉寬 <code>R min</code>、<code>G min</code>，結果左邊的木紋桌面是不是馬上跟著混進來了？</li>
+<li>現在切換成「<b>用 HSV 篩選</b>」再點「<b>找黃色</b>」：亮處和陰影裡的黃色便利貼是不是<b>整張完整保留鮮豔黃色</b>，而木紋桌與白紙都乾乾淨淨變成淡灰色！</li>
+<li>把呈現方式切成「<b>黑白遮罩圖</b>」（這就是等一下 Python 視窗裡看到的遮罩），再勾選「<b>標出最大色塊外框與中心點</b>」，看電腦怎麼從白色區域算出位置！</li>
+</ol>
+<p class="ex-h">任務 3：匯入圖片，做出「只顯示某一種顏色」</p>
+<ol class="prose">
+<li>點上方的「<b>範例 2：彩色積木與水果</b>」，或點「<b>匯入自己的圖片…</b>」挑一張電腦裡的照片（也可以從別的分頁複製圖片按 <code>Ctrl + V</code> 貼進來）。</li>
+<li>在「色彩遮罩濾鏡（HSV）」模式下，<b>直接用滑鼠左鍵點一下照片裡你想留下的顏色</b>（例如紅蘋果、藍杯子），再微調滑桿，做出「整張圖只顯示那一種顏色」的效果！</li>
 </ol>
 <p class="ex-h">完成標準</p>
-<p>面板最底下的「<b>5. 即時執行紀錄</b>」框裡，立刻印出一張「一般光線、在陰影裡、黃色檯燈下」的 RGB 與 HSV 數字對照表，最後顯示 <code>結束代碼 0</code>（這張表的意思我們在第 04 節馬上會用到）。</p>
+<p>三個任務都試過，看懂「<b>遮罩白色 = 選中</b>」，也清楚為什麼找顏色要用 <b>HSV</b>。現在看一下步驟 1 的黑色安裝視窗——印出綠色「<b>部署完成！</b>」、桌面上出現三個捷徑，就可以進入第 3 關接硬體了！</p>
+</article>
+</section>
+<section class="sec" id="s4" aria-labelledby="s4-h">
+<p class="sec-no">04</p>
+<h2 id="s4-h">第 3 關：認識並點亮 <span class="nw">ESP32-CAM</span> 相機板</h2>
+<p>剛才我們處理的是<b>一張靜態圖片</b>。那什麼是攝影機的「<b>即時串流（Stream）</b>」？其實一點也不神祕——<b>串流就是讓相機一秒鐘連續拍十幾張圖片，一張接一張傳給電腦重複做剛才的 HSV 遮罩！</b></p>
+<p>現在先把負責拍照的 <span class="nw">ESP32-CAM</span> 接上電腦點亮它。</p>
+<figure class="figure lead-in"><img src="../assets/handout/img/esp32-cam.webp" alt="ESP32-CAM 正面照片" width="1280" height="1680" loading="lazy"><figcaption><span class="nw">ESP32-CAM</span> 正面</figcaption></figure>
+<p>認識手上的兩塊板子：</p>
+<ul class="prose">
+<li><b>正面（有鏡頭那面）</b>：中間是 <b>OV2640 相機</b>（確認黑色小排線有扣緊；OpenCV 讀進來的彩色像素順序是 <b>B、G、R</b>），右下角白色方塊是很亮的<b>閃光燈</b>（接 GPIO 4）。</li>
+<li><b>背面（有金屬殼那面）</b>：角落有一顆很小的<b>背面紅色 LED</b>（接 GPIO 33，第 5 關警報時我們會讓它自動亮起），以及重開機用的 <b>RST 鍵</b>。</li>
+<li><b>燒錄底板（<span class="nw">ESP32-CAM-MB</span>）</b>：相機板自己沒有 USB 孔，必須插在底板上才能接電腦。底板側邊有兩顆小按鈕：<b>IO0</b> 和 <b>RST</b>。</li>
+</ul>
+<p class="note">插底板時，低頭看一下兩塊板子排針旁印的字：<code>5V</code> <b>要對準</b> <code>5V</code>、<code>GND</code> <b>對準</b> <code>GND</code>（USB 孔通常跟記憶卡槽在同一端）。插反通電會燒壞板子。</p>
+<ol class="ex-index">
+<li><a href="#step3"><span class="n">步驟 3</span>開啟課程面板，燒錄第 1 支程式檢查板子<span class="k">圖形面板</span></a></li>
+<li><a href="#step4"><span class="n">步驟 4</span>燒錄第 2 支程式：連上熱點送出即時畫面<span class="k">Arduino</span></a></li>
+</ol>
+<article class="ex" id="step3" aria-labelledby="step3-h">
+<p class="ex-no">步驟 3</p>
+<h3 id="step3-h">開啟課程面板，燒錄第 1 支程式檢查板子</h3>
+<p class="ex-tags"><span class="kind">圖形面板</span><span>Arduino</span></p>
+<p class="ex-goal"><b>目標</b>：打開桌面的「SkillLab 課程面板」，把第一支檢查程式上傳到 <span class="nw">ESP32-CAM</span>，確認記憶體與兩顆燈都正常。</p>
+<p class="ex-h">操作步驟</p>
+<ol class="prose">
+<li>對著桌面的 <code>1_啟動 SkillLab 課程面板</code> <b>點兩下</b>打開控制台（後面整堂課都開著它操作；你可以順手點一下面板第 3 區的「<b>步驟 1｜顏色數字實驗</b>」，看底部第 5 區紀錄框印出第 2 關那張陰影數字表）。</li>
+<li>把插好底板的 <span class="nw">ESP32-CAM</span> 用 USB 傳輸線接上電腦。</li>
+<li>在<b>課程面板第 1 區</b>，點「<b>開啟範例 1：檢查板子 (board_check.ino)</b>」，電腦會自動打開 Arduino&nbsp;IDE 並載入下面這支程式（完全不用改字）：</li>
+</ol>
+<!-- code:esp32cam/board_check/board_check.ino -->
+<div class="code" data-lang="ino">
+<div class="code-bar"><span><span class="code-name">board_check.ino</span><span class="code-lines">41 行</span></span><button class="copy" type="button" aria-label="複製 board_check.ino">複製</button></div>
+<pre tabindex="0"><code data-lang="ino"><span class="c">// 範例 1：檢查板子（PSRAM、快閃記憶體、LED）</span>
+<span class="c">// 開發板選「AI Thinker ESP32-CAM」，序列埠監控視窗的速率選 115200</span>
+<span class="c">// 紅色 LED 在板子背面，接 GPIO 33，輸出 LOW 才會亮</span>
+<span class="c">// 閃光燈是正面的白色大 LED，接 GPIO 4，很亮，不要直視</span>
+
+<span class="k">const</span> <span class="t">int</span> <span class="n">RED_LED</span> = <span class="n">33</span>;    <span class="c">// 板子背面的紅色小 LED</span>
+<span class="k">const</span> <span class="t">int</span> <span class="n">FLASH_LED</span> = <span class="n">4</span>;   <span class="c">// 正面的閃光燈</span>
+<span class="k">const</span> <span class="t">int</span> <span class="n">FLASH_MAX</span> = <span class="n">30</span>;  <span class="c">// 閃光燈亮度上限（0–255），太亮會刺眼又發燙</span>
+
+<span class="t">void</span> <span class="f">setup</span>() {
+  <span class="t">Serial</span>.<span class="f">begin</span>(<span class="n">115200</span>);
+  <span class="f">delay</span>(<span class="n">500</span>);
+  <span class="f">pinMode</span>(<span class="n">RED_LED</span>, <span class="n">OUTPUT</span>);
+  <span class="f">ledcAttach</span>(<span class="n">FLASH_LED</span>, <span class="n">5000</span>, <span class="n">8</span>);  <span class="c">// PWM：5 kHz、8 位元（0–255）</span>
+
+  <span class="t">Serial</span>.<span class="f">println</span>();
+  <span class="t">Serial</span>.<span class="f">println</span>(<span class="s">"===== ESP32-CAM 檢查 ====="</span>);
+  <span class="t">Serial</span>.<span class="f">printf</span>(<span class="s">"晶片：%s，%d 核心，%d MHz\n"</span>, <span class="n">ESP</span>.<span class="f">getChipModel</span>(), <span class="n">ESP</span>.<span class="f">getChipCores</span>(), <span class="n">ESP</span>.<span class="f">getCpuFreqMHz</span>());
+  <span class="t">Serial</span>.<span class="f">printf</span>(<span class="s">"快閃記憶體：%u MB\n"</span>, <span class="n">ESP</span>.<span class="f">getFlashChipSize</span>() / (<span class="n">1024</span> * <span class="n">1024</span>));
+  <span class="k">if</span> (<span class="f">psramFound</span>()) {
+    <span class="t">Serial</span>.<span class="f">printf</span>(<span class="s">"PSRAM：%u KB（可以拍高解析度照片）\n"</span>, <span class="n">ESP</span>.<span class="f">getPsramSize</span>() / <span class="n">1024</span>);
+  } <span class="k">else</span> {
+    <span class="t">Serial</span>.<span class="f">println</span>(<span class="s">"PSRAM：找不到。開發板沒選 AI Thinker ESP32-CAM，或板子沒有 PSRAM"</span>);
+  }
+}
+
+<span class="t">void</span> <span class="f">loop</span>() {
+  <span class="c">// 紅色 LED 亮，閃光燈慢慢變亮</span>
+  <span class="f">digitalWrite</span>(<span class="n">RED_LED</span>, <span class="n">LOW</span>);
+  <span class="k">for</span> (<span class="t">int</span> d = <span class="n">0</span>; d &lt;= <span class="n">FLASH_MAX</span>; d++) {
+    <span class="f">ledcWrite</span>(<span class="n">FLASH_LED</span>, d);
+    <span class="f">delay</span>(<span class="n">20</span>);
+  }
+  <span class="c">// 紅色 LED 滅，閃光燈慢慢變暗</span>
+  <span class="f">digitalWrite</span>(<span class="n">RED_LED</span>, <span class="n">HIGH</span>);
+  <span class="k">for</span> (<span class="t">int</span> d = <span class="n">FLASH_MAX</span>; d &gt;= <span class="n">0</span>; d--) {
+    <span class="f">ledcWrite</span>(<span class="n">FLASH_LED</span>, d);
+    <span class="f">delay</span>(<span class="n">20</span>);
+  }
+  <span class="f">delay</span>(<span class="n">400</span>);
+}
+</code></pre>
+</div>
+<!-- /code -->
+<ol class="prose">
+<li>在 Arduino&nbsp;IDE 上方選單點「<b>工具（Tools）</b>」，檢查這兩項：</li>
+</ol>
+<div class="table-wrap"><table class="tbl stack"><thead><tr><th scope="col">選項</th><th scope="col">要選什麼</th></tr></thead><tbody>
+<tr><th scope="row"><b>開發板（Board）</b></th><td data-label="要選什麼"><span class="pin">esp32</span> → <b>AI&nbsp;Thinker&nbsp;<span class="nw">ESP32-CAM</span></b></td></tr>
+<tr><th scope="row"><b>連接埠（Port）</b></th><td data-label="要選什麼">插上 USB 線後多出來的那個 <span class="pin">COM</span> 編號（例如 <span class="pin">COM3</span>、<span class="pin">COM5</span>）</td></tr>
+</tbody></table></div>
+<ol class="prose">
+<li>點 Arduino&nbsp;IDE 左上角向右的圓形箭頭「<b>上傳</b>」（第一次編譯約等 1～2 分鐘；若下方黑框一直停在 <code>Connecting......</code>，請<b>按住底板的</b> <code>IO0</code> <b>鍵不放 → 按一下</b> <code>RST</code> <b>鍵放開 → 再放開</b> <code>IO0</code> <b>鍵</b>，再按一次上傳）。</li>
+<li>顯示 <code>Done uploading</code> 上傳完成後，<b>伸手按一下底板側邊的</b> <code>RST</code> <b>鍵</b>，程式才會開始執行！</li>
+<li>點 Arduino&nbsp;IDE 右上角的放大鏡圖示打開「<b>序列埠監控視窗</b>」，右下角速率選 <code>115200 baud</code>，再按一下底板的 <code>RST</code> 鍵。</li>
+</ol>
 <details class="fold">
-<summary><span>查看程式內容：color_numbers.py（已內建於電腦，不用手動複製）</span></summary>
+<summary><span>查看面板紀錄框跑的數字實驗程式：color_numbers.py（已內建於電腦）</span></summary>
 <div class="fold-body">
 <!-- code:python/color_numbers.py -->
 <div class="code" data-lang="py">
@@ -271,93 +485,6 @@ HSV 用 OpenCV 的 cv2.cvtColor 計算：H 是 0–179（角度除以 2），S�
 <!-- /code -->
 </div>
 </details>
-</article>
-</section>
-<section class="sec" id="s3" aria-labelledby="s3-h">
-<p class="sec-no">03</p>
-<h2 id="s3-h">第 2 關：認識並點亮 <span class="nw">ESP32-CAM</span> 相機板</h2>
-<p>開始寫視覺程式之前，先把相機板接上電腦，確認它能燒錄、燈會亮、連得上網路。</p>
-<figure class="figure lead-in"><img src="../assets/handout/img/esp32-cam.webp" alt="ESP32-CAM 正面照片" width="1280" height="1680" loading="lazy"><figcaption><span class="nw">ESP32-CAM</span> 正面</figcaption></figure>
-<p>認識手上的兩塊板子：</p>
-<ul class="prose">
-<li><b>正面（有鏡頭那面）</b>：中間是 <b>OV2640 相機</b>（確認黑色小排線有扣緊），右下角白色方塊是很亮的<b>閃光燈</b>（接 GPIO 4）。</li>
-<li><b>背面（有金屬殼那面）</b>：角落有一顆很小的<b>背面紅色 LED</b>（接 GPIO 33，第 5 關警報時我們會讓它亮起來），以及重開機用的 <b>RST 鍵</b>。</li>
-<li><b>燒錄底板（<span class="nw">ESP32-CAM-MB</span>）</b>：因為相機板自己沒有 USB 孔，必須插在底板上才能接電腦。底板側邊有兩顆小按鈕：<b>IO0</b> 和 <b>RST</b>。</li>
-</ul>
-<p class="note">插底板時，低頭看一下兩塊板子排針旁印的字：**<code>5V</code> 要對準 <code>5V</code>、<code>GND</code> 對準 <code>GND</code>**（USB 孔通常跟記憶卡槽在同一端）。插反通電會燒壞板子。</p>
-<ol class="ex-index">
-<li><a href="#step3"><span class="n">步驟 3</span>燒錄第 1 支程式：檢查板子與燈號<span class="k">Arduino</span></a></li>
-<li><a href="#step4"><span class="n">步驟 4</span>燒錄第 2 支程式：連上熱點送出畫面<span class="k">Arduino</span></a></li>
-</ol>
-<article class="ex" id="step3" aria-labelledby="step3-h">
-<p class="ex-no">步驟 3</p>
-<h3 id="step3-h">燒錄第 1 支程式：檢查板子與燈號</h3>
-<p class="ex-tags"><span class="kind">Arduino</span><span>不用改程式</span></p>
-<p class="ex-goal"><b>目標</b>：學會把程式上傳到 <span class="nw">ESP32-CAM</span>、學會按 RST 鍵啟動，確認記憶體與兩顆燈都正常。</p>
-<p class="ex-h">操作步驟</p>
-<ol class="prose">
-<li>把插好底板的 <span class="nw">ESP32-CAM</span> 用 USB 傳輸線接上電腦。</li>
-<li>在<b>課程面板第 1 區</b>，點「<b>開啟範例 1：檢查板子 (board_check.ino)</b>」，電腦會自動打開 Arduino&nbsp;IDE 並載入下面這支程式（完全不用改字）：</li>
-</ol>
-<!-- code:esp32cam/board_check/board_check.ino -->
-<div class="code" data-lang="ino">
-<div class="code-bar"><span><span class="code-name">board_check.ino</span><span class="code-lines">41 行</span></span><button class="copy" type="button" aria-label="複製 board_check.ino">複製</button></div>
-<pre tabindex="0"><code data-lang="ino"><span class="c">// 範例 1：檢查板子（PSRAM、快閃記憶體、LED）</span>
-<span class="c">// 開發板選「AI Thinker ESP32-CAM」，序列埠監控視窗的速率選 115200</span>
-<span class="c">// 紅色 LED 在板子背面，接 GPIO 33，輸出 LOW 才會亮</span>
-<span class="c">// 閃光燈是正面的白色大 LED，接 GPIO 4，很亮，不要直視</span>
-
-<span class="k">const</span> <span class="t">int</span> <span class="n">RED_LED</span> = <span class="n">33</span>;    <span class="c">// 板子背面的紅色小 LED</span>
-<span class="k">const</span> <span class="t">int</span> <span class="n">FLASH_LED</span> = <span class="n">4</span>;   <span class="c">// 正面的閃光燈</span>
-<span class="k">const</span> <span class="t">int</span> <span class="n">FLASH_MAX</span> = <span class="n">30</span>;  <span class="c">// 閃光燈亮度上限（0–255），太亮會刺眼又發燙</span>
-
-<span class="t">void</span> <span class="f">setup</span>() {
-  <span class="t">Serial</span>.<span class="f">begin</span>(<span class="n">115200</span>);
-  <span class="f">delay</span>(<span class="n">500</span>);
-  <span class="f">pinMode</span>(<span class="n">RED_LED</span>, <span class="n">OUTPUT</span>);
-  <span class="f">ledcAttach</span>(<span class="n">FLASH_LED</span>, <span class="n">5000</span>, <span class="n">8</span>);  <span class="c">// PWM：5 kHz、8 位元（0–255）</span>
-
-  <span class="t">Serial</span>.<span class="f">println</span>();
-  <span class="t">Serial</span>.<span class="f">println</span>(<span class="s">"===== ESP32-CAM 檢查 ====="</span>);
-  <span class="t">Serial</span>.<span class="f">printf</span>(<span class="s">"晶片：%s，%d 核心，%d MHz\n"</span>, <span class="n">ESP</span>.<span class="f">getChipModel</span>(), <span class="n">ESP</span>.<span class="f">getChipCores</span>(), <span class="n">ESP</span>.<span class="f">getCpuFreqMHz</span>());
-  <span class="t">Serial</span>.<span class="f">printf</span>(<span class="s">"快閃記憶體：%u MB\n"</span>, <span class="n">ESP</span>.<span class="f">getFlashChipSize</span>() / (<span class="n">1024</span> * <span class="n">1024</span>));
-  <span class="k">if</span> (<span class="f">psramFound</span>()) {
-    <span class="t">Serial</span>.<span class="f">printf</span>(<span class="s">"PSRAM：%u KB（可以拍高解析度照片）\n"</span>, <span class="n">ESP</span>.<span class="f">getPsramSize</span>() / <span class="n">1024</span>);
-  } <span class="k">else</span> {
-    <span class="t">Serial</span>.<span class="f">println</span>(<span class="s">"PSRAM：找不到。開發板沒選 AI Thinker ESP32-CAM，或板子沒有 PSRAM"</span>);
-  }
-}
-
-<span class="t">void</span> <span class="f">loop</span>() {
-  <span class="c">// 紅色 LED 亮，閃光燈慢慢變亮</span>
-  <span class="f">digitalWrite</span>(<span class="n">RED_LED</span>, <span class="n">LOW</span>);
-  <span class="k">for</span> (<span class="t">int</span> d = <span class="n">0</span>; d &lt;= <span class="n">FLASH_MAX</span>; d++) {
-    <span class="f">ledcWrite</span>(<span class="n">FLASH_LED</span>, d);
-    <span class="f">delay</span>(<span class="n">20</span>);
-  }
-  <span class="c">// 紅色 LED 滅，閃光燈慢慢變暗</span>
-  <span class="f">digitalWrite</span>(<span class="n">RED_LED</span>, <span class="n">HIGH</span>);
-  <span class="k">for</span> (<span class="t">int</span> d = <span class="n">FLASH_MAX</span>; d &gt;= <span class="n">0</span>; d--) {
-    <span class="f">ledcWrite</span>(<span class="n">FLASH_LED</span>, d);
-    <span class="f">delay</span>(<span class="n">20</span>);
-  }
-  <span class="f">delay</span>(<span class="n">400</span>);
-}
-</code></pre>
-</div>
-<!-- /code -->
-<ol class="prose">
-<li>在 Arduino&nbsp;IDE 上方選單點「<b>工具（Tools）</b>」，檢查這兩項：</li>
-</ol>
-<div class="table-wrap"><table class="tbl stack"><thead><tr><th scope="col">選項</th><th scope="col">要選什麼</th></tr></thead><tbody>
-<tr><th scope="row"><b>開發板（Board）</b></th><td data-label="要選什麼"><span class="pin">esp32</span> → **<span class="pin">AI Thinker <span class="nw">ESP32-CAM</span></span>**</td></tr>
-<tr><th scope="row"><b>連接埠（Port）</b></th><td data-label="要選什麼">插上 USB 線後多出來的那個 <span class="pin">COM</span> 編號（例如 <span class="pin">COM3</span>、<span class="pin">COM5</span>）</td></tr>
-</tbody></table></div>
-<ol class="prose">
-<li>點 Arduino&nbsp;IDE 左上角向右的圓形箭頭「<b>上傳</b>」（第一次編譯約等 1～2 分鐘；若黑框一直停在 <code>Connecting......</code>，請**按住底板的 <code>IO0</code> 鍵不放 → 按一下 <code>RST</code> 鍵放開 → 再放開 <code>IO0</code> 鍵**，再按一次上傳）。</li>
-<li>顯示 <code>Done uploading</code> 上傳完成後，**伸手按一下底板側邊的 <code>RST</code> 鍵**，程式才會開始執行！</li>
-<li>點 Arduino&nbsp;IDE 右上角的放大鏡圖示打開「<b>序列埠監控視窗</b>」，右下角速率選 **<code>115200 baud</code>**，再按一下底板的 <code>RST</code> 鍵。</li>
-</ol>
 <p class="ex-h">完成標準</p>
 <p>序列埠監控視窗印出 <code>PSRAM：4096 KB</code>；同時板子正面的白光慢慢變亮又變暗、背面的紅色小燈跟著一亮一滅。</p>
 <details class="fold">
@@ -365,17 +492,16 @@ HSV 用 OpenCV 的 cv2.cvtColor 計算：H 是 0–179（角度除以 2），S�
 <div class="fold-body">
 <ul class="prose">
 <li><b>工具 → 連接埠是灰色的，或沒有新的 COM 埠</b>：USB 線只有充電功能（跟同學借一條正常的線交叉測試），或底板沒插緊。</li>
-<li>**一直停在 <code>Connecting......</code> 最後失敗<b>：代表板子沒自動進燒錄模式。請</b>按住底板的 <code>IO0</code> 鍵不放 → 按一下 <code>RST</code> 鍵放開 → 再放開 <code>IO0</code> 鍵**，然後再按一次上傳。</li>
-<li><b>序列埠監控視窗印出一堆亂碼問號</b>：右下角速率沒改，從 <code>9600</code> 改成 **<code>115200</code>** 再按一次 <code>RST</code>。</li>
+<li><b>序列埠監控視窗印出一堆亂碼問號</b>：右下角速率沒改，從 <code>9600</code> 改成 <code>115200</code> 再按一次 <code>RST</code>。</li>
 </ul>
 </div>
 </details>
 </article>
 <article class="ex" id="step4" aria-labelledby="step4-h">
 <p class="ex-no">步驟 4</p>
-<h3 id="step4-h">燒錄第 2 支程式：連上熱點送出畫面</h3>
+<h3 id="step4-h">燒錄第 2 支程式：連上熱點送出即時畫面</h3>
 <p class="ex-tags"><span class="kind">Arduino</span><span>2.4&nbsp;GHz <span class="nw">Wi-Fi</span></span></p>
-<p class="ex-goal"><b>目標</b>：讓 <span class="nw">ESP32-CAM</span> 連上手機熱點，在課程面板和瀏覽器裡看到相機拍到的即時畫面。<b>這支燒完就一路用到下課，後面都不用再重燒！</b></p>
+<p class="ex-goal"><b>目標</b>：讓 <span class="nw">ESP32-CAM</span> 連上手機熱點，在課程面板和瀏覽器裡看到即時畫面。<b>這支燒完就一路用到下課，後面都不用再重燒！</b></p>
 <p class="ex-h">操作步驟</p>
 <ol class="prose">
 <li>打開你的手機個人熱點（<b>iPhone 請開「最大相容性」，Android 請在熱點設定把頻帶選為「2.4&nbsp;GHz」</b>，板子才認得訊號），並讓<b>電腦的 <span class="nw">Wi-Fi</span> 也連上同一個手機熱點</b>。</li>
@@ -726,7 +852,7 @@ esp_err_t <span class="f">streamHandler</span>(httpd_req_t *req) {
 </details>
 <ol class="prose">
 <li>確認「工具 → 開發板」還是 <code>AI Thinker ESP32-CAM</code>、連接埠也選對，按左上角「<b>上傳</b>」。</li>
-<li>上傳完成後，**按一下底板的 <code>RST</code> 鍵**！看序列埠監控視窗（速率 <code>115200</code>），連上熱點後會印出板子的網址，把那串數字抄下來（每個人不同，例如 <code>192.168.43.128</code> 或 <code>172.20.10.3</code>）：</li>
+<li>上傳完成後，<b>按一下底板的</b> <code>RST</code> <b>鍵</b>！看序列埠監控視窗（速率 <code>115200</code>），連上熱點後會印出板子的網址，把那串數字抄下來（每個人不同，例如 <code>192.168.43.128</code> 或 <code>172.20.10.3</code>）：</li>
 </ol>
 <div class="code" data-lang="plain">
 <div class="code-bar"><span class="code-name">輸出</span><button class="copy" type="button" aria-label="複製 連線 Wi-Fi....">複製</button></div>
@@ -738,8 +864,8 @@ esp_err_t <span class="f">streamHandler</span>(httpd_req_t *req) {
 <li>切回<b>課程面板第 2 區（相機來源與 <span class="nw">ESP32-CAM</span> 控制區）</b>：
 <ul class="prose">
 <li>在「<b>來源：</b>」輸入框打入剛才抄下的 IP 數字（例如 <code>192.168.43.128</code>），點綠色的「<b>測試連線 &amp; 儲存</b>」（面板會自動幫你補成完整的 <code>/capture</code> 網址）。</li>
-<li>看到右邊出現綠字 **<code>✓ 已連上 640×480</code>**！</li>
-<li>順手點一下旁邊的「<b>板子紅燈：亮</b>」再點「<b>板子紅燈：滅</b>」，看板子背面的小紅燈有沒有聽你的話開關；再點「<b>瀏覽器開啟相機首頁</b>」看即時串流畫面（看完把瀏覽器分頁關掉，避免跟後面的程式搶連線）。</li>
+<li>看到右邊出現綠字 <code>✓ 已連上 640×480</code>！</li>
+<li>點一下旁邊的「<b>板子紅燈：亮</b>」再點「<b>板子紅燈：滅</b>」，看板子背面的小紅燈有沒有聽你的話開關；也可以點「<b>瀏覽器開啟相機首頁</b>」看即時串流（看完把瀏覽器分頁關掉，讓連線留給後面的 Python 程式）。</li>
 </ul></li>
 </ol>
 <p class="note"><b>課堂保底退路</b>：萬一現場手機熱點一直連不上，先舉手請老師看；等待時直接點面板第 2 區的「<b>電腦鏡頭 (0)</b>」，後面步驟 5～9 的畫面辨識、倒數與通知一樣能全部做完（僅略過板子紅燈項目）！</p>
@@ -747,144 +873,85 @@ esp_err_t <span class="f">streamHandler</span>(httpd_req_t *req) {
 <p>課程面板第 2 區顯示綠字 <code>✓ 已連上 640×480</code>，而且能從面板按鈕開關板子背面的紅燈。</p>
 </article>
 </section>
-<section class="sec" id="s4" aria-labelledby="s4-h">
-<p class="sec-no">04</p>
-<h2 id="s4-h">第 3 關：為什麼電腦找顏色要用 HSV？</h2>
-<p>現在相機已經能把畫面傳給電腦了。電腦拿到一張 <code>640×480</code> 的照片，裡面其實是 <code>307200</code> 個小方格（叫<b>像素</b>），每一格存著紅（R）、綠（G）、藍（B）三個 <code>0</code> 到 <code>255</code> 的數字（OpenCV 讀進來的順序反過來叫 <b>BGR</b>）。</p>
+<section class="sec" id="s5" aria-labelledby="s5-h">
+<p class="sec-no">05</p>
+<h2 id="s5-h">第 4 關：從單張圖片進到即時串流（取樣與防失效）</h2>
+<p>現在 Python 每秒鐘都會向相機拿最新的一張畫面，自動跑完這五步——你會發現前兩步就是你剛才在第 2 關網頁實驗室親手做的事，後面多了<b>去雜訊</b>與<b>找輪廓</b>：</p>
 <figure class="figure panel lead-in">
-  <svg class="dg" viewBox="0 0 480 220" role="img" aria-label="便利貼的照片放大到看得見一格一格的像素，其中一格拉出來，是三個數字：R 250、G 225、B 70，用三條長條表示，最長是 255" xmlns="http://www.w3.org/2000/svg">
-    <text x="80" y="26" text-anchor="middle">放大後的照片</text>
-    <rect class="px-w" x="20" y="40" width="24" height="24"/>
-    <rect class="px-w" x="44" y="40" width="24" height="24"/>
-    <rect class="px-w" x="68" y="40" width="24" height="24"/>
-    <rect class="px-w" x="92" y="40" width="24" height="24"/>
-    <rect class="px-w" x="116" y="40" width="24" height="24"/>
-    <rect style="fill: #fae146; stroke: var(--face); stroke-width: 1" x="20" y="64" width="24" height="24"/>
-    <rect style="fill: #fae146; stroke: var(--face); stroke-width: 1" x="44" y="64" width="24" height="24"/>
-    <rect style="fill: #fae146; stroke: var(--face); stroke-width: 1" x="68" y="64" width="24" height="24"/>
-    <rect style="fill: #fae146; stroke: var(--face); stroke-width: 1" x="92" y="64" width="24" height="24"/>
-    <rect class="px-w" x="116" y="64" width="24" height="24"/>
-    <rect style="fill: #fae146; stroke: var(--face); stroke-width: 1" x="20" y="88" width="24" height="24"/>
-    <rect style="fill: #fae146; stroke: var(--face); stroke-width: 1" x="44" y="88" width="24" height="24"/>
-    <rect style="fill: #fae146; stroke: var(--face); stroke-width: 1" x="68" y="88" width="24" height="24"/>
-    <rect style="fill: #fae146; stroke: var(--face); stroke-width: 1" x="92" y="88" width="24" height="24"/>
-    <rect class="px-w" x="116" y="88" width="24" height="24"/>
-    <rect style="fill: #fae146; stroke: var(--face); stroke-width: 1" x="20" y="112" width="24" height="24"/>
-    <rect style="fill: #fae146; stroke: var(--face); stroke-width: 1" x="44" y="112" width="24" height="24"/>
-    <rect style="fill: #fae146; stroke: var(--face); stroke-width: 1" x="68" y="112" width="24" height="24"/>
-    <rect style="fill: #fae146; stroke: var(--face); stroke-width: 1" x="92" y="112" width="24" height="24"/>
-    <rect class="px-w" x="116" y="112" width="24" height="24"/>
-    <rect style="fill: #fae146; stroke: var(--face); stroke-width: 1" x="20" y="136" width="24" height="24"/>
-    <rect style="fill: #fae146; stroke: var(--face); stroke-width: 1" x="44" y="136" width="24" height="24"/>
-    <rect style="fill: #fae146; stroke: var(--face); stroke-width: 1" x="68" y="136" width="24" height="24"/>
-    <rect style="fill: #fae146; stroke: var(--face); stroke-width: 1" x="92" y="136" width="24" height="24"/>
-    <rect class="px-w" x="116" y="136" width="24" height="24"/>
-    <rect class="px-hl" x="68" y="88" width="24" height="24"/>
-    <line class="ln2 dash" x1="94" y1="100" x2="160" y2="100"/>
-    <text x="335" y="40" text-anchor="middle">一個像素</text>
-    <rect class="ln2" x="220" y="60" width="230" height="22"/>
-    <text class="tm" x="212" y="76" text-anchor="end">R 250</text>
-    <rect x="220" y="60" width="225.5" height="22" style="fill: #d9412e"/>
-    <rect class="ln2" x="220" y="100" width="230" height="22"/>
-    <text class="tm" x="212" y="116" text-anchor="end">G 225</text>
-    <rect x="220" y="100" width="202.9" height="22" style="fill: #3e9b4f"/>
-    <rect class="ln2" x="220" y="140" width="230" height="22"/>
-    <text class="tm" x="212" y="156" text-anchor="end">B 70</text>
-    <rect x="220" y="140" width="63.1" height="22" style="fill: #3466c8"/>
-    <text class="tm" x="450" y="196" text-anchor="end">最大 255</text>
-    <text class="tm" x="80" y="196" text-anchor="middle">640×480 個</text>
+  <svg class="dg" viewBox="0 0 480 160" role="img" aria-label="五個步驟由左到右：1 原本的畫面有一張便利貼和一支同色的鉛筆，轉成 HSV；2 依範圍做出黑白遮罩，便利貼和鉛筆是白的，還有零星的白點和一個小黑洞；3 去雜訊後白點和黑洞不見了；4 找出兩塊的輪廓，挑最大的便利貼；5 在畫面上框出便利貼並標出中心點" xmlns="http://www.w3.org/2000/svg">
+    <rect class="face" x="6" y="30" width="84" height="64"/>
+    <rect x="18" y="48" width="30" height="30" style="fill: #fae146; stroke: var(--ink); stroke-width: 1"/>
+    <rect x="64" y="38" width="7" height="48" style="fill: #e8c21e; stroke: var(--ink); stroke-width: 1"/>
+    <rect x="100" y="30" width="84" height="64" style="fill: var(--ink)"/>
+    <rect class="face" x="112" y="48" width="30" height="30"/>
+    <rect x="124" y="58" width="5" height="5" style="fill: var(--ink)"/>
+    <rect class="face" x="158" y="38" width="7" height="48"/>
+    <rect x="106" y="36" width="3" height="3" style="fill: var(--face)"/>
+    <rect x="148" y="40" width="3" height="3" style="fill: var(--face)"/>
+    <rect x="172" y="70" width="3" height="3" style="fill: var(--face)"/>
+    <rect x="130" y="86" width="3" height="3" style="fill: var(--face)"/>
+    <rect x="150" y="82" width="3" height="3" style="fill: var(--face)"/>
+    <rect x="108" y="84" width="3" height="3" style="fill: var(--face)"/>
+    <rect x="174" y="40" width="3" height="3" style="fill: var(--face)"/>
+    <rect x="194" y="30" width="84" height="64" style="fill: var(--ink)"/>
+    <rect class="face" x="206" y="48" width="30" height="30"/>
+    <rect class="face" x="252" y="38" width="7" height="48"/>
+    <rect x="288" y="30" width="84" height="64" style="fill: var(--ink)"/>
+    <rect class="hl" x="300" y="48" width="30" height="30" style="stroke-width: 2.5"/>
+    <rect x="346" y="38" width="7" height="48" style="fill: none; stroke: var(--face); stroke-width: 1.5"/>
+    <rect class="face" x="382" y="30" width="84" height="64"/>
+    <rect x="394" y="48" width="30" height="30" style="fill: #fae146; stroke: var(--ink); stroke-width: 1"/>
+    <rect x="440" y="38" width="7" height="48" style="fill: #e8c21e; stroke: var(--ink); stroke-width: 1"/>
+    <rect class="hl" x="390" y="44" width="38" height="38" style="stroke-width: 2"/>
+    <circle class="hl-fill" cx="409" cy="63" r="3.5"/>
+    <text x="48" y="122" text-anchor="middle">1 轉 HSV</text>
+    <text class="tm" x="48" y="144" text-anchor="middle">BGR→HSV</text>
+    <text x="142" y="122" text-anchor="middle">2 做遮罩</text>
+    <text class="tm" x="142" y="144" text-anchor="middle">範圍內變白</text>
+    <text x="236" y="122" text-anchor="middle">3 去雜訊</text>
+    <text class="tm" x="236" y="144" text-anchor="middle">開、閉運算</text>
+    <text x="330" y="122" text-anchor="middle">4 找輪廓</text>
+    <text class="tm" x="330" y="144" text-anchor="middle">挑最大塊</text>
+    <text x="424" y="122" text-anchor="middle">5 算位置</text>
+    <text class="tm" x="424" y="144" text-anchor="middle">中心、面積</text>
+    <path class="ln" d="M 92 62 H 98 M 95 59 L 98 62 L 95 65"/>
+    <path class="ln" d="M 186 62 H 192 M 189 59 L 192 62 L 189 65"/>
+    <path class="ln" d="M 280 62 H 286 M 283 59 L 286 62 L 283 65"/>
+    <path class="ln" d="M 374 62 H 380 M 377 59 L 380 62 L 377 65"/>
   </svg>
-  <figcaption>照片由一格一格的像素組成。每個像素存三個 0 到 255 的數字：紅、綠、藍的強度。R、G 高、B 低，看起來就是黃色。</figcaption>
+  <figcaption>從一張畫面到「便利貼在哪裡」的五個步驟。鉛筆和便利貼同色，所以第 2 步兩個都被選到，第 4 步靠「挑最大的一塊」排除鉛筆。</figcaption>
 </figure>
-<h3>用 RGB 找顏色為什麼一遇到陰影就壞掉？</h3>
-<p>回頭看你在步驟 2 印出來的那張表——同一張黃色便利貼，手伸過去遮出陰影時發生了什麼事？</p>
-<div class="table-wrap"><table class="tbl stack"><thead><tr><th scope="col">情況</th><th scope="col">RGB 數值</th><th scope="col">OpenCV 的 HSV 數值</th></tr></thead><tbody>
-<tr><th scope="row">一般光線</th><td data-label="RGB 數值"><span class="pin">[250, 225, 70]</span></td><td data-label="OpenCV 的 HSV 數值">**<span class="pin">[26, 184, 250]</span>**</td></tr>
-<tr><th scope="row">在陰影裡（亮度減半）</th><td data-label="RGB 數值"><span class="pin">[125, 112, 35]</span></td><td data-label="OpenCV 的 HSV 數值">**<span class="pin">[26, 184, 125]</span>**</td></tr>
-<tr><th scope="row">黃色檯燈下</th><td data-label="RGB 數值"><span class="pin">[250, 191, 38]</span></td><td data-label="OpenCV 的 HSV 數值"><span class="pin">[22, 216, 250]</span></td></tr>
-<tr><th scope="row">白紙，黃色檯燈下</th><td data-label="RGB 數值"><span class="pin">[240, 204, 129]</span></td><td data-label="OpenCV 的 HSV 數值"><span class="pin">[20, 118, 240]</span></td></tr>
-</tbody></table></div>
-<p>如果寫一條規則「R 大於 200、G 大於 180 就是黃色」，便利貼一進陰影，R 掉到 <code>125</code> 就找不到了；把門檻放寬成 R 大於 100，連白牆、木頭桌面和皮膚都一起被當成黃色。因為 <b>RGB 把「是什麼顏色」和「有多亮」混在一起了</b>。</p>
-<h3>HSV：把顏色和亮度拆開</h3>
-<p>改用 <b>HSV</b> 表示顏色時，三個數字各管一件事：</p>
-<div class="table-wrap"><table class="tbl stack"><thead><tr><th scope="col">通道</th><th scope="col">意思</th><th scope="col">OpenCV 範圍</th><th scope="col">陰影會不會改變它</th></tr></thead><tbody>
-<tr><th scope="row"><b>H 色相（Hue）</b></th><td data-label="意思">是什麼顏色（紅、黃、綠、藍繞一圈）</td><td data-label="OpenCV 範圍"><span class="pin">0–179</span>（360° 除以 2）</td><td data-label="陰影會不會改變它"><b>幾乎不會</b>（上面兩列都是 <span class="pin">26</span>！）</td></tr>
-<tr><th scope="row"><b>S 飽和度（Saturation）</b></th><td data-label="意思">顏色多鮮豔；白紙、灰牆都很低</td><td data-label="OpenCV 範圍"><span class="pin">0–255</span></td><td data-label="陰影會不會改變它">稍微</td></tr>
-<tr><th scope="row"><b>V 明度（Value）</b></th><td data-label="意思">有多亮；全黑是 0</td><td data-label="OpenCV 範圍"><span class="pin">0–255</span></td><td data-label="陰影會不會改變它"><b>主要只改變這個</b>（<span class="pin">250</span> 變 <span class="pin">125</span>）</td></tr>
-</tbody></table></div>
-<figure class="figure panel">
-  <svg class="dg" viewBox="0 0 480 320" role="img" aria-label="HSV 圓柱。上方圓面的一圈是色相 H，依序是紅 0、黃 30、綠 60、青 90、藍 120、紫 150，紅色在 179 和 0 接起來；從圓心往外是飽和度 S；高度是明度 V，底部全黑。黃色便利貼在一般光線和陰影裡是同一個方向、不同高度的兩點：H 不變，V 變低" xmlns="http://www.w3.org/2000/svg">
-    <path class="ln2 dash" d="M 50 250 A 140 40 0 0 1 330 250"/>
-    <line class="ln" x1="50" y1="70" x2="50" y2="250"/>
-    <line class="ln" x1="330" y1="70" x2="330" y2="250"/>
-    <path class="ln" d="M 50 250 A 140 40 0 0 0 330 250"/>
-    <ellipse class="face" cx="190" cy="70" rx="140" ry="40"/>
-
-    <line class="ln2" x1="190" y1="70" x2="322" y2="70"/>
-    <path class="ln2" d="M 316 66 L 322 70 L 316 74"/>
-    <text class="tm" x="236" y="64" text-anchor="middle">S 越外越鮮豔</text>
-
-    <circle cx="50" cy="70" r="6" style="fill: #f2c500; stroke: var(--ink); stroke-width: 1"/>
-    <text x="42" y="75" text-anchor="end">黃 30</text>
-    <circle cx="120" cy="35" r="6" style="fill: #2e9e44; stroke: var(--ink); stroke-width: 1"/>
-    <text x="112" y="26" text-anchor="end">綠 60</text>
-    <circle cx="260" cy="35" r="6" style="fill: #1fa6b8; stroke: var(--ink); stroke-width: 1"/>
-    <text x="268" y="26">青 90</text>
-    <circle cx="330" cy="70" r="6" style="fill: #2d5bd3; stroke: var(--ink); stroke-width: 1"/>
-    <text x="338" y="75">藍 120</text>
-    <circle cx="260" cy="105" r="6" style="fill: #8e44c9; stroke: var(--ink); stroke-width: 1"/>
-    <text x="268" y="125">紫 150</text>
-    <circle cx="120" cy="105" r="6" style="fill: #e0352b; stroke: var(--ink); stroke-width: 1"/>
-    <text x="150" y="128" text-anchor="middle">紅 179／0</text>
-
-    <line class="ln dash" x1="78" y1="76" x2="78" y2="164"/>
-    <circle cx="78" cy="70" r="7" style="fill: #fae146; stroke: var(--ink); stroke-width: 1.25"/>
-    <circle cx="78" cy="170" r="7" style="fill: #7d7023; stroke: var(--ink); stroke-width: 1.25"/>
-    <text class="tm" x="90" y="134">H 不變</text>
-    <text class="tm" x="90" y="152">V 變低</text>
-    <text x="90" y="196">陰影 V 125</text>
-
-    <line class="ln" x1="410" y1="250" x2="410" y2="112"/>
-    <path class="ln" d="M 405 118 L 410 111 L 415 118"/>
-    <text x="420" y="122">V 亮</text>
-    <text x="420" y="255">暗</text>
-    <text class="tm" x="190" y="312" text-anchor="middle">底部 V = 0，全黑</text>
-  </svg>
-  <figcaption>HSV 圓柱：繞一圈是色相 H（OpenCV 的數字），從圓心往外是飽和度 S，高度是明度 V。黃色便利貼照到光是上方的點，在陰影裡是正下方的點：H 一樣，只有 V 變低。</figcaption>
-</figure>
-<p>所以在 HSV 裡找黃色便利貼超簡單：<b>H 框在黃色的角度附近，S 和 V 只要設定「不能太低」</b>（濾掉白紙和黑影），不管亮處還是暗處都選得到！</p>
-<p>常見顏色的 H 起點參考（注意：**紅色和粉紅色剛好跨過圓圈 <code>179 → 0</code> 的接縫**，所以會看到 <code>H min</code> 比 <code>H max</code> 大，例如 <code>165</code> 到 <code>8</code>，我們的程式會自動把它當成跨過 0 處理）：</p>
-<div class="table-wrap"><table class="tbl stack"><thead><tr><th scope="col">顏色</th><th scope="col">H 大約在</th><th scope="col">備註</th></tr></thead><tbody>
-<tr><th scope="row">黃（<span class="pin">yellow</span>）</th><td data-label="H 大約在"><span class="pin">20–35</span></td><td data-label="備註">黃色便利貼多半落在這裡</td></tr>
-<tr><th scope="row">綠（<span class="pin">green</span>）</th><td data-label="H 大約在"><span class="pin">35–85</span></td><td data-label="備註">範圍較寬</td></tr>
-<tr><th scope="row">藍（<span class="pin">blue</span>）</th><td data-label="H 大約在"><span class="pin">95–130</span></td><td data-label="備註"></td></tr>
-<tr><th scope="row">粉紅（<span class="pin">pink</span>）</th><td data-label="H 大約在"><span class="pin">155–179</span>（常跨到 <span class="pin">0–8</span>）</td><td data-label="備註">螢光粉紅常跨過 0</td></tr>
-</tbody></table></div>
-<p>每台相機拍出來的顏色都會差幾格，<b>一定要用你手上的相機當場取樣</b>。</p>
+<ul class="prose">
+<li><b>去雜訊</b>（<code>denoise</code>）：真實鏡頭比範例圖片有更多雜訊，遮罩上常有背景的小白點（用「開運算」先縮再脹消掉）和便利貼反光的小黑洞（用「閉運算」先脹再縮補起來）。</li>
+<li><b>最小面積</b>（<code>min area</code>）：比這個像素數還小的色塊當作雜訊忽略，剩下的挑最大塊畫出外框與紅點中心。</li>
+<li><b>現場取樣原則</b>：每台相機鏡頭拍出來的色相 H 都會差幾格，一定要用你現在接上的相機對著實物重新取樣！</li>
+</ul>
 <ol class="ex-index">
-<li><a href="#step5"><span class="n">步驟 5</span>取樣黃色與粉紅色便利貼<span class="k">GUI 視窗</span></a></li>
+<li><a href="#step5"><span class="n">步驟 5</span>在真實相機串流上取樣黃色與粉紅色<span class="k">GUI 視窗</span></a></li>
+<li><a href="#step6"><span class="n">步驟 6</span>測試多色追蹤與去雜訊滑桿<span class="k">GUI 視窗</span></a></li>
+<li><a href="#step7"><span class="n">步驟 7</span>三個真實失效實驗，再用「白紙＋鎖白平衡」修好<span class="k">觀察與環境控制</span></a></li>
 </ol>
 <article class="ex" id="step5" aria-labelledby="step5-h">
 <p class="ex-no">步驟 5</p>
-<h3 id="step5-h">取樣黃色與粉紅色便利貼</h3>
+<h3 id="step5-h">在真實相機串流上取樣黃色與粉紅色</h3>
 <p class="ex-tags"><span class="kind">GUI 視窗</span><span>滑桿與滑鼠點選</span></p>
-<p class="ex-goal"><b>目標</b>：分別體驗「手動拉滑桿」與「滑鼠點擊取樣」，把 <code>yellow</code> 和 <code>pink</code> 兩種顏色的範圍存進 <code>color.json</code>。</p>
+<p class="ex-goal"><b>目標</b>：用真實鏡頭把桌上的 <code>yellow</code> 和 <code>pink</code> 兩張便利貼取樣存進 <code>color.json</code>。</p>
 <p class="ex-h">第一輪：取樣黃色（<code>yellow</code>）</p>
 <ol class="prose">
-<li>把黃色、粉紅色兩張便利貼放在桌上，讓鏡頭同時拍得到它們。</li>
-<li>在<b>課程面板第 3 區</b>，確認「步驟 2」右邊的下拉選單顯示 **<code>yellow</code><b>，點「</b>步驟 2｜取樣便利貼顏色 (color_pick)**」。</li>
-<li>螢幕會跳出兩個視窗：<code>image</code>（彩色畫面）和 <code>mask</code>（黑白遮罩＋六條滑桿；<b>白色代表被選中的像素</b>）：
+<li>把黃色、粉紅色兩張便利貼放在桌上，讓鏡頭拍得到它們。</li>
+<li>在<b>課程面板第 3 區</b>，確認「步驟 2」右邊的下拉選單顯示 <code>yellow</code>，點「<b>步驟 2｜取樣便利貼顏色 (color_pick)</b>」。</li>
+<li>螢幕會跳出 <code>image</code>（即時畫面）和 <code>mask</code>（黑白遮罩＋六條 HSV 滑桿，跟剛才網頁實驗室完全一樣！）：
 <ul class="prose">
-<li><b>先試試純拉滑桿</b>：把 <code>H min</code> 拉到 <code>20</code>、<code>H max</code> 拉到 <code>35</code>；看到背景白牆還是白的，就把 <code>S min</code> 往上拉到 <code>80</code>～<code>100</code>，直到背景變黑、只剩黃色便利貼是白色方塊。感受一下自己拉要調多久。</li>
-<li><b>再試試滑鼠點選自動取樣</b>：移到 <code>image</code> 彩色視窗，直接用<b>滑鼠左鍵在黃色便利貼上點 5～8 下</b>（亮的地方、暗的地方、靠近邊緣都點；點歪了按右鍵或 <code>R</code> 重來）。你會看到六條滑桿自動跳到算好的範圍！還不夠完美再用滑桿微調。</li>
+<li>先試試自己拉 <code>H min</code>（約 <code>20</code>）、<code>H max</code>（約 <code>35</code>）與 <code>S min</code>；</li>
+<li>再移到 <code>image</code> 視窗，直接用<b>滑鼠左鍵在黃色便利貼上點 5～8 下</b>（亮處、暗處、靠近邊緣都點；點歪了按滑鼠右鍵或 <code>R</code> 重來），六條滑桿會自動跳到算好的範圍！</li>
 </ul></li>
-<li><b>存檔離開（超重要！）</b>：先把鍵盤切回<b>英文輸入法</b>（注音輸入法會吃掉按鍵），用滑鼠點一下 <code>image</code> 或 <code>mask</code> 視窗，按鍵盤 **<code>S</code>** 存檔（面板紀錄框會印出已存入 <code>color.json</code>），再按 **<code>Q</code>** 關閉視窗。</li>
+<li><b>存檔離開（超重要！）</b>：先把鍵盤切回<b>英文輸入法</b>（注音輸入法會吃掉按鍵），用滑鼠點一下 <code>image</code> 或 <code>mask</code> 視窗，按鍵盤 <code>S</code> <b>存檔</b>（面板紀錄框會印出已存入 <code>color.json</code>），再按 <code>Q</code> <b>關閉視窗</b>。</li>
 </ol>
 <p class="ex-h">第二輪：取樣粉紅色（<code>pink</code>）</p>
 <ol class="prose">
-<li>回到課程面板第 3 區，把下拉選單從 <code>yellow</code> 改成 **<code>pink</code><b>，再點一次「</b>步驟 2｜取樣便利貼顏色 (color_pick)**」。</li>
+<li>回到課程面板第 3 區，把下拉選單從 <code>yellow</code> 改成 <code>pink</code>，再點一次「<b>步驟 2｜取樣便利貼顏色 (color_pick)</b>」。</li>
 <li>在 <code>image</code> 視窗用滑鼠左鍵點粉紅色便利貼 5～8 下，檢查 <code>mask</code> 視窗只有粉紅色便利貼是白色。</li>
-<li>按鍵盤 **<code>S</code><b> 存檔，再按 </b><code>Q</code>** 關閉視窗。</li>
+<li>確認英文輸入法，按鍵盤 <code>S</code> <b>存檔</b>，再按 <code>Q</code> <b>關閉視窗</b>。</li>
 </ol>
 <details class="fold">
 <summary><span>查看程式內容：color_pick.py 與 color_camera.py（已內建於電腦）</span></summary>
@@ -1281,87 +1348,21 @@ state = {<span class="s">"frame"</span>: <span class="n">None</span>, <span clas
 </div>
 </details>
 <p class="ex-h">完成標準</p>
-<p>關閉取樣視窗後，看課程面板第 3 區右上角，已經自動變成「<b>已取樣顏色（color.json）：yellow、pink</b>」。</p>
-<details class="fold">
-<summary>常見問題</summary>
-<div class="fold-body">
-<ul class="prose">
-<li><b>按了 S 或 Q 沒反應</b>：你的輸入法開在「中文注音」，或滑鼠焦點停在別的視窗。先切回<b>英文輸入法</b>，用滑鼠點一下 <code>image</code> 視窗再按 <code>S</code>、<code>Q</code>。</li>
-<li><b>遮罩幾乎整張都是白的</b>：<code>S min</code> 太低了，把白紙和牆壁也選進來。把 <code>S min</code> 往右拉高。</li>
-</ul>
-</div>
-</details>
+<p>關閉取樣視窗後，課程面板第 3 區右上角自動顯示「<b>已取樣顏色（color.json）：yellow、pink</b>」。</p>
 </article>
-</section>
-<section class="sec" id="s5" aria-labelledby="s5-h">
-<p class="sec-no">05</p>
-<h2 id="s5-h">第 4 關：從像素到物體，親手製造失效再修好</h2>
-<p>選出白色像素（遮罩）之後，電腦還要經過「<b>去雜訊 → 找輪廓 → 算中心點與面積</b>」才知道便利貼在哪裡：</p>
-<figure class="figure panel lead-in">
-  <svg class="dg" viewBox="0 0 480 160" role="img" aria-label="五個步驟由左到右：1 原本的畫面有一張便利貼和一支同色的鉛筆，轉成 HSV；2 依範圍做出黑白遮罩，便利貼和鉛筆是白的，還有零星的白點和一個小黑洞；3 去雜訊後白點和黑洞不見了；4 找出兩塊的輪廓，挑最大的便利貼；5 在畫面上框出便利貼並標出中心點" xmlns="http://www.w3.org/2000/svg">
-    <rect class="face" x="6" y="30" width="84" height="64"/>
-    <rect x="18" y="48" width="30" height="30" style="fill: #fae146; stroke: var(--ink); stroke-width: 1"/>
-    <rect x="64" y="38" width="7" height="48" style="fill: #e8c21e; stroke: var(--ink); stroke-width: 1"/>
-    <rect x="100" y="30" width="84" height="64" style="fill: var(--ink)"/>
-    <rect class="face" x="112" y="48" width="30" height="30"/>
-    <rect x="124" y="58" width="5" height="5" style="fill: var(--ink)"/>
-    <rect class="face" x="158" y="38" width="7" height="48"/>
-    <rect x="106" y="36" width="3" height="3" style="fill: var(--face)"/>
-    <rect x="148" y="40" width="3" height="3" style="fill: var(--face)"/>
-    <rect x="172" y="70" width="3" height="3" style="fill: var(--face)"/>
-    <rect x="130" y="86" width="3" height="3" style="fill: var(--face)"/>
-    <rect x="150" y="82" width="3" height="3" style="fill: var(--face)"/>
-    <rect x="108" y="84" width="3" height="3" style="fill: var(--face)"/>
-    <rect x="174" y="40" width="3" height="3" style="fill: var(--face)"/>
-    <rect x="194" y="30" width="84" height="64" style="fill: var(--ink)"/>
-    <rect class="face" x="206" y="48" width="30" height="30"/>
-    <rect class="face" x="252" y="38" width="7" height="48"/>
-    <rect x="288" y="30" width="84" height="64" style="fill: var(--ink)"/>
-    <rect class="hl" x="300" y="48" width="30" height="30" style="stroke-width: 2.5"/>
-    <rect x="346" y="38" width="7" height="48" style="fill: none; stroke: var(--face); stroke-width: 1.5"/>
-    <rect class="face" x="382" y="30" width="84" height="64"/>
-    <rect x="394" y="48" width="30" height="30" style="fill: #fae146; stroke: var(--ink); stroke-width: 1"/>
-    <rect x="440" y="38" width="7" height="48" style="fill: #e8c21e; stroke: var(--ink); stroke-width: 1"/>
-    <rect class="hl" x="390" y="44" width="38" height="38" style="stroke-width: 2"/>
-    <circle class="hl-fill" cx="409" cy="63" r="3.5"/>
-    <text x="48" y="122" text-anchor="middle">1 轉 HSV</text>
-    <text class="tm" x="48" y="144" text-anchor="middle">BGR→HSV</text>
-    <text x="142" y="122" text-anchor="middle">2 做遮罩</text>
-    <text class="tm" x="142" y="144" text-anchor="middle">範圍內變白</text>
-    <text x="236" y="122" text-anchor="middle">3 去雜訊</text>
-    <text class="tm" x="236" y="144" text-anchor="middle">開、閉運算</text>
-    <text x="330" y="122" text-anchor="middle">4 找輪廓</text>
-    <text class="tm" x="330" y="144" text-anchor="middle">挑最大塊</text>
-    <text x="424" y="122" text-anchor="middle">5 算位置</text>
-    <text class="tm" x="424" y="144" text-anchor="middle">中心、面積</text>
-    <path class="ln" d="M 92 62 H 98 M 95 59 L 98 62 L 95 65"/>
-    <path class="ln" d="M 186 62 H 192 M 189 59 L 192 62 L 189 65"/>
-    <path class="ln" d="M 280 62 H 286 M 283 59 L 286 62 L 283 65"/>
-    <path class="ln" d="M 374 62 H 380 M 377 59 L 380 62 L 377 65"/>
-  </svg>
-  <figcaption>從一張畫面到「便利貼在哪裡」的五個步驟。鉛筆和便利貼同色，所以第 2 步兩個都被選到，第 4 步靠「挑最大的一塊」排除鉛筆。</figcaption>
-</figure>
-<ul class="prose">
-<li>**去雜訊（<code>denoise</code>）**：遮罩上常有背景反光的小白點（用「開運算」先縮再脹消掉）和便利貼反光的小黑洞（用「閉運算」先脹再縮補起來）。</li>
-<li>**最小面積（<code>min area</code>）**：比這個像素數還小的色塊當作雜訊忽略，剩下的挑最大塊畫出外框與紅點中心。</li>
-</ul>
-<ol class="ex-index">
-<li><a href="#step6"><span class="n">步驟 6</span>測試多色追蹤與去雜訊滑桿<span class="k">GUI 視窗</span></a></li>
-<li><a href="#step7"><span class="n">步驟 7</span>三個破壞實驗，再用「白紙＋鎖白平衡」修好<span class="k">觀察與調校</span></a></li>
-</ol>
 <article class="ex" id="step6" aria-labelledby="step6-h">
 <p class="ex-no">步驟 6</p>
 <h3 id="step6-h">測試多色追蹤與去雜訊滑桿</h3>
 <p class="ex-tags"><span class="kind">GUI 視窗</span><span>9 條滑桿</span></p>
-<p class="ex-goal"><b>目標</b>：同時框出黃色與粉紅色便利貼，看懂 <code>denoise</code> 和 <code>min area</code> 兩個參數的作用。</p>
+<p class="ex-goal"><b>目標</b>：同時即時框出黃色與粉紅色便利貼，體驗 <code>denoise</code> 和 <code>min area</code> 的效果。</p>
 <p class="ex-h">操作步驟</p>
 <ol class="prose">
 <li>在<b>課程面板第 3 區</b>，點「<b>步驟 3｜多色追蹤與去雜訊 (color_track)</b>」，會跳出 <code>image</code>（框出兩種顏色與面積數字）和 <code>tune</code>（調整滑桿與遮罩）兩個視窗。</li>
 <li>試著做這三個小實驗（記得切英文輸入法）：
 <ul class="prose">
-<li>把 **<code>denoise</code>** 滑桿拉到 <code>0</code>，按鍵盤 **<code>A</code>**（切換成標出全部色塊）：畫面是不是多出好幾個細碎的小框？再把 <code>denoise</code> 調回 <code>5</code>，小雜訊就不見了。</li>
-<li>把便利貼慢慢拿遠，觀察旁邊印的面積數字變小；當面積小於 **<code>min area</code>** 滑桿的值，框就會消失。</li>
-<li>拉動最上面的 **<code>color</code>** 滑桿（<code>0</code> 和 <code>1</code>），可以切換目前正在微調哪一種顏色；有改過範圍的話按 **<code>S</code>** 存檔。</li>
+<li>把 <code>denoise</code> 滑桿拉到 <code>0</code>，按鍵盤 <code>A</code>（切換成標出全部色塊）：畫面是不是多出好幾個細碎的小框？再把 <code>denoise</code> 調回 <code>5</code>，小雜訊就不見了。</li>
+<li>把便利貼慢慢拿遠，觀察旁邊印的面積數字變小；當面積小於 <code>min area</code> 滑桿的值，框就會消失。</li>
+<li>拉動最上面的 <code>color</code> 滑桿（<code>0</code> 和 <code>1</code>），可以切換目前正在微調哪一種顏色；有改過範圍的話按 <code>S</code> 存檔。</li>
 </ul></li>
 <li>先不要關視窗，直接接著做下面的步驟 7！</li>
 </ol>
@@ -1630,14 +1631,14 @@ tune 視窗（調整）：上面是滑桿，下面是目前選的顏色的遮罩
 </div>
 </details>
 <p class="ex-h">完成標準</p>
-<p>拿著黃色和粉紅色便利貼移動，兩個顏色的框和紅點中心都會穩穩跟著動。</p>
+<p>拿著黃色和粉紅色便利貼在鏡頭前移動，兩個顏色的框和紅點中心都會穩穩跟著動。</p>
 </article>
 <article class="ex" id="step7" aria-labelledby="step7-h">
 <p class="ex-no">步驟 7</p>
-<h3 id="step7-h">三個破壞實驗，再用「白紙＋鎖白平衡」修好</h3>
-<p class="ex-tags"><span class="kind">觀察與調校</span></p>
-<p class="ex-goal"><b>目標</b>：親眼看色彩辨識怎麼壞掉，並做好進入第 5 關微專題前的環境固定。</p>
-<p class="ex-h">先試著把辨識弄壞</p>
+<h3 id="step7-h">三個真實失效實驗，再用「白紙＋鎖白平衡」修好</h3>
+<p class="ex-tags"><span class="kind">觀察與環境控制</span></p>
+<p class="ex-goal"><b>目標</b>：在真實相機上重現光線與背景造成的失效，並佈置好穩定的第 5 關工作區。</p>
+<p class="ex-h">先試著把真實相機的辨識弄壞</p>
 <p>開著 <code>color_track</code> 視窗，試試這三件事（按 <code>M</code> 可以切換看黑白遮罩）：</p>
 <div class="table-wrap"><table class="tbl stack"><thead><tr><th scope="col">破壞實驗</th><th scope="col">怎麼做</th><th scope="col">你會看到什麼</th><th scope="col">為什麼</th></tr></thead><tbody>
 <tr><th scope="row"><b>1. 同色干擾物</b></th><td data-label="怎麼做">把便利貼放在偏黃的木紋桌上，或旁邊放一支黃色鉛筆／香蕉</td><td data-label="你會看到什麼">木頭桌面被選成一大片，或鉛筆比便利貼大時搶走外框</td><td data-label="為什麼">顏色規則不認得形狀，只看像素顏色</td></tr>
@@ -1645,11 +1646,11 @@ tune 視窗（調整）：上面是滑桿，下面是目前選的顏色的遮罩
 <tr><th scope="row"><b>3. 角度反光</b></th><td data-label="怎麼做">把便利貼斜對著頭頂日光燈讓表面反光</td><td data-label="你會看到什麼">反光發白的地方變成黑洞</td><td data-label="為什麼">反光處接近純白，飽和度 <span class="pin">S</span> 掉到接近 0</td></tr>
 </tbody></table></div>
 <p class="ex-h">用兩招修好它（同時為第 5 關鋪好場地！）</p>
-<p>寫更複雜的程式之前，工程師最常用的對策其實是<b>控制環境</b>與<b>鎖定相機設定</b>：</p>
+<p>工程師遇到視覺不穩時，最可靠的對策往往不是把程式改得超複雜，而是<b>控制環境</b>與<b>鎖定相機設定</b>：</p>
 <ol class="prose">
 <li><b>鋪上素色背景</b>：按 <code>Q</code> 先關掉 <code>color_track</code> 視窗。拿一張 <b>A4 白紙</b>鋪在桌上蓋住木紋桌面，四角貼一小段膠帶固定；把插著底板的 <span class="nw">ESP32-CAM</span> 用黏土貼在水壺或馬克杯側面，讓鏡頭斜對著白紙，兩張便利貼放上白紙。</li>
 <li><b>鎖定自動白平衡（AWB）</b>：等 2 秒讓相機曝光穩定後，點一下<b>課程面板第 2 區</b>的「<b>鎖定白平衡 (AWB 關)</b>」（用電腦鏡頭的人略過這步）。鎖定之後，不管手或大色塊怎麼進出，相機都不會再偷改顏色了！</li>
-<li><b>鎖定後重新取樣一次</b>：因為剛關掉白平衡時顏色可能微幅改變，請再點一次面板的「<b>步驟 2｜取樣便利貼顏色</b>」，對著白紙上的 <code>yellow</code> 和 <code>pink</code> 重新點選取樣並按 **<code>S</code>** 存檔。</li>
+<li><b>鎖定後重新取樣一次</b>：因為剛關掉白平衡時顏色可能微幅改變，請再點一次面板的「<b>步驟 2｜取樣便利貼顏色</b>」，對著白紙上的 <code>yellow</code> 和 <code>pink</code> 重新點選取樣並按 <code>S</code> <b>存檔</b>。</li>
 </ol>
 <p class="ex-h">完成標準</p>
 <p>A4 白紙與鏡頭架設固定好，白平衡已鎖定，在白紙上跑「步驟 3｜多色追蹤」時兩張便利貼乾淨無雜訊。</p>
@@ -1696,9 +1697,9 @@ tune 視窗（調整）：上面是滑桿，下面是目前選的顏色的遮罩
 <li>在<b>課程面板第 3 區</b>，點紅橘色的主按鈕「<b>步驟 4｜啟動微專題：簡易物件歸位系統 (color_slot)</b>」，會跳出 <code>slot</code> 監控視窗。</li>
 <li><b>用滑鼠重新框準你的兩格</b>（確認英文輸入法，先用滑鼠點一下 <code>slot</code> 視窗）：
 <ul class="prose">
-<li>按鍵盤數字鍵 **<code>1</code>**（底部提示變成 <code>Drag mouse for Slot 1...</code>），在畫面上<b>按住滑鼠左鍵沿著白紙左邊的黑框拖曳拉出長方形</b>後放開。</li>
-<li>按數字鍵 **<code>2</code>**，同樣用滑鼠左鍵拖曳框出右邊那一格。</li>
-<li>按鍵盤 **<code>S</code>** 把格位座標存檔！</li>
+<li>按鍵盤數字鍵 <code>1</code>（底部提示變成 <code>Drag mouse for Slot 1...</code>），在畫面上<b>按住滑鼠左鍵沿著白紙左邊的黑框拖曳拉出長方形</b>後放開。</li>
+<li>按數字鍵 <code>2</code>，同樣用滑鼠左鍵拖曳框出右邊那一格。</li>
+<li>按鍵盤 <code>S</code> <b>把格位座標存檔</b>！</li>
 </ul></li>
 </ol>
 <details class="fold">
@@ -2290,7 +2291,7 @@ tune 視窗（調整）：上面是滑桿，下面是目前選的顏色的遮罩
 </div>
 </details>
 <p class="ex-h">完成標準</p>
-<p>兩樣物品擺在格子裡時，畫面上左格顯示綠框 **<code>Left [yellow]: OK</code><b>、右格顯示綠框 </b><code>Right [pink]: OK</code>**。</p>
+<p>兩樣物品擺在格子裡時，畫面上左格顯示綠框 <code>Left [yellow]: OK</code>、右格顯示綠框 <code>Right [pink]: OK</code>。</p>
 </article>
 <article class="ex" id="step9" aria-labelledby="step9-h">
 <p class="ex-no">步驟 9</p>
@@ -2301,13 +2302,13 @@ tune 視窗（調整）：上面是滑桿，下面是目前選的顏色的遮罩
 <p>開著 <code>slot</code> 視窗，依序做這四個動作，同時觀察電腦畫面與 <b><span class="nw">ESP32-CAM</span> 背面角落的小紅燈</b>：</p>
 <ol class="prose">
 <li><b>時限內借還</b>：拿走左格的黃色物品，框變橘色並開始倒數 <code>MISSING 9.5s</code>……在數到 0 之前放回左格，框變回綠色 <code>OK</code>，不會警報。</li>
-<li><b>逾時未還</b>：再次拿走黃色物品不還，等超過 10 秒，畫面變成粗紅框 **<code>TIME UP!</code>**、電腦響起提示音（按 <code>B</code> 可靜音），同時 <b><span class="nw">ESP32-CAM</span> 背面的紅燈自動亮起來</b>！把物品放回左格，紅燈在 1 秒內自動熄滅。</li>
-<li><b>放錯格子</b>：把右格的粉紅色物品放進左格，不用等倒數，左格立刻跳出紫紅粗框 **<code>WRONG (pink)!</code>** 並點亮板子紅燈！</li>
+<li><b>逾時未還</b>：再次拿走黃色物品不還，等超過 10 秒，畫面變成粗紅框 <code>TIME UP!</code>、電腦響起提示音（按 <code>B</code> 可靜音），同時 <b><span class="nw">ESP32-CAM</span> 背面的紅燈自動亮起來</b>！把物品放回左格，紅燈在 1 秒內自動熄滅。</li>
+<li><b>放錯格子</b>：把右格的粉紅色物品放進左格，不用等倒數，左格立刻跳出紫紅粗框 <code>WRONG (pink)!</code> 並點亮板子紅燈！</li>
 <li><b>放格子外面不算還</b>：把黃色物品放在兩格中間的空白處，雖然畫面有標出小小的 <code>yellow</code> 中心紅點，但沒進左格框內，左格仍視為未歸位。</li>
 </ol>
 <p class="ex-h">第二段：改成你們這組的名稱並串接課堂 Discord</p>
 <ol class="prose">
-<li>在 <code>slot</code> 視窗按 **<code>Q</code><b> 先關閉視窗，回到</b>課程面板第 4 區（微專題參數調整區）**：
+<li>在 <code>slot</code> 視窗按 <code>Q</code> 先關閉視窗，回到<b>課程面板第 4 區（微專題參數調整區）</b>：
 <ul class="prose">
 <li><b>組別名稱</b>：改成你們的組號（例如 <code>Team 03</code>）。</li>
 <li><b>逾時秒數</b>：拉動滑桿改成你想設的秒數（例如 <code>6</code> 秒）。</li>
@@ -2368,14 +2369,15 @@ tune 視窗（調整）：上面是滑桿，下面是目前選的顏色的遮罩
 </section>
 <section class="sec" id="s8" aria-labelledby="s8-h">
 <p class="sec-no">08</p>
-<h2 id="s8-h">全部程式檔案總表</h2>
-<p>課堂一鍵安裝包已經包含下面所有檔案（裝在 <code>D:\SkillLab\workspace</code> 或 <code>C:\SkillLab\workspace</code>）；回家想在自己的電腦重做時，也可以從這裡單獨下載：</p>
-<div class="table-wrap lead-in"><table class="tbl stack"><thead><tr><th scope="col">檔案</th><th scope="col">用途</th></tr></thead><tbody>
+<h2 id="s8-h">全部程式檔案與工具總表</h2>
+<p>課堂一鍵安裝包已經包含下面所有程式（裝在 <code>D:\SkillLab\workspace</code> 或 <code>C:\SkillLab\workspace</code>）；回家想在自己的電腦重做或全螢幕投影時，也可以從這裡開啟或下載：</p>
+<div class="table-wrap lead-in"><table class="tbl stack"><thead><tr><th scope="col">檔案／工具</th><th scope="col">用途</th></tr></thead><tbody>
+<tr><th scope="row"><a href="image-lab.html">影像與色彩遮罩互動實驗室</a></th><td data-label="用途">第 2 關網頁實驗室的獨立大畫面版（適合老師投影或匯入大圖操作）</td></tr>
 <tr><th scope="row"><a href="code/SkillLab_WinSetup.zip">SkillLab_WinSetup.zip</a></th><td data-label="用途">Windows 課堂一鍵安裝包（含安裝腳本與下方全部程式）</td></tr>
 <tr><th scope="row"><a href="code/esp32cam/board_check/board_check.ino">board_check.ino</a></th><td data-label="用途">步驟 3：<span class="nw">ESP32-CAM</span> 硬體檢查與呼吸燈範例</td></tr>
 <tr><th scope="row"><a href="code/esp32cam/color_cam/color_cam.ino">color_cam.ino</a></th><td data-label="用途">步驟 4：<span class="nw">ESP32-CAM</span> 拍照、串流、白平衡與背面紅燈控制韌體</td></tr>
-<tr><th scope="row"><a href="code/python/workshop_menu.py">workshop_menu.py</a></th><td data-label="用途">步驟 2～9：圖形課程面板主程式</td></tr>
-<tr><th scope="row"><a href="code/python/color_numbers.py">color_numbers.py</a></th><td data-label="用途">步驟 2：算出一般光線、陰影與黃光下的 RGB／HSV 對照表</td></tr>
+<tr><th scope="row"><a href="code/python/workshop_menu.py">workshop_menu.py</a></th><td data-label="用途">步驟 3～9：圖形課程面板主程式</td></tr>
+<tr><th scope="row"><a href="code/python/color_numbers.py">color_numbers.py</a></th><td data-label="用途">步驟 3：算出一般光線、陰影與黃光下的 RGB／HSV 對照表</td></tr>
 <tr><th scope="row"><a href="code/python/color_camera.py">color_camera.py</a></th><td data-label="用途">共用模組：統一開啟電腦鏡頭或 <span class="nw">ESP32-CAM</span> 網址</td></tr>
 <tr><th scope="row"><a href="code/python/color_pick.py">color_pick.py</a></th><td data-label="用途">步驟 5：滑桿與滑鼠點擊取樣 HSV 範圍，存成 <span class="pin">color.json</span></td></tr>
 <tr><th scope="row"><a href="code/python/color_track.py">color_track.py</a></th><td data-label="用途">步驟 6～7：多色追蹤、去雜訊與面積門檻調整視窗</td></tr>

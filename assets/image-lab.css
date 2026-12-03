@@ -1,0 +1,668 @@
+/* Image & Mask Lab — pure client-side interactive component.
+   Uses SkillLab tokens from style.css and handout.css (flat, 1px rules, 4px radius, no gradients/shadows). */
+
+.ilab {
+  color-scheme: light;
+  accent-color: var(--accent);
+  margin: 24px 0;
+  padding: 16px;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  background: var(--face, #ffffff);
+  color: var(--ink);
+  font-family: "Inter", "Noto Sans TC", system-ui, sans-serif;
+  line-height: 1.5;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.ilab *,
+.ilab *::before,
+.ilab *::after {
+  box-sizing: border-box;
+}
+
+.ilab-fullpage {
+  margin-top: 0;
+  margin-bottom: 48px;
+}
+
+/* Fullpage layout helper for handout/image-lab.html */
+.page.ilab-page {
+  --col: 1120px;
+}
+
+.page.ilab-page > .doc-head {
+  padding: 40px 0 28px;
+}
+
+.ilab-guide {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.ilab-guide-item {
+  padding: 10px 12px;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  background: var(--face, #ffffff);
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--ink-2);
+}
+
+.ilab-guide-item strong {
+  display: block;
+  margin-bottom: 2px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+@media (max-width: 759px) {
+  .ilab-guide {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---------- Buttons & Interactive Controls (min-height >= 40px) ---------- */
+.ilab-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 6px 12px;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  background: var(--face, #ffffff);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.3;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 180ms var(--ease, ease), background-color 180ms var(--ease, ease);
+}
+
+.ilab-btn:hover {
+  border-color: var(--ink-2);
+}
+
+.ilab-btn:focus-visible,
+.ilab-ext:focus-visible,
+.ilab-range:focus-visible,
+.ilab-checkbox:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.ilab-btn[aria-pressed="true"] {
+  background: var(--accent-tint);
+  border-color: var(--ink);
+  border-bottom: 3px solid var(--accent);
+  padding-bottom: 4px;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.ilab-btn-sm {
+  font-size: 13.5px;
+  padding: 6px 10px;
+}
+
+.ilab-ext {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 6px 12px;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.ilab-ext:hover {
+  border-color: var(--ink);
+  color: var(--accent-text);
+}
+
+.ilab-file-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+  padding: 0;
+  margin: -1px;
+}
+
+/* ---------- Top Toolbar ---------- */
+.ilab-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.ilab-sources {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.ilab-toolbar-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.ilab-file-badge {
+  font-family: var(--mono);
+  font-size: 12.5px;
+  color: var(--ink-2);
+  max-width: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------- Mode Switcher & Tip ---------- */
+.ilab-modes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.ilab-modes .ilab-btn {
+  flex: 1 1 auto;
+}
+
+.ilab-tip {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--rule);
+  border-left: 3px solid var(--accent);
+  border-radius: 4px;
+  background: var(--paper);
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--ink);
+}
+
+.ilab-tip strong {
+  font-weight: 600;
+}
+
+.ilab-tip code,
+.ilab-guide-item code {
+  font-family: var(--mono);
+  font-size: 0.9em;
+  padding: 1px 4px;
+  border-radius: 3px;
+  background: var(--face-left, #f1efea);
+  white-space: nowrap;
+}
+
+/* ---------- Workspace: Canvas + 9x9 Pixel Loupe ---------- */
+.ilab-stage {
+  margin-top: 14px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 248px;
+  gap: 14px;
+  align-items: start;
+}
+
+.ilab-canvas-col {
+  min-width: 0;
+}
+
+.ilab-canvas-wrap {
+  position: relative;
+  padding: 6px;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  background: var(--paper);
+}
+
+.ilab-canvas-wrap.is-dragover {
+  border-color: var(--accent);
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  background: var(--accent-tint);
+}
+
+.ilab-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 2px;
+  cursor: crosshair;
+  touch-action: manipulation;
+  background: #e6e3dd;
+}
+
+.ilab-canvas-foot {
+  margin-top: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+
+.ilab-pick-status {
+  font-family: var(--mono);
+  font-size: 12.5px;
+  color: var(--accent-text);
+  font-weight: 500;
+}
+
+/* ---------- Pixel Loupe Card ---------- */
+.ilab-loupe {
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  background: var(--paper);
+}
+
+.ilab-loupe-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.ilab-loupe-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.ilab-loupe-sub {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--ink-2);
+}
+
+.ilab-loupe-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ilab-loupe-canvas {
+  display: block;
+  width: 144px;
+  height: 144px;
+  max-width: 100%;
+  margin: 0 auto;
+  border: 1px solid var(--ink);
+  border-radius: 2px;
+  background: #f1efea;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.ilab-readouts {
+  margin: 0;
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 5px 8px;
+  font-size: 12px;
+  line-height: 1.45;
+  align-items: center;
+}
+
+.ilab-readouts dt {
+  color: var(--ink-2);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.ilab-readouts dd {
+  margin: 0;
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.ilab-swatch {
+  flex: none;
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border: 1px solid var(--ink);
+  border-radius: 2px;
+  background: #fae146;
+}
+
+@media (max-width: 719px) {
+  .ilab-stage {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ilab-loupe-body {
+    display: grid;
+    grid-template-columns: 144px minmax(0, 1fr);
+    gap: 12px;
+    align-items: start;
+  }
+  .ilab-loupe-canvas {
+    margin: 0;
+  }
+}
+
+@media (max-width: 479px) {
+  .ilab-loupe-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ilab-loupe-canvas {
+    margin: 0 auto;
+  }
+}
+
+/* ---------- Mode Controls Panel ---------- */
+.ilab-controls {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--rule);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ilab-ctrl-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.ilab-ctrl-label {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink);
+  min-width: 5.5em;
+}
+
+.ilab-btn-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+/* ---------- Binary Threshold Row ---------- */
+.ilab-single-slider {
+  padding: 10px 12px;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  background: var(--paper);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+.ilab-single-slider label {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.ilab-single-slider .ilab-range {
+  flex: 1 1 220px;
+}
+
+.ilab-mono-val {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+  min-width: 3ch;
+  text-align: right;
+}
+
+/* ---------- Channel Slider Grid (RGB / HSV) ---------- */
+.ilab-channel-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (max-width: 679px) {
+  .ilab-channel-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.ilab-channel {
+  padding: 10px 12px;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  background: var(--paper);
+  min-width: 0;
+}
+
+.ilab-channel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 8px;
+  margin-bottom: 6px;
+}
+
+.ilab-channel-name {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.ilab-wrap-badge {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent-text);
+}
+
+.ilab-slider-row {
+  display: grid;
+  grid-template-columns: 3.2em minmax(0, 1fr) 2.8em;
+  align-items: center;
+  gap: 8px;
+}
+
+.ilab-slider-row label {
+  font-family: var(--mono);
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+
+.ilab-slider-row .ilab-mono-val {
+  font-size: 13px;
+}
+
+/* ---------- Native Range Slider & Fallback ---------- */
+.ilab-range {
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+@supports not (accent-color: auto) {
+  .ilab-range {
+    -webkit-appearance: none;
+    appearance: none;
+    background: transparent;
+  }
+  .ilab-range::-webkit-slider-runnable-track {
+    height: 6px;
+    border-radius: 3px;
+    background: var(--rule);
+    border: 1px solid var(--ink-3);
+  }
+  .ilab-range::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--accent);
+    border: 1.5px solid var(--ink);
+    margin-top: -7px;
+    cursor: pointer;
+  }
+  .ilab-range::-moz-range-track {
+    height: 6px;
+    border-radius: 3px;
+    background: var(--rule);
+    border: 1px solid var(--ink-3);
+  }
+  .ilab-range::-moz-range-progress {
+    height: 6px;
+    border-radius: 3px;
+    background: var(--accent);
+  }
+  .ilab-range::-moz-range-thumb {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--accent);
+    border: 1.5px solid var(--ink);
+    cursor: pointer;
+  }
+}
+
+/* ---------- Checkbox & Blob Summary ---------- */
+.ilab-bbox-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.ilab-check-label {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 6px 12px;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  background: var(--paper);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.ilab-check-label:hover {
+  border-color: var(--ink-2);
+}
+
+.ilab-checkbox {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  flex: none;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+@supports not (accent-color: auto) {
+  .ilab-checkbox {
+    position: absolute;
+    clip-path: inset(50%);
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    border: 0;
+  }
+  .ilab-check-label {
+    padding-left: 40px;
+  }
+  .ilab-check-label > span::before {
+    content: "";
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 18px;
+    height: 18px;
+    border: 1.5px solid var(--ink-2);
+    border-radius: 3px;
+    background: var(--face, #ffffff);
+  }
+  .ilab-checkbox:focus-visible + span::before {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .ilab-checkbox:checked + span::before {
+    background: var(--accent);
+    border-color: var(--ink);
+  }
+  .ilab-checkbox:checked + span::after {
+    content: "✓";
+    position: absolute;
+    left: 15px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 13px;
+    font-weight: 600;
+    color: #ffffff;
+  }
+}
+
+.ilab-bbox-info {
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+@media (max-width: 599px) {
+  .ilab {
+    padding: 12px;
+  }
+  .ilab-ctrl-label {
+    min-width: 100%;
+  }
+}

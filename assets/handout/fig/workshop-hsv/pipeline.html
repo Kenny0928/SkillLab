@@ -1,0 +1,44 @@
+<figure class="figure panel">
+  <svg class="dg" viewBox="0 0 480 160" role="img" aria-label="五個步驟由左到右：1 原本的畫面有一張便利貼和一支同色的鉛筆，轉成 HSV；2 依範圍做出黑白遮罩，便利貼和鉛筆是白的，還有零星的白點和一個小黑洞；3 去雜訊後白點和黑洞不見了；4 找出兩塊的輪廓，挑最大的便利貼；5 在畫面上框出便利貼並標出中心點" xmlns="http://www.w3.org/2000/svg">
+    <rect class="face" x="6" y="30" width="84" height="64"/>
+    <rect x="18" y="48" width="30" height="30" style="fill: #fae146; stroke: var(--ink); stroke-width: 1"/>
+    <rect x="64" y="38" width="7" height="48" style="fill: #e8c21e; stroke: var(--ink); stroke-width: 1"/>
+    <rect x="100" y="30" width="84" height="64" style="fill: var(--ink)"/>
+    <rect class="face" x="112" y="48" width="30" height="30"/>
+    <rect x="124" y="58" width="5" height="5" style="fill: var(--ink)"/>
+    <rect class="face" x="158" y="38" width="7" height="48"/>
+    <rect x="106" y="36" width="3" height="3" style="fill: var(--face)"/>
+    <rect x="148" y="40" width="3" height="3" style="fill: var(--face)"/>
+    <rect x="172" y="70" width="3" height="3" style="fill: var(--face)"/>
+    <rect x="130" y="86" width="3" height="3" style="fill: var(--face)"/>
+    <rect x="150" y="82" width="3" height="3" style="fill: var(--face)"/>
+    <rect x="108" y="84" width="3" height="3" style="fill: var(--face)"/>
+    <rect x="174" y="40" width="3" height="3" style="fill: var(--face)"/>
+    <rect x="194" y="30" width="84" height="64" style="fill: var(--ink)"/>
+    <rect class="face" x="206" y="48" width="30" height="30"/>
+    <rect class="face" x="252" y="38" width="7" height="48"/>
+    <rect x="288" y="30" width="84" height="64" style="fill: var(--ink)"/>
+    <rect class="hl" x="300" y="48" width="30" height="30" style="stroke-width: 2.5"/>
+    <rect x="346" y="38" width="7" height="48" style="fill: none; stroke: var(--face); stroke-width: 1.5"/>
+    <rect class="face" x="382" y="30" width="84" height="64"/>
+    <rect x="394" y="48" width="30" height="30" style="fill: #fae146; stroke: var(--ink); stroke-width: 1"/>
+    <rect x="440" y="38" width="7" height="48" style="fill: #e8c21e; stroke: var(--ink); stroke-width: 1"/>
+    <rect class="hl" x="390" y="44" width="38" height="38" style="stroke-width: 2"/>
+    <circle class="hl-fill" cx="409" cy="63" r="3.5"/>
+    <text x="48" y="122" text-anchor="middle">1 轉 HSV</text>
+    <text class="tm" x="48" y="144" text-anchor="middle">BGR→HSV</text>
+    <text x="142" y="122" text-anchor="middle">2 做遮罩</text>
+    <text class="tm" x="142" y="144" text-anchor="middle">範圍內變白</text>
+    <text x="236" y="122" text-anchor="middle">3 去雜訊</text>
+    <text class="tm" x="236" y="144" text-anchor="middle">開、閉運算</text>
+    <text x="330" y="122" text-anchor="middle">4 找輪廓</text>
+    <text class="tm" x="330" y="144" text-anchor="middle">挑最大塊</text>
+    <text x="424" y="122" text-anchor="middle">5 算位置</text>
+    <text class="tm" x="424" y="144" text-anchor="middle">中心、面積</text>
+    <path class="ln" d="M 92 62 H 98 M 95 59 L 98 62 L 95 65"/>
+    <path class="ln" d="M 186 62 H 192 M 189 59 L 192 62 L 189 65"/>
+    <path class="ln" d="M 280 62 H 286 M 283 59 L 286 62 L 283 65"/>
+    <path class="ln" d="M 374 62 H 380 M 377 59 L 380 62 L 377 65"/>
+  </svg>
+  <figcaption>從一張畫面到「便利貼在哪裡」的五個步驟。鉛筆和便利貼同色，所以第 2 步兩個都被選到，第 4 步靠「挑最大的一塊」排除鉛筆。</figcaption>
+</figure>

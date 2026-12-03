@@ -1,0 +1,40 @@
+<figure class="figure panel">
+  <svg class="dg" viewBox="0 0 480 320" role="img" aria-label="HSV 圓柱。上方圓面的一圈是色相 H，依序是紅 0、黃 30、綠 60、青 90、藍 120、紫 150，紅色在 179 和 0 接起來；從圓心往外是飽和度 S；高度是明度 V，底部全黑。黃色便利貼在一般光線和陰影裡是同一個方向、不同高度的兩點：H 不變，V 變低" xmlns="http://www.w3.org/2000/svg">
+    <path class="ln2 dash" d="M 50 250 A 140 40 0 0 1 330 250"/>
+    <line class="ln" x1="50" y1="70" x2="50" y2="250"/>
+    <line class="ln" x1="330" y1="70" x2="330" y2="250"/>
+    <path class="ln" d="M 50 250 A 140 40 0 0 0 330 250"/>
+    <ellipse class="face" cx="190" cy="70" rx="140" ry="40"/>
+
+    <line class="ln2" x1="190" y1="70" x2="322" y2="70"/>
+    <path class="ln2" d="M 316 66 L 322 70 L 316 74"/>
+    <text class="tm" x="236" y="64" text-anchor="middle">S 越外越鮮豔</text>
+
+    <circle cx="50" cy="70" r="6" style="fill: #f2c500; stroke: var(--ink); stroke-width: 1"/>
+    <text x="42" y="75" text-anchor="end">黃 30</text>
+    <circle cx="120" cy="35" r="6" style="fill: #2e9e44; stroke: var(--ink); stroke-width: 1"/>
+    <text x="112" y="26" text-anchor="end">綠 60</text>
+    <circle cx="260" cy="35" r="6" style="fill: #1fa6b8; stroke: var(--ink); stroke-width: 1"/>
+    <text x="268" y="26">青 90</text>
+    <circle cx="330" cy="70" r="6" style="fill: #2d5bd3; stroke: var(--ink); stroke-width: 1"/>
+    <text x="338" y="75">藍 120</text>
+    <circle cx="260" cy="105" r="6" style="fill: #8e44c9; stroke: var(--ink); stroke-width: 1"/>
+    <text x="268" y="125">紫 150</text>
+    <circle cx="120" cy="105" r="6" style="fill: #e0352b; stroke: var(--ink); stroke-width: 1"/>
+    <text x="150" y="128" text-anchor="middle">紅 179／0</text>
+
+    <line class="ln dash" x1="78" y1="76" x2="78" y2="164"/>
+    <circle cx="78" cy="70" r="7" style="fill: #fae146; stroke: var(--ink); stroke-width: 1.25"/>
+    <circle cx="78" cy="170" r="7" style="fill: #7d7023; stroke: var(--ink); stroke-width: 1.25"/>
+    <text class="tm" x="90" y="134">H 不變</text>
+    <text class="tm" x="90" y="152">V 變低</text>
+    <text x="90" y="196">陰影 V 125</text>
+
+    <line class="ln" x1="410" y1="250" x2="410" y2="112"/>
+    <path class="ln" d="M 405 118 L 410 111 L 415 118"/>
+    <text x="420" y="122">V 亮</text>
+    <text x="420" y="255">暗</text>
+    <text class="tm" x="190" y="312" text-anchor="middle">底部 V = 0，全黑</text>
+  </svg>
+  <figcaption>HSV 圓柱：繞一圈是色相 H（OpenCV 的數字），從圓心往外是飽和度 S，高度是明度 V。黃色便利貼照到光是上方的點，在陰影裡是正下方的點：H 一樣，只有 V 變低。</figcaption>
+</figure>

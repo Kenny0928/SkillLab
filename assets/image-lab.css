@@ -1,11 +1,15 @@
 /* Image & Mask Lab — pure client-side interactive component.
    Uses SkillLab tokens from style.css and handout.css (flat, 1px rules, 4px radius, no gradients/shadows). */
 
+.ilab-mount {
+  container-type: inline-size;
+}
+
 .ilab {
   color-scheme: light;
   accent-color: var(--accent);
   margin: 24px 0;
-  padding: 16px;
+  padding: 12px;
   border: 1px solid var(--rule);
   border-radius: 4px;
   background: var(--face, #ffffff);
@@ -24,16 +28,49 @@
 
 .ilab-fullpage {
   margin-top: 0;
-  margin-bottom: 48px;
+  margin-bottom: 32px;
 }
 
-/* Fullpage layout helper for handout/image-lab.html */
+/* Standalone page: one-row header, so the whole lab fits one desktop screen; the guide sits below it. */
 .page.ilab-page {
   --col: 1120px;
 }
 
 .page.ilab-page > .doc-head {
-  padding: 40px 0 28px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  padding: 4px 0;
+}
+
+.page.ilab-page > .doc-head h1 {
+  margin: 0;
+  font-size: 22px;
+  line-height: 1.4;
+  letter-spacing: 0;
+}
+
+.page.ilab-page > .doc-head .switch {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  margin: 0 0 0 auto;
+  font-size: 14px;
+}
+
+.ilab-intro {
+  margin: 0 0 16px;
+  max-width: 46em;
+  font-size: 16px;
+  line-height: 1.8;
+  color: var(--ink-2);
+}
+
+@media (max-width: 759px) {
+  .page.ilab-page > .doc-head .switch {
+    margin-left: 0;
+  }
 }
 
 .ilab-guide {
@@ -154,19 +191,9 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px 12px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid var(--rule);
 }
 
 .ilab-sources {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-}
-
-.ilab-toolbar-meta {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -178,7 +205,7 @@
   font-family: var(--mono);
   font-size: 12.5px;
   color: var(--ink-2);
-  max-width: 240px;
+  max-width: 200px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -189,22 +216,51 @@
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-top: 12px;
+  margin-top: 8px;
 }
 
 .ilab-modes .ilab-btn {
   flex: 1 1 auto;
 }
 
+/* Wide: sources and modes share one row */
+@container (min-width: 960px) {
+  .ilab {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 16px;
+  }
+  .ilab-modes {
+    flex: 1 1 0;
+    flex-wrap: nowrap;
+    gap: 6px;
+    margin-top: 0;
+  }
+  .ilab-sources {
+    gap: 6px;
+  }
+  .ilab-toolbar .ilab-btn,
+  .ilab-modes .ilab-btn {
+    padding-inline: 8px;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+  .ilab .ilab-stage {
+    flex: 0 0 100%;
+    margin-top: 0;
+  }
+}
+
 .ilab-tip {
-  margin-top: 10px;
-  padding: 10px 12px;
+  grid-area: tip;
+  margin: 0;
+  padding: 6px 12px;
   border: 1px solid var(--rule);
   border-left: 3px solid var(--accent);
   border-radius: 4px;
   background: var(--paper);
-  font-size: 14px;
-  line-height: 1.6;
+  font-size: 13.5px;
+  line-height: 1.55;
   color: var(--ink);
 }
 
@@ -222,25 +278,53 @@
   white-space: nowrap;
 }
 
-/* ---------- Workspace: Canvas + 9x9 Pixel Loupe ---------- */
+/* ---------- Workspace: canvas, controls and 9x9 loupe ----------
+   Sized by the mount's own width (container queries), because the lab is also embedded in a 760px column.
+   narrow: stacked, controls right under the canvas
+   >= 640: canvas + loupe on the left, controls on the right
+   >= 960: canvas on the left, loupe + controls on the right */
 .ilab-stage {
-  margin-top: 14px;
+  margin-top: 10px;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 248px;
-  gap: 14px;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "canvas" "tip" "panels" "loupe";
+  gap: 10px 14px;
   align-items: start;
 }
 
 .ilab-canvas-col {
+  grid-area: canvas;
   min-width: 0;
 }
 
+.ilab-panels {
+  grid-area: panels;
+  min-width: 0;
+}
+
+@container (min-width: 640px) {
+  .ilab-stage {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr;
+    grid-template-areas: "canvas tip" "canvas panels" "loupe panels";
+  }
+}
+
+@container (min-width: 960px) {
+  .ilab-stage {
+    grid-template-columns: 560px minmax(0, 1fr);
+    grid-template-areas: "canvas loupe" "canvas panels" "tip panels";
+  }
+}
+
 .ilab-canvas-wrap {
-  position: relative;
-  padding: 6px;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 3 / 2;
   border: 1px solid var(--rule);
   border-radius: 4px;
   background: var(--paper);
+  overflow: hidden;
 }
 
 .ilab-canvas-wrap.is-dragover {
@@ -254,14 +338,13 @@
   display: block;
   width: 100%;
   height: auto;
-  border-radius: 2px;
   cursor: crosshair;
   touch-action: manipulation;
   background: #e6e3dd;
 }
 
 .ilab-canvas-foot {
-  margin-top: 8px;
+  margin-top: 6px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -279,10 +362,23 @@
   font-weight: 500;
 }
 
+@container (min-width: 960px) {
+  .ilab-canvas-foot {
+    flex-wrap: nowrap;
+  }
+  .ilab-canvas-foot > :not(.ilab-file-badge) {
+    flex: none;
+  }
+  .ilab-file-badge {
+    min-width: 0;
+  }
+}
+
 /* ---------- Pixel Loupe Card ---------- */
 .ilab-loupe {
+  grid-area: loupe;
   min-width: 0;
-  padding: 12px;
+  padding: 8px 12px;
   border: 1px solid var(--rule);
   border-radius: 4px;
   background: var(--paper);
@@ -293,7 +389,7 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 8px;
-  margin-bottom: 8px;
+  margin-bottom: 2px;
 }
 
 .ilab-loupe-title {
@@ -309,31 +405,28 @@
 }
 
 .ilab-loupe-body {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+  display: grid;
+  grid-template-columns: 108px minmax(0, 1fr);
+  gap: 14px;
+  align-items: center;
 }
 
 .ilab-loupe-canvas {
   display: block;
-  width: 144px;
-  height: 144px;
-  max-width: 100%;
-  margin: 0 auto;
+  width: 108px;
+  height: 108px;
   border: 1px solid var(--ink);
   border-radius: 2px;
   background: #f1efea;
-  image-rendering: pixelated;
-  image-rendering: crisp-edges;
 }
 
 .ilab-readouts {
   margin: 0;
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);
-  gap: 5px 8px;
-  font-size: 12px;
-  line-height: 1.45;
+  gap: 2px 10px;
+  font-size: 13px;
+  line-height: 1.5;
   align-items: center;
 }
 
@@ -345,6 +438,8 @@
 
 .ilab-readouts dd {
   margin: 0;
+  font-size: inherit; /* handout.css sets 17px on dd inside .sec */
+  line-height: inherit;
   font-family: var(--mono);
   font-variant-numeric: tabular-nums;
   color: var(--ink);
@@ -354,6 +449,21 @@
   gap: 5px;
   min-width: 0;
   white-space: nowrap;
+}
+
+@container (max-width: 400px) {
+  .ilab-loupe-body {
+    grid-template-columns: 90px minmax(0, 1fr);
+    gap: 10px;
+  }
+  .ilab-loupe-canvas {
+    width: 90px;
+    height: 90px;
+  }
+  .ilab-readouts {
+    column-gap: 6px;
+    font-size: 12px;
+  }
 }
 
 .ilab-swatch {
@@ -366,60 +476,53 @@
   background: #fae146;
 }
 
-@media (max-width: 719px) {
-  .ilab-stage {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .ilab-loupe-body {
-    display: grid;
-    grid-template-columns: 144px minmax(0, 1fr);
-    gap: 12px;
-    align-items: start;
-  }
-  .ilab-loupe-canvas {
-    margin: 0;
-  }
-}
-
-@media (max-width: 479px) {
-  .ilab-loupe-body {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .ilab-loupe-canvas {
-    margin: 0 auto;
-  }
-}
-
 /* ---------- Mode Controls Panel ---------- */
 .ilab-controls {
-  margin-top: 14px;
-  padding-top: 14px;
-  border-top: 1px solid var(--rule);
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 6px;
 }
 
 .ilab-ctrl-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 12px;
+  gap: 4px 8px;
 }
 
 .ilab-ctrl-label {
-  font-size: 13.5px;
+  flex: none;
+  width: 100%;
+  font-size: 13px;
   font-weight: 600;
+  line-height: 1.4;
   color: var(--ink);
-  min-width: 5.5em;
+}
+
+@container (min-width: 640px) and (max-width: 959.98px) {
+  .ilab-ctrl-label {
+    display: none; /* each button group carries the same name in aria-label */
+  }
+}
+
+@container (min-width: 960px) {
+  .ilab-ctrl-label {
+    width: 4.5em;
+  }
 }
 
 .ilab-btn-group {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 4px;
   min-width: 0;
+  flex: 1 1 0;
+}
+
+.ilab-btn-group .ilab-btn {
   flex: 1 1 auto;
+  padding-inline: 6px;
+  font-size: 13px;
 }
 
 /* ---------- Binary Threshold Row ---------- */
@@ -457,18 +560,14 @@
 /* ---------- Channel Slider Grid (RGB / HSV) ---------- */
 .ilab-channel-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-}
-
-@media (max-width: 679px) {
-  .ilab-channel-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
+  gap: 6px;
 }
 
 .ilab-channel {
-  padding: 10px 12px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 12px;
+  padding: 4px 10px 0;
   border: 1px solid var(--rule);
   border-radius: 4px;
   background: var(--paper);
@@ -480,8 +579,9 @@
   flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: 4px 8px;
-  margin-bottom: 6px;
+  gap: 0 8px;
+  grid-column: 1 / -1;
+  line-height: 1.3;
 }
 
 .ilab-channel-name {
@@ -498,9 +598,9 @@
 
 .ilab-slider-row {
   display: grid;
-  grid-template-columns: 3.2em minmax(0, 1fr) 2.8em;
+  grid-template-columns: max-content minmax(0, 1fr) 3ch;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
 }
 
 .ilab-slider-row label {
@@ -512,6 +612,22 @@
 
 .ilab-slider-row .ilab-mono-val {
   font-size: 13px;
+}
+
+/* Wide: channel name in its own column, one row per channel */
+@container (min-width: 960px) {
+  .ilab-channel {
+    grid-template-columns: 96px repeat(2, minmax(0, 1fr));
+    align-items: center;
+    padding-top: 0;
+  }
+  .ilab-channel .ilab-channel-head {
+    grid-column: auto;
+    font-size: 12px;
+  }
+  .ilab-channel .ilab-channel-name {
+    font-size: 12px;
+  }
 }
 
 /* ---------- Native Range Slider & Fallback ---------- */
@@ -574,20 +690,20 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px 12px;
+  gap: 4px 8px;
 }
 
 .ilab-check-label {
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   min-height: 40px;
-  padding: 6px 12px;
+  padding: 6px 8px;
   border: 1px solid var(--rule);
   border-radius: 4px;
   background: var(--paper);
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 500;
   color: var(--ink);
   cursor: pointer;
@@ -654,15 +770,12 @@
 
 .ilab-bbox-info {
   font-family: var(--mono);
-  font-size: 13px;
+  font-size: 12px;
   color: var(--ink-2);
 }
 
 @media (max-width: 599px) {
   .ilab {
-    padding: 12px;
-  }
-  .ilab-ctrl-label {
-    min-width: 100%;
+    padding: 10px;
   }
 }

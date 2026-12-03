@@ -596,10 +596,7 @@
           <button type="button" class="ilab-btn ilab-btn-sm" data-action="upload">匯入自己的圖片…</button>
           <input type="file" class="ilab-file-input" accept="image/*" aria-label="選擇圖片檔案">
         </div>
-        <div class="ilab-toolbar-meta">
-          <span class="ilab-file-badge" data-role="file-badge"></span>
-          ${standaloneHref ? `<a class="ilab-ext" href="${standaloneHref}" target="_blank" rel="noopener">獨立大視窗開啟</a>` : ''}
-        </div>
+        ${standaloneHref ? `<a class="ilab-ext" href="${standaloneHref}" target="_blank" rel="noopener">獨立大視窗開啟</a>` : ''}
       </div>
 
       <div class="ilab-modes" role="group" aria-label="影像模式">
@@ -609,29 +606,29 @@
         <button type="button" class="ilab-btn" data-mode="mask" aria-pressed="false">4. 色彩遮罩濾鏡 (RGB vs HSV)</button>
       </div>
 
-      <p class="ilab-tip" data-role="mode-tip"></p>
-
       <div class="ilab-stage">
         <div class="ilab-canvas-col">
           <div class="ilab-canvas-wrap" data-role="dropzone">
             <canvas class="ilab-canvas" width="480" height="320" aria-label="影像實驗室畫布"></canvas>
           </div>
           <div class="ilab-canvas-foot">
-            <span data-role="canvas-hint">移動滑鼠看右側 9×9 放大鏡；支援拖放圖片檔或 Ctrl+V 貼上圖片。</span>
+            <span data-role="canvas-hint">在圖上移動滑鼠看像素；可拖放或貼上（Ctrl+V）圖片。</span>
             <span class="ilab-pick-status" data-role="pick-status"></span>
+            <span class="ilab-file-badge" data-role="file-badge" hidden></span>
           </div>
         </div>
 
+        <p class="ilab-tip" data-role="mode-tip"></p>
+
         <aside class="ilab-loupe" aria-label="9×9 像素放大鏡">
-          <div class="ilab-loupe-head">
-            <span class="ilab-loupe-title">9×9 像素放大鏡</span>
-            <span class="ilab-loupe-sub" data-role="loupe-coord">(274, 92)</span>
-          </div>
           <div class="ilab-loupe-body">
             <canvas class="ilab-loupe-canvas" width="144" height="144" aria-label="游標周圍 9×9 像素格子"></canvas>
+            <div class="ilab-loupe-data">
+            <div class="ilab-loupe-head">
+              <span class="ilab-loupe-title">9×9 像素放大鏡</span>
+              <span class="ilab-loupe-sub" data-role="loupe-coord">(274, 92)</span>
+            </div>
             <dl class="ilab-readouts">
-              <dt>座標</dt>
-              <dd data-val="coord">(274, 92)</dd>
               <dt>彩色 RGB</dt>
               <dd><span class="ilab-swatch" data-val="swatch"></span><span data-val="rgb">250, 225, 70</span></dd>
               <dt>灰階亮度</dt>
@@ -641,10 +638,11 @@
               <dt data-mask-row hidden>遮罩輸出</dt>
               <dd data-mask-row hidden data-val="mask">255 (白・選中)</dd>
             </dl>
+            </div>
           </div>
         </aside>
-      </div>
 
+      <div class="ilab-panels">
       <div class="ilab-controls" data-role="binary-panel" hidden>
         <div class="ilab-single-slider">
           <label for="ilab-${uid}-thresh">亮度門檻（Threshold）</label>
@@ -657,17 +655,17 @@
         <div class="ilab-ctrl-row">
           <span class="ilab-ctrl-label">篩選方式</span>
           <div class="ilab-btn-group" role="group" aria-label="篩選色彩空間">
-            <button type="button" class="ilab-btn ilab-btn-sm" data-space="rgb" aria-pressed="false">用 RGB 篩選（易受光線影響）</button>
-            <button type="button" class="ilab-btn ilab-btn-sm" data-space="hsv" aria-pressed="true">用 HSV 篩選（推薦・對齊 OpenCV）</button>
+            <button type="button" class="ilab-btn ilab-btn-sm" data-space="rgb" aria-pressed="false">用 RGB 篩選</button>
+            <button type="button" class="ilab-btn ilab-btn-sm" data-space="hsv" aria-pressed="true">用 HSV 篩選</button>
           </div>
         </div>
 
         <div class="ilab-ctrl-row">
           <span class="ilab-ctrl-label">畫面呈現</span>
           <div class="ilab-btn-group" role="group" aria-label="遮罩呈現方式">
-            <button type="button" class="ilab-btn ilab-btn-sm" data-display="dim" aria-pressed="true">只顯示選中顏色（其他變淡灰）</button>
-            <button type="button" class="ilab-btn ilab-btn-sm" data-display="black" aria-pressed="false">只顯示選中顏色（其他變全黑）</button>
-            <button type="button" class="ilab-btn ilab-btn-sm" data-display="bw" aria-pressed="false">黑白遮罩圖（白=255 選中、黑=0）</button>
+            <button type="button" class="ilab-btn ilab-btn-sm" data-display="dim" aria-pressed="true">其他變淡灰</button>
+            <button type="button" class="ilab-btn ilab-btn-sm" data-display="black" aria-pressed="false">其他變全黑</button>
+            <button type="button" class="ilab-btn ilab-btn-sm" data-display="bw" aria-pressed="false">黑白遮罩圖</button>
           </div>
         </div>
 
@@ -686,7 +684,7 @@
           <div class="ilab-channel">
             <div class="ilab-channel-head">
               <span class="ilab-channel-name">H 色相 (0–179)</span>
-              <span class="ilab-wrap-badge" data-role="h-wrap-badge" hidden>（跨過 0 接縫）</span>
+              <span class="ilab-wrap-badge" data-role="h-wrap-badge" hidden>跨過 0 接縫</span>
             </div>
             <div class="ilab-slider-row">
               <label for="ilab-${uid}-hMin">H min</label>
@@ -791,6 +789,8 @@
           <span class="ilab-bbox-info" data-role="bbox-info"></span>
         </div>
       </div>
+      </div>
+      </div>
     `;
 
     mount.appendChild(root);
@@ -815,7 +815,6 @@
     const bboxInfoEl = root.querySelector('[data-role="bbox-info"]');
 
     const loupeCoordHeader = root.querySelector('[data-role="loupe-coord"]');
-    const valCoord = root.querySelector('[data-val="coord"]');
     const valSwatch = root.querySelector('[data-val="swatch"]');
     const valRgb = root.querySelector('[data-val="rgb"]');
     const valGray = root.querySelector('[data-val="gray"]');
@@ -849,6 +848,8 @@
       state.fileName = label;
       mainCanvas.width = w;
       mainCanvas.height = h;
+      // Fit inside the fixed 3:2 frame so tall images do not make the lab scroll
+      mainCanvas.style.width = `${Math.min(1, (w / h) / 1.5) * 100}%`;
       offscreen.width = w;
       offscreen.height = h;
 
@@ -882,6 +883,7 @@
       state.loupeX = clamp(defaultLoupe.x, 0, w - 1);
       state.loupeY = clamp(defaultLoupe.y, 0, h - 1);
       fileBadge.textContent = label;
+      fileBadge.hidden = sourceId !== 'custom'; // the pressed button already names a built-in scene
       pickStatusEl.textContent = '';
 
       root.querySelectorAll('[data-src]').forEach(btn => {
@@ -913,6 +915,9 @@
         c.width = w;
         c.height = h;
         const ctx = c.getContext('2d');
+        // Transparent pixels would otherwise read as black
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, w, h);
         ctx.drawImage(img, 0, 0, w, h);
         URL.revokeObjectURL(url);
         const name = labelOverride || file.name || '已匯入圖片';
@@ -921,6 +926,7 @@
       img.onerror = () => {
         URL.revokeObjectURL(url);
         pickStatusEl.textContent = '無法讀取這個圖片檔，請換一張試試。';
+        canvasHintEl.hidden = true;
       };
       img.src = url;
     }
@@ -940,17 +946,20 @@
 
       if (state.mode === 'rgb') {
         modeTipEl.innerHTML = '每個像素存 <strong>R（紅）、G（綠）、B（藍）</strong> 三個 <code>0–255</code> 的數字。';
-        canvasHintEl.textContent = '移動滑鼠看右側 9×9 放大鏡；支援拖放圖片檔或 Ctrl+V 貼上圖片。';
+        canvasHintEl.textContent = '在圖上移動滑鼠看像素；可拖放或貼上（Ctrl+V）圖片。';
       } else if (state.mode === 'gray') {
         modeTipEl.innerHTML = '拿掉色彩，每個像素只剩 <strong>1 個亮度數字</strong>（<code>0</code> 全黑 ～ <code>255</code> 全白，中間是不同深淺的灰）。';
-        canvasHintEl.textContent = '移動滑鼠看右側 9×9 放大鏡；支援拖放圖片檔或 Ctrl+V 貼上圖片。';
+        canvasHintEl.textContent = '在圖上移動滑鼠看像素；可拖放或貼上（Ctrl+V）圖片。';
       } else if (state.mode === 'binary') {
         modeTipEl.innerHTML = '每個像素只准是 <strong><code>0</code>（純黑）</strong> 或 <strong><code>255</code>（純白）</strong>。符合條件變白、不符合變黑，這就是「<strong>遮罩</strong>」的概念！';
         canvasHintEl.textContent = '拉動亮度門檻滑桿，觀察哪些像素變成 255（白色）。';
       } else {
         modeTipEl.innerHTML = '試著在 <strong>RGB</strong> 與 <strong>HSV</strong> 間切換並點「找黃色」，觀察陰影裡的便利貼與木頭桌面怎麼被區分。';
-        canvasHintEl.textContent = '直接點擊圖片裡的物品可自動吸色；支援拖放圖片檔或 Ctrl+V 貼上。';
+        canvasHintEl.textContent = '點圖片裡的物品可自動吸色；可拖放或貼上（Ctrl+V）圖片。';
       }
+
+      // The status takes the hint's place, so picking a color never shifts the layout
+      canvasHintEl.hidden = pickStatusEl.textContent !== '';
 
       // Binary slider
       const threshInput = root.querySelector('[data-bind="binaryThresh"]');
@@ -1140,9 +1149,9 @@
           mainCtx.fillText(text, lx + padX, ly + pillH / 2 + 0.5);
           mainCtx.restore();
 
-          bboxInfoEl.textContent = `最大色塊：中心 (${comp.cx}, ${comp.cy})・面積 ${comp.area} px`;
+          bboxInfoEl.textContent = `(${comp.cx}, ${comp.cy})・${comp.area} px`;
         } else {
-          bboxInfoEl.textContent = '目前條件沒有選中任何色塊';
+          bboxInfoEl.textContent = '沒有選中色塊';
         }
       } else {
         bboxInfoEl.textContent = '';
@@ -1220,9 +1229,7 @@
       const ss = srcS[idx];
       const vv = srcV[idx];
 
-      const coordStr = `(${cx}, ${cy})`;
-      loupeCoordHeader.textContent = coordStr;
-      valCoord.textContent = coordStr;
+      loupeCoordHeader.textContent = `(${cx}, ${cy})`;
       valSwatch.style.backgroundColor = `rgb(${r}, ${g}, ${b})`;
       valRgb.textContent = `${r}, ${g}, ${b}`;
       valGray.textContent = String(gray);
@@ -1270,18 +1277,23 @@
       const [hh, ss, vv] = rgbToOpenCvHsv(avgR, avgG, avgB);
 
       state.activePreset = null;
-      // Set HSV range centered on picked color (supports H wrap-around across 0)
-      state.hsv.hMin = (hh - 10 + 180) % 180;
-      state.hsv.hMax = (hh + 10) % 180;
-      if (ss < 35) {
-        state.hsv.sMin = 0;
-        state.hsv.sMax = Math.min(255, ss + 45);
+      if (vv < 50) {
+        // Near black: hue and saturation are noise, only brightness is usable
+        state.hsv = { hMin: 0, hMax: 179, sMin: 0, sMax: 255, vMin: 0, vMax: vv + 25 };
+      } else if (ss < 35) {
+        // White / gray: hue is noise, so match low saturation and similar brightness
+        state.hsv = { hMin: 0, hMax: 179, sMin: 0, sMax: ss + 25, vMin: Math.max(0, vv - 45), vMax: Math.min(255, vv + 45) };
       } else {
-        state.hsv.sMin = Math.max(30, ss - 65);
-        state.hsv.sMax = 255;
+        // Narrow hue (hMin > hMax wraps across 0), wide brightness so the shaded part is kept
+        state.hsv = {
+          hMin: (hh - 8 + 180) % 180,
+          hMax: (hh + 8) % 180,
+          sMin: Math.max(30, ss - 65),
+          sMax: 255,
+          vMin: Math.max(30, Math.round(vv * 0.4)),
+          vMax: 255
+        };
       }
-      state.hsv.vMin = Math.max(30, vv - 80);
-      state.hsv.vMax = 255;
 
       // Also set RGB range centered on picked color for direct comparison
       state.rgb.rMin = Math.max(0, avgR - 45);
@@ -1292,9 +1304,9 @@
       state.rgb.bMax = Math.min(255, avgB + 45);
 
       if (state.filterSpace === 'hsv') {
-        pickStatusEl.textContent = `已吸取 (${cx}, ${cy}) 3×3 平均：HSV (${hh}, ${ss}, ${vv})`;
+        pickStatusEl.textContent = `已吸取 3×3 平均：HSV (${hh}, ${ss}, ${vv})`;
       } else {
-        pickStatusEl.textContent = `已吸取 (${cx}, ${cy}) 3×3 平均：RGB (${avgR}, ${avgG}, ${avgB})`;
+        pickStatusEl.textContent = `已吸取 3×3 平均：RGB (${avgR}, ${avgG}, ${avgB})`;
       }
       scheduleRender();
     }

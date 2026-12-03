@@ -22,14 +22,17 @@
   <header class="doc-head">
     <p class="kicker" data-type="concept"><span class="type-tag">觀念</span>互動實驗室・像素與色彩遮罩</p>
     <h1>電腦影像與色彩遮罩實驗室</h1>
-    <p class="lead">直接切換模式、拉動滑桿或點擊畫面，看電腦怎麼把照片變成數字、做黑白二值化遮罩，以及為什麼找顏色時 HSV 不怕陰影。</p>
-    <a class="switch" href="workshop-hsv.html"><span>← 回到《<span class="nw">ESP32-CAM</span> 色彩辨識與簡易物件歸位系統》講義</span></a>
+    <a class="switch" href="workshop-hsv.html"><span>← 回到<span class="nw">簡易物件歸位系統</span>講義</span></a>
   </header>
+
+  <div class="ilab-mount" data-fullpage="1"></div>
+
+  <p class="ilab-intro">切換模式、拉動滑桿或點擊畫面，看電腦怎麼把照片變成數字、做出黑白遮罩，以及為什麼找顏色時 HSV 比 RGB 不容易受陰影影響。HSV 也有失效的時候：畫面太暗、表面反光，或燈光本身偏色，選到的範圍一樣會跑掉。</p>
 
   <section class="ilab-guide" aria-label="三步操作引導">
     <div class="ilab-guide-item">
       <strong>1. 看看像素怎麼存顏色</strong>
-      把滑鼠移到黃色便利貼亮處與陰影交界，觀察右側放大鏡的 RGB 與 HSV 數字。
+      把滑鼠移到黃色便利貼亮處與陰影交界，觀察放大鏡旁的 RGB 與 HSV 數字。
     </div>
     <div class="ilab-guide-item">
       <strong>2. 體驗二值化與遮罩</strong>
@@ -37,11 +40,9 @@
     </div>
     <div class="ilab-guide-item">
       <strong>3. 比較 RGB vs HSV</strong>
-      切到第 4 個模式點「找黃色」，再切換 RGB 與 HSV，立刻看到陰影是否會讓便利貼消失。
+      切到第&nbsp;4&nbsp;個模式點「找黃色」，再切換 RGB 與 HSV，立刻看到陰影是否會讓便利貼消失。
     </div>
   </section>
-
-  <div class="ilab-mount" data-fullpage="1"></div>
 </main>
 
 <script src="../assets/image-lab.js" defer></script>

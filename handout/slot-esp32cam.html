@@ -1,0 +1,1349 @@
+<!doctype html>
+<!-- 由 content/handout/slot-esp32cam.md 產生（node tools/md2html.mjs slot-esp32cam），內容要改 md，不要直接改這個檔 -->
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>簡易物件歸位系統 ESP32-CAM 版｜SkillLab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="stylesheet" href="../assets/handout.css">
+</head>
+<body class="hd">
+<header class="topbar"><div class="topbar-in">
+  <a class="brand" href="../index.html">SkillLab</a><span class="sep">/</span>
+  <a href="../handout.html">講義</a><span class="sep">/</span>
+  <span class="here">簡易物件歸位系統・<span class="nw">ESP32-CAM</span> 版</span>
+</div></header>
+
+<div class="page has-toc">
+<header class="doc-head">
+<p class="kicker" data-type="project"><span class="type-tag">微專題&nbsp;03</span><span class="nw">ESP32-CAM</span> 版</p>
+<h1>簡易物件歸位系統<span class="badge">初稿・尚未實機測試</span></h1>
+<p class="lead"><span class="nw">ESP32-CAM</span> 對著桌上的格位拍，電腦上的 Python 用 HSV 色彩辨識判斷物品在不在原位；拿走開始倒數，逾時未還或放錯格子就點亮板子紅燈，並發 Discord 通知附上截圖。</p>
+<p class="scope"><b>學習用的雛形</b>　用白紙和彩色便利貼練習把色彩辨識、區域與時間判斷、硬體燈號和雲端通知串成一個系統。光線改變、手遮擋或放進同色的其他東西都會讓它誤判（見第 05 節），不能拿來管理貴重或危險物品。</p>
+<p class="meta"><span><b>適用</b>　AI&nbsp;Thinker&nbsp;<span class="nw">ESP32-CAM</span>＋<span class="nw">ESP32-CAM-MB</span> 燒錄底板（或網路攝影機）</span><span><b>電腦</b>　Windows、macOS、Linux，Python 3.13（uv）</span></p>
+</header>
+<nav class="toc" aria-label="目錄">
+<p class="toc-h">目錄</p>
+<ol>
+<li><a href="#s1"><span class="n">01</span>成果與材料</a></li>
+<li><a href="#s2"><span class="n">02</span>系統架構</a></li>
+<li><a href="#s3"><span class="n">03</span>動手做</a></li>
+<li><a href="#s4"><span class="n">04</span>整合驗收</a></li>
+<li><a href="#s5"><span class="n">05</span>什麼情況下會失效</a></li>
+<li><a href="#s6"><span class="n">06</span>延伸挑戰</a></li>
+<li><a href="#s7"><span class="n">07</span>附錄</a></li>
+</ol>
+</nav>
+<main class="doc">
+<section class="sec" id="s1" aria-labelledby="s1-h">
+<p class="sec-no">01</p>
+<h2 id="s1-h">成果與材料</h2>
+<p>做完以後：</p>
+<ul class="prose">
+<li>桌上白紙畫出左右兩格，分別放貼有黃色、粉紅色便利貼的公用物品，電腦畫面即時顯示兩格的綠框 <code>OK</code>。</li>
+<li>拿走任一樣物品，對應的格子變成橘框並開始倒數秒數；倒數結束前放回原位，就恢復綠框，不會發警報。</li>
+<li>拿走超過設定秒數（練習時設 <code>10</code> 秒），或把粉紅色物品放進黃色那一格，畫面立刻變粗框告警、點亮 <span class="nw">ESP32-CAM</span> 背面的紅燈，手機同時收到 Discord 通知與當下截圖。</li>
+<li>所有格子都回到正常狀態後，板子紅燈自動熄滅；冷卻時間內不會重複洗版。</li>
+</ul>
+<figure class="figure panel lead-in">
+  <svg class="dg" viewBox="0 0 480 245" role="img" aria-label="桌上的白紙畫了左右兩格，左格放著貼有便利貼的物品，右格的物品被拿到框外；水壺側面的 ESP32-CAM 拍下畫面傳給筆電判斷，逾時後筆電通知手機並點亮板子紅燈" xmlns="http://www.w3.org/2000/svg">
+    <!-- 桌面 -->
+    <rect class="shade" x="16" y="48" width="208" height="148"/>
+
+    <!-- 水壺與側面固定的 ESP32-CAM（含背面亮紅燈） -->
+    <text class="tm" x="58" y="34" text-anchor="middle">ESP32-CAM</text>
+    <circle class="face" cx="44" cy="74" r="15"/>
+    <circle class="ln2" cx="44" cy="74" r="9"/>
+    <rect class="face" x="58" y="64" width="20" height="20"/>
+    <circle class="hl-fill" cx="63" cy="69" r="3"/>
+    <line class="ln2 dash" x1="78" y1="74" x2="104" y2="96"/>
+    <line class="ln2 dash" x1="78" y1="78" x2="196" y2="96"/>
+
+    <!-- 被拿到框外的物品 -->
+    <rect class="face" x="28" y="144" width="28" height="28"/>
+    <rect class="tint" x="34" y="150" width="16" height="16"/>
+
+    <!-- A4 白紙與左右兩格 -->
+    <rect class="face" x="68" y="94" width="146" height="90"/>
+    <!-- 左格：歸位 OK -->
+    <rect class="ln" x="78" y="104" width="58" height="70"/>
+    <rect class="shade" x="93" y="114" width="28" height="28"/>
+    <text class="tm" x="107" y="163" text-anchor="middle">OK</text>
+    <!-- 右格：空的，逾時告警 -->
+    <rect class="tint dash" x="146" y="104" width="58" height="70"/>
+    <text class="tm" x="175" y="144" text-anchor="middle">逾時</text>
+
+    <text x="120" y="220" text-anchor="middle">桌面白紙格位</text>
+
+    <!-- Wi-Fi 雙向連線 -->
+    <text class="tm" x="256" y="106" text-anchor="middle">Wi-Fi</text>
+    <line class="ln dash" x1="226" y1="118" x2="284" y2="118"/>
+    <path class="ln" d="M 278 113 L 284 118 L 278 123"/>
+
+    <line class="hl dash" x1="284" y1="142" x2="226" y2="142"/>
+    <path class="hl" d="M 232 137 L 226 142 L 232 147"/>
+    <text class="tm" x="256" y="162" text-anchor="middle">亮紅燈</text>
+
+    <!-- 筆電 -->
+    <rect class="shade" x="290" y="80" width="88" height="96"/>
+    <rect class="face" x="301" y="89" width="66" height="42"/>
+    <rect class="ln" x="308" y="96" width="23" height="28"/>
+    <rect class="tint" x="337" y="96" width="23" height="28"/>
+    <rect class="face" x="297" y="133" width="74" height="33"/>
+    <line class="ln2" x1="306" y1="144" x2="362" y2="144"/>
+    <line class="ln2" x1="306" y1="151" x2="362" y2="151"/>
+    <text x="334" y="220" text-anchor="middle">筆電</text>
+
+    <!-- 通知手機 -->
+    <line class="ln" x1="384" y1="136" x2="410" y2="136"/>
+    <path class="ln" d="M 404 131 L 410 136 L 404 141"/>
+    <rect class="tint" x="387" y="28" width="86" height="38"/>
+    <text x="430" y="52" text-anchor="middle">逾時未還</text>
+    <line class="ln2 dash" x1="430" y1="66" x2="430" y2="92"/>
+    <rect class="face" x="416" y="98" width="42" height="78"/>
+    <rect class="shade" x="421" y="107" width="32" height="52"/>
+    <line class="ln2" x1="430" y1="168" x2="444" y2="168"/>
+    <text x="437" y="220" text-anchor="middle">手機</text>
+  </svg>
+  <figcaption><span class="nw">ESP32-CAM</span> 斜拍桌面白紙上的兩個格位；右格物品拿走超過設定秒數後，筆電透過 <span class="nw">Wi-Fi</span> 點亮板子紅燈，並發送附截圖的通知到手機。</figcaption>
+</figure>
+<h3>做完你會</h3>
+<ul class="prose">
+<li>用素色底板控制背景，減少環境對色彩辨識的干擾。</li>
+<li>在畫面上劃定感興趣區域（ROI），判斷物體落在哪一格。</li>
+<li>用「連續幾張」和「倒數計時」，把每一張的顏色結果變成借出、逾時、放錯、歸位四種狀態。</li>
+<li>從電腦透過 <span class="nw">Wi-Fi</span> 反向控制 <span class="nw">ESP32-CAM</span> 板子上的燈號，並送出附圖片的通知。</li>
+<li>測出系統在什麼情況下會漏報、誤報。</li>
+</ul>
+<h3>材料</h3>
+<div class="table-wrap"><table class="tbl stack"><thead><tr><th scope="col">零件</th><th scope="col">數量</th><th scope="col">說明</th></tr></thead><tbody>
+<tr><th scope="row"><span class="nw">ESP32-CAM</span>＋<span class="nw">ESP32-CAM-MB</span> 燒錄底板</th><td data-label="數量">1</td><td data-label="說明">AI Thinker 版本，相機是 OV2640；沒有板子時可用網路攝影機代替</td></tr>
+<tr><th scope="row">USB 傳輸線</th><td data-label="數量">1</td><td data-label="說明">要能傳資料；底板多半是 <span class="nw">micro-USB</span> 接頭</td></tr>
+<tr><th scope="row">A4 白紙與黑色簽字筆</th><td data-label="數量">1</td><td data-label="說明">鋪在桌上當素色背景，畫出兩個格位</td></tr>
+<tr><th scope="row">便利貼與桌上小物</th><td data-label="數量">2 組</td><td data-label="說明">黃色、粉紅色便利貼各一張，貼在剪刀、印章、膠台或橡皮擦上</td></tr>
+<tr><th scope="row">固定鏡頭的支架</th><td data-label="數量">1</td><td data-label="說明">馬克杯、水壺或筆筒，配一小塊萬用黏土或紙膠帶把底板貼在側面</td></tr>
+<tr><th scope="row">電腦</th><td data-label="數量">1</td><td data-label="說明">能跑 Python 3.13（uv），已裝好 <span class="pin"><span class="nw">opencv-python</span></span> 和 <span class="pin">requests</span></td></tr>
+<tr><th scope="row"><span class="nw">Wi-Fi</span></th><td data-label="數量">—</td><td data-label="說明">2.4&nbsp;GHz，電腦和板子連同一個；教室網路有隔離時改用手機熱點（iPhone 需開「最大相容性」）</td></tr>
+<tr><th scope="row">Discord 帳號</th><td data-label="數量">—</td><td data-label="說明">選配；和簡易防盜系統步驟 7 一樣建立 Webhook，課堂上也可全班共用一個頻道</td></tr>
+</tbody></table></div>
+<h3>先讀</h3>
+<ul class="prose">
+<li><a href="setup.html">環境安裝</a>：裝好 Arduino&nbsp;IDE、ESP32 開發板套件、uv 和專案資料夾。</li>
+<li><a href="esp32-cam.html"><span class="nw">ESP32-CAM</span></a>：認識板子、底板與燒錄方式。</li>
+<li><a href="color.html">色彩辨識</a>：燒好 <code>color_cam.ino</code>，並用 <code>color_pick.py</code> 存好 <code>yellow</code> 和 <code>pink</code> 的 <code>color.json</code>。</li>
+<li><a href="alarm-uno.html#step7">簡易防盜系統</a>：步驟 7 建立 Discord Webhook（沒填也能做完本專題，事件會印在終端機並點亮板子紅燈）。</li>
+</ul>
+<details class="fold">
+<summary><span><span class="tag">教學</span>Windows 教室一鍵環境與圖形課程面板</span></summary>
+<div class="fold-body">
+<p>若在電腦教室上課、電腦尚未安裝開發環境，先下載 <a href="code/SkillLab_WinSetup.zip">SkillLab_WinSetup.zip</a>，對壓縮檔按右鍵選「解壓縮全部」，再雙擊裡面的 <code>install_win.bat</code>（或打開 PowerShell 貼上下面這一行執行）：</p>
+<div class="code" data-lang="plain">
+<div class="code-bar"><span class="code-name">powershell</span><button class="copy" type="button" aria-label="複製 irm https://raw.githubusercontent.com/Ke">複製</button></div>
+<pre tabindex="0"><code data-lang="plain">irm https://raw.githubusercontent.com/Kenny0928/SkillLab/main/handout/code/win_setup/install_win.ps1 | iex</code></pre>
+</div>
+<p>安裝完成不用重新開機，桌面會出現 **<code>1_啟動 SkillLab 課程面板</code>**。打開課程面板就能用按鈕開啟 Arduino 範例、測試相機、鎖定白平衡、取樣顏色與啟動本專題，不需要自己敲終端機指令。</p>
+</div>
+</details>
+</section>
+<section class="sec" id="s2" aria-labelledby="s2-h">
+<p class="sec-no">02</p>
+<h2 id="s2-h">系統架構</h2>
+<figure class="figure arch lead-in">
+<ol class="arch-sys" style="--cols: minmax(0, 1fr) 76px minmax(0, 1fr) 76px minmax(0, 1fr) 40px minmax(0, 1fr)">
+<li class="arch-box"><p class="arch-h">裝置</p><p class="arch-m"><span class="nw">ESP32-CAM</span><span class="arch-sub">拍照、亮背面紅燈</span></p></li>
+<li class="arch-link"><span class="nw">Wi-Fi</span></li>
+<li class="arch-box is-core"><p class="arch-h">閘道</p><p class="arch-m">電腦上的 Python<span class="arch-sub">HSV 辨識、格位與倒數判斷</span></p></li>
+<li class="arch-link">網際網路</li>
+<li class="arch-box"><p class="arch-h">雲端服務</p><p class="arch-m">Discord</p></li>
+<li class="arch-link"></li>
+<li class="arch-box"><p class="arch-h">應用</p><p class="arch-m">手機收到通知和截圖</p></li>
+</ol><p class="arch-side">逾時或放錯時，電腦也透過 <span class="nw">Wi-Fi</span> 點亮 <span class="nw">ESP32-CAM</span> 背面的紅燈</p>
+</figure>
+<p>電腦每次向 <span class="nw">ESP32-CAM</span> 的 <code>/capture</code> 網址要一張照片，找出畫面裡每一種顏色的位置；當狀態變成警報或解除時，再呼叫板子的 <code>/control</code> 網址切換背面紅燈。</p>
+<p>和前兩個微專題比較：</p>
+<div class="table-wrap"><table class="tbl stack"><thead><tr><th></th><th scope="col">簡易防盜系統</th><th scope="col">簡易 AI 監控系統</th><th scope="col">簡易物件歸位系統</th></tr></thead><tbody>
+<tr><th scope="row">感測</th><td data-label="簡易防盜系統">超音波量距離、光敏電阻量亮度</td><td data-label="簡易 AI 監控系統">相機拍畫面</td><td data-label="簡易物件歸位系統">相機拍桌面格位</td></tr>
+<tr><th scope="row">怎麼認東西</th><td data-label="簡易防盜系統">讀值超過門檻</td><td data-label="簡易 AI 監控系統">YOLO26 物件偵測模型</td><td data-label="簡易物件歸位系統">HSV 顏色範圍＋面積篩選</td></tr>
+<tr><th scope="row">判斷什麼</th><td data-label="簡易防盜系統">距離變短、變亮</td><td data-label="簡易 AI 監控系統">畫面裡有沒有人</td><td data-label="簡易物件歸位系統">指定格子裡是不是指定的顏色、離開多久</td></tr>
+<tr><th scope="row">板子和電腦怎麼連</th><td data-label="簡易防盜系統">USB 序列埠（單向送資料）</td><td data-label="簡易 AI 監控系統"><span class="nw">Wi-Fi</span>（單向抓畫面）</td><td data-label="簡易物件歸位系統"><span class="nw">Wi-Fi</span>（抓畫面＋反向控制板子紅燈）</td></tr>
+</tbody></table></div>
+<h3>系統怎麼判斷</h3>
+<p><a href="color.html#s4">色彩辨識</a>講義的 <code>color_track.py</code> 已經能算出每一塊顏色的<b>中心點</b>和<b>面積</b>。這個專題多做兩件事：</p>
+<ol class="prose">
+<li><b>看中心點落在哪一格</b>：畫面上畫出左、右兩個長方形格位（叫感興趣區域，ROI）。只有色塊的中心點落在格子裡才算歸位；東西放在格子外面的桌上，中心點不在框內，就算「拿走了」。</li>
+<li><b>用連續張數與計時器管理狀態</b>：手伸過去拿東西會短暫遮住便利貼，網路偶爾也會漏一張圖，所以每個格子各自照下面的規則切換狀態：</li>
+</ol>
+<ol class="states">
+<li class="st"><p class="st-name">歸位（OK）</p><p class="st-out">綠框、紅燈滅</p></li>
+<li class="tr">連續 3 張格內都沒有顏色</li>
+<li class="st"><p class="st-name">借用中（MISSING）</p><p class="st-out">橘框、畫面顯示剩餘秒數</p></li>
+<li class="tr">經過 10 秒仍未放回</li>
+<li class="st is-alarm"><p class="st-name">逾時（TIME UP!）</p><p class="st-out">紅框、亮板子紅燈、發一次通知</p></li>
+</ol>
+<p class="st-loop">任一時刻連續 3 張格內出現別種顏色，立即進入<b>放錯（WRONG!）</b>紫紅粗框並觸發警報。<br>連續 3 張看到正確顏色回到格內，該格<b>回到「歸位」</b>；當所有格子都沒有逾時或放錯時，熄滅板子紅燈。</p>
+<ul class="prose">
+<li><b>斷線不等於拿走</b>：<span class="nw">Wi-Fi</span> 暫時拿不到畫面時，計時器與狀態維持原樣，不會誤判成物品遺失。</li>
+<li><b>冷卻時間</b>：同一格觸發通知後，<code>30</code> 秒內就算反覆拿放也不再重發 Discord 通知，但畫面外框和板子紅燈仍會即時反應。</li>
+</ul>
+<div class="ex-terms">
+<p class="ex-h">這一步的新名詞</p>
+<dl>
+<dt>感興趣區域（ROI，region of interest）</dt><dd>畫面裡只挑出來檢查的那一塊範圍。其他地方出現同色物體不會算進這一格。</dd>
+<dt>狀態機（state machine）</dt><dd>把系統分成幾個明確的狀態（例如歸位、借用中、逾時、放錯），規定什麼條件下才從一個狀態換到下一個。</dd>
+</dl>
+</div>
+</section>
+<section class="sec" id="s3" aria-labelledby="s3-h">
+<p class="sec-no">03</p>
+<h2 id="s3-h">動手做</h2>
+<p>一共 4 個步驟。若你剛做完<a href="color.html#s7">色彩辨識</a>講義，板子已經燒好 <code>color_cam.ino</code>、資料夾裡也已經有 <code>color.json</code>，步驟 1 只要確認連線與鎖定白平衡就可以直接進步驟 2。</p>
+<ol class="ex-index lead-in">
+<li><a href="#step1"><span class="n">步驟 1</span>準備相機與兩種顏色範圍<span class="k">Arduino</span></a></li>
+<li><a href="#step2"><span class="n">步驟 2</span>佈置桌面格位並框出偵測區<span class="k">Python</span></a></li>
+<li><a href="#step3"><span class="n">步驟 3</span>測試借出倒數、放錯格與自訂設定<span class="k">Python</span></a></li>
+<li><a href="#step4"><span class="n">步驟 4</span>板子紅燈回饋與 Discord 截圖通知<span class="k">Python</span></a></li>
+</ol>
+<article class="ex" id="step1" aria-labelledby="step1-h">
+<p class="ex-no">步驟 1</p>
+<h3 id="step1-h">準備相機與兩種顏色範圍</h3>
+<p class="ex-tags"><span class="kind">Arduino</span><span>Python</span><span>2.4&nbsp;GHz <span class="nw">Wi-Fi</span></span></p>
+<p class="ex-goal"><b>目標</b>：相機畫面穩定（關掉自動白平衡），而且 <code>color.json</code> 裡已經存好 <code>yellow</code> 和 <code>pink</code> 兩種顏色的範圍。</p>
+<p class="ex-h">相機</p>
+<ul class="prose">
+<li><b>用 <span class="nw">ESP32-CAM</span></b>：燒錄下面的 <code>color_cam.ino</code>（和<a href="color.html#step2">色彩辨識</a>講義步驟 2 是同一支程式；燒錄前先把 <code>WIFI_SSID</code>、<code>WIFI_PASS</code> 改成你的 2.4&nbsp;GHz 熱點名稱與密碼）。上傳後按 RST，從序列埠監控視窗（速率 <code>115200</code>）記下板子印出的網址，用瀏覽器打開，先把鏡頭對準鋪好白紙的桌面，等兩秒後點網頁上的「<b>自動白平衡：關（固定顏色）</b>」，避免手或色紙進出時整個畫面變色。</li>
+<li><b>用電腦鏡頭</b>：不用燒錄，後面的 <code>--source</code> 填 <code>0</code> 即可。</li>
+</ul>
+<details class="fold">
+<summary><span>程式：color_cam.ino（<span class="nw">ESP32-CAM</span>）</span></summary>
+<div class="fold-body">
+<!-- code:esp32cam/color_cam/color_cam.ino -->
+<div class="code" data-lang="ino">
+<div class="code-bar"><span><span class="code-name">color_cam.ino</span><span class="code-lines">326 行</span></span><button class="copy" type="button" aria-label="複製 color_cam.ino">複製</button></div>
+<pre tabindex="0"><code data-lang="ino"><span class="c">// 範例：色彩辨識用的相機（串流、拍照，再加上白平衡、曝光的設定網址）</span>
+<span class="c">// 開發板選「AI Thinker ESP32-CAM」，序列埠監控視窗的速率選 115200</span>
+<span class="c">// 燒錄前先改 WIFI_SSID、WIFI_PASS；只能連 2.4 GHz 的 Wi-Fi</span>
+<span class="c">// 開機後序列埠會印出板子的 IP，例如 192.168.1.23：</span>
+<span class="c">//   http://192.168.1.23/                        瀏覽器看即時畫面</span>
+<span class="c">//   http://192.168.1.23/capture                 拍一張 JPEG（Python 用這個）</span>
+<span class="c">//   http://192.168.1.23:81/stream               連續畫面（同時只能一個人看）</span>
+<span class="c">//   http://192.168.1.23/status                  目前的白平衡、曝光、增益設定（JSON）</span>
+<span class="c">//   http://192.168.1.23/control?var=awb&amp;val=0   改一項設定，例如關掉自動白平衡</span>
+<span class="c">//   http://192.168.1.23/control?var=red_led&amp;val=1  點亮背面紅燈（0 關燈，警報回饋用）</span>
+<span class="c">// 開機時白平衡、曝光、增益都是自動的：先看看燈光一變，顏色會怎麼跑</span>
+<span class="c">// 這些網址沒有密碼，連到同一個 Wi-Fi 的人都打得開，也都改得了設定</span>
+
+<span class="k">#include</span> <span class="s">"esp_camera.h"</span>
+<span class="k">#include</span> <span class="s">"esp_http_server.h"</span>
+<span class="k">#include</span> &lt;<span class="t">WiFi</span>.h&gt;
+
+<span class="k">const</span> <span class="t">char</span> *<span class="n">WIFI_SSID</span> = <span class="s">"你的 Wi-Fi 名稱"</span>;
+<span class="k">const</span> <span class="t">char</span> *<span class="n">WIFI_PASS</span> = <span class="s">"你的 Wi-Fi 密碼"</span>;
+
+<span class="k">const</span> framesize_t <span class="n">FRAME_SIZE</span> = <span class="n">FRAMESIZE_VGA</span>;  <span class="c">// 640×480；要更順可以改 FRAMESIZE_QVGA（320×240）</span>
+<span class="k">const</span> <span class="t">int</span> <span class="n">JPEG_QUALITY</span> = <span class="n">12</span>;                   <span class="c">// 10–63，數字越小畫質越好、檔案越大</span>
+<span class="k">const</span> <span class="t">int</span> <span class="n">RED_LED</span> = <span class="n">33</span>;                        <span class="c">// 背面紅色 LED，LOW 亮：亮著代表沒連上 Wi-Fi（或警報打開）</span>
+<span class="k">const</span> <span class="t">int</span> <span class="n">FLASH_LED</span> = <span class="n">4</span>;                       <span class="c">// 閃光燈，這個範例不用，保持關閉</span>
+<span class="t">bool</span> redLedOn = <span class="n">false</span>;                         <span class="c">// 背面紅燈目前是否由 /control 點亮（預設滅）</span>
+
+<span class="c">// AI Thinker ESP32-CAM 的相機腳位（和官方範例 camera_pins.h 的 CAMERA_MODEL_AI_THINKER 相同）</span>
+<span class="k">#define</span> <span class="n">PWDN_GPIO_NUM</span>  <span class="n">32</span>
+<span class="k">#define</span> <span class="n">RESET_GPIO_NUM</span> -<span class="n">1</span>
+<span class="k">#define</span> <span class="n">XCLK_GPIO_NUM</span>  <span class="n">0</span>
+<span class="k">#define</span> <span class="n">SIOD_GPIO_NUM</span>  <span class="n">26</span>
+<span class="k">#define</span> <span class="n">SIOC_GPIO_NUM</span>  <span class="n">27</span>
+<span class="k">#define</span> <span class="n">Y9_GPIO_NUM</span>    <span class="n">35</span>
+<span class="k">#define</span> <span class="n">Y8_GPIO_NUM</span>    <span class="n">34</span>
+<span class="k">#define</span> <span class="n">Y7_GPIO_NUM</span>    <span class="n">39</span>
+<span class="k">#define</span> <span class="n">Y6_GPIO_NUM</span>    <span class="n">36</span>
+<span class="k">#define</span> <span class="n">Y5_GPIO_NUM</span>    <span class="n">21</span>
+<span class="k">#define</span> <span class="n">Y4_GPIO_NUM</span>    <span class="n">19</span>
+<span class="k">#define</span> <span class="n">Y3_GPIO_NUM</span>    <span class="n">18</span>
+<span class="k">#define</span> <span class="n">Y2_GPIO_NUM</span>    <span class="n">5</span>
+<span class="k">#define</span> <span class="n">VSYNC_GPIO_NUM</span> <span class="n">25</span>
+<span class="k">#define</span> <span class="n">HREF_GPIO_NUM</span>  <span class="n">23</span>
+<span class="k">#define</span> <span class="n">PCLK_GPIO_NUM</span>  <span class="n">22</span>
+
+<span class="k">#define</span> <span class="n">BOUNDARY</span> <span class="s">"frame"</span>
+
+<span class="c">// 首頁：一張串流圖、常用控制按鈕與狀態列</span>
+<span class="k">const</span> <span class="t">char</span> <span class="n">INDEX_HTML</span>[] = R<span class="s">"html(&lt;!doctype html&gt;</span>
+&lt;html lang=<span class="s">"zh-Hant"</span>&gt;&lt;head&gt;&lt;meta charset=<span class="s">"utf-8"</span>&gt;
+&lt;meta name=<span class="s">"viewport"</span> content=<span class="s">"width=device-width, initial-scale=1"</span>&gt;&lt;title&gt;<span class="n">ESP32</span>-<span class="n">CAM</span>&lt;/title&gt;
+&lt;style&gt;body{margin:<span class="n">0</span>;padding:<span class="n">8</span>px;background:#<span class="n">111</span>;color:#eee;font-family:sans-serif;text-align:center}img{max-width:<span class="n">100</span>%}a{color:#f9a}.row{display:flex;flex-wrap:wrap;gap:<span class="n">6</span>px;justify-content:center;margin:<span class="n">8</span>px <span class="n">0</span>}button{padding:<span class="n">6</span>px <span class="n">10</span>px;border:<span class="n">1</span>px solid #<span class="n">555</span>;border-radius:<span class="n">6</span>px;background:#<span class="n">262626</span>;color:#eee;cursor:pointer}button:hover{background:#<span class="n">3</span>a3a3a}#st{font-size:<span class="n">12</span>px;color:#bbb;<span class="t">word</span>-<span class="k">break</span>:<span class="k">break</span>-all}&lt;/style&gt;
+&lt;/head&gt;&lt;body&gt;&lt;img id=<span class="s">"v"</span> alt=<span class="s">"即時畫面"</span>&gt;&lt;p&gt;&lt;a href=<span class="s">"/capture"</span>&gt;拍一張&lt;/a&gt;　&lt;a href=<span class="s">"/status"</span>&gt;目前設定&lt;/a&gt;&lt;/p&gt;
+&lt;div <span class="k">class</span>=<span class="s">"row"</span>&gt;
+  &lt;button onclick=<span class="s">"ctl('awb',1)"</span>&gt;自動白平衡：開&lt;/button&gt;&lt;button onclick=<span class="s">"ctl('awb',0)"</span>&gt;自動白平衡：關（固定顏色）&lt;/button&gt;
+  &lt;button onclick=<span class="s">"ctl('aec',1)"</span>&gt;自動曝光：開&lt;/button&gt;&lt;button onclick=<span class="s">"ctl('aec',0)"</span>&gt;自動曝光：關&lt;/button&gt;
+  &lt;button onclick=<span class="s">"ctl('red_led',1)"</span>&gt;背面紅燈：亮&lt;/button&gt;&lt;button onclick=<span class="s">"ctl('red_led',0)"</span>&gt;背面紅燈：滅&lt;/button&gt;
+&lt;/div&gt;&lt;p id=<span class="s">"st"</span>&gt;讀取狀態中…&lt;/p&gt;
+&lt;script&gt;
+document.<span class="f">getElementById</span>(<span class="s">"v"</span>).src=<span class="s">"http://"</span>+location.hostname+<span class="s">":81/stream"</span>;
+async function <span class="f">load</span>(){try{<span class="k">const</span> r=await <span class="f">fetch</span>(<span class="s">"/status"</span>),s=await r.<span class="f">json</span>();document.<span class="f">getElementById</span>(<span class="s">"st"</span>).textContent=`<span class="n">AWB</span>:${s.awb} | <span class="n">AEC</span>:${s.aec} (now:${s.aec_now}) | <span class="n">AGC</span>:${s.agc} | 紅燈:${s.red_led}`;}<span class="f">catch</span>(e){document.<span class="f">getElementById</span>(<span class="s">"st"</span>).textContent=<span class="s">"無法讀取 /status"</span>;}}
+async function <span class="f">ctl</span>(k,v){try{await <span class="f">fetch</span>(<span class="s">"/control?var="</span>+k+<span class="s">"&amp;val="</span>+v);<span class="f">load</span>();}<span class="f">catch</span>(e){document.<span class="f">getElementById</span>(<span class="s">"st"</span>).textContent=<span class="s">"設定失敗"</span>;}}
+<span class="f">load</span>();
+&lt;/script&gt;&lt;/body&gt;&lt;/html&gt;)html<span class="s">";</span>
+
+httpd_handle_t webServer = <span class="n">NULL</span>;     <span class="c">// 80 埠：首頁、拍照、設定</span>
+httpd_handle_t streamServer = <span class="n">NULL</span>;  <span class="c">// 81 埠：串流</span>
+
+<span class="t">bool</span> <span class="f">initCamera</span>() {
+  camera_config_t c = {};
+  c.ledc_channel = <span class="n">LEDC_CHANNEL_0</span>;
+  c.ledc_timer = <span class="n">LEDC_TIMER_0</span>;
+  c.pin_d0 = <span class="n">Y2_GPIO_NUM</span>;
+  c.pin_d1 = <span class="n">Y3_GPIO_NUM</span>;
+  c.pin_d2 = <span class="n">Y4_GPIO_NUM</span>;
+  c.pin_d3 = <span class="n">Y5_GPIO_NUM</span>;
+  c.pin_d4 = <span class="n">Y6_GPIO_NUM</span>;
+  c.pin_d5 = <span class="n">Y7_GPIO_NUM</span>;
+  c.pin_d6 = <span class="n">Y8_GPIO_NUM</span>;
+  c.pin_d7 = <span class="n">Y9_GPIO_NUM</span>;
+  c.pin_xclk = <span class="n">XCLK_GPIO_NUM</span>;
+  c.pin_pclk = <span class="n">PCLK_GPIO_NUM</span>;
+  c.pin_vsync = <span class="n">VSYNC_GPIO_NUM</span>;
+  c.pin_href = <span class="n">HREF_GPIO_NUM</span>;
+  c.pin_sccb_sda = <span class="n">SIOD_GPIO_NUM</span>;
+  c.pin_sccb_scl = <span class="n">SIOC_GPIO_NUM</span>;
+  c.pin_pwdn = <span class="n">PWDN_GPIO_NUM</span>;
+  c.pin_reset = <span class="n">RESET_GPIO_NUM</span>;
+  c.xclk_freq_hz = <span class="n">20000000</span>;
+  c.pixel_format = <span class="n">PIXFORMAT_JPEG</span>;     <span class="c">// 相機直接輸出 JPEG</span>
+  c.frame_size = <span class="n">FRAME_SIZE</span>;
+  c.jpeg_quality = <span class="n">JPEG_QUALITY</span>;
+  c.fb_count = <span class="n">2</span>;                      <span class="c">// 兩個畫面緩衝區，放在 PSRAM</span>
+  c.fb_location = <span class="n">CAMERA_FB_IN_PSRAM</span>;
+  c.grab_mode = <span class="n">CAMERA_GRAB_LATEST</span>;    <span class="c">// 永遠拿最新的畫面</span>
+  esp_err_t err = <span class="f">esp_camera_init</span>(&amp;c);
+  <span class="k">if</span> (err != <span class="n">ESP_OK</span>) {
+    <span class="t">Serial</span>.<span class="f">printf</span>(<span class="s">"相機啟動失敗：0x%x（排線沒插好，或開發板選錯）\n"</span>, err);
+    <span class="k">return</span> <span class="n">false</span>;
+  }
+  <span class="k">return</span> <span class="n">true</span>;
+}
+
+<span class="c">// 每個回應都加上這兩行：瀏覽器、Python 不要用舊的快取；別的網頁也能讀</span>
+<span class="t">void</span> <span class="f">addCommonHeaders</span>(httpd_req_t *req) {
+  <span class="f">httpd_resp_set_hdr</span>(req, <span class="s">"Cache-Control"</span>, <span class="s">"no-store"</span>);
+  <span class="f">httpd_resp_set_hdr</span>(req, <span class="s">"Access-Control-Allow-Origin"</span>, <span class="s">"*"</span>);
+}
+
+esp_err_t <span class="f">sendText</span>(httpd_req_t *req, <span class="k">const</span> <span class="t">char</span> *status, <span class="k">const</span> <span class="t">char</span> *text) {
+  <span class="f">httpd_resp_set_status</span>(req, status);
+  <span class="f">httpd_resp_set_type</span>(req, <span class="s">"text/plain; charset=utf-8"</span>);
+  <span class="f">addCommonHeaders</span>(req);
+  <span class="k">return</span> <span class="f">httpd_resp_send</span>(req, text, <span class="n">HTTPD_RESP_USE_STRLEN</span>);
+}
+
+<span class="c">// http://IP/</span>
+esp_err_t <span class="f">indexHandler</span>(httpd_req_t *req) {
+  <span class="f">httpd_resp_set_type</span>(req, <span class="s">"text/html; charset=utf-8"</span>);
+  <span class="k">return</span> <span class="f">httpd_resp_send</span>(req, <span class="n">INDEX_HTML</span>, <span class="n">HTTPD_RESP_USE_STRLEN</span>);
+}
+
+<span class="c">// http://IP/capture：回傳一張 JPEG</span>
+esp_err_t <span class="f">captureHandler</span>(httpd_req_t *req) {
+  camera_fb_t *fb = <span class="f">esp_camera_fb_get</span>();
+  <span class="k">if</span> (!fb) {
+    <span class="f">httpd_resp_send_500</span>(req);
+    <span class="k">return</span> <span class="n">ESP_FAIL</span>;
+  }
+  <span class="f">httpd_resp_set_type</span>(req, <span class="s">"image/jpeg"</span>);
+  <span class="f">addCommonHeaders</span>(req);
+  esp_err_t res = <span class="f">httpd_resp_send</span>(req, (<span class="k">const</span> <span class="t">char</span> *)fb-&gt;buf, fb-&gt;len);
+  <span class="f">esp_camera_fb_return</span>(fb);
+  <span class="k">return</span> res;
+}
+
+<span class="c">// 能改的設定：名稱、最小值、最大值（範圍照 esp32-camera 的 sensor.h）</span>
+<span class="k">struct</span> <span class="t">Control</span> {
+  <span class="k">const</span> <span class="t">char</span> *name;
+  <span class="t">int</span> minVal;
+  <span class="t">int</span> maxVal;
+};
+<span class="k">const</span> <span class="t">Control</span> <span class="n">CONTROLS</span>[] = {
+  {<span class="s">"awb"</span>, <span class="n">0</span>, <span class="n">1</span>},          <span class="c">// 自動白平衡</span>
+  {<span class="s">"awb_gain"</span>, <span class="n">0</span>, <span class="n">1</span>},     <span class="c">// 自動白平衡增益</span>
+  {<span class="s">"wb_mode"</span>, <span class="n">0</span>, <span class="n">4</span>},      <span class="c">// 白平衡模式：0 自動、1 晴天、2 陰天、3 辦公室、4 居家</span>
+  {<span class="s">"aec"</span>, <span class="n">0</span>, <span class="n">1</span>},          <span class="c">// 自動曝光</span>
+  {<span class="s">"aec_value"</span>, <span class="n">0</span>, <span class="n">1200</span>}, <span class="c">// 手動曝光時間（aec 關掉才有用）</span>
+  {<span class="s">"ae_level"</span>, -<span class="n">2</span>, <span class="n">2</span>},    <span class="c">// 自動曝光的亮暗偏好</span>
+  {<span class="s">"agc"</span>, <span class="n">0</span>, <span class="n">1</span>},          <span class="c">// 自動增益</span>
+  {<span class="s">"agc_gain"</span>, <span class="n">0</span>, <span class="n">30</span>},    <span class="c">// 手動增益（agc 關掉才有用）</span>
+  {<span class="s">"saturation"</span>, -<span class="n">2</span>, <span class="n">2</span>},  <span class="c">// 飽和度</span>
+  {<span class="s">"red_led"</span>, <span class="n">0</span>, <span class="n">1</span>},      <span class="c">// 背面紅燈：1 亮、0 滅</span>
+};
+
+<span class="c">// 依名稱呼叫對應的函式，成功回傳 0</span>
+<span class="t">int</span> <span class="f">applyControl</span>(sensor_t *s, <span class="k">const</span> <span class="t">char</span> *name, <span class="t">int</span> val) {
+  <span class="k">if</span> (!<span class="f">strcmp</span>(name, <span class="s">"awb"</span>)) <span class="k">return</span> s-&gt;<span class="f">set_whitebal</span>(s, val);
+  <span class="k">if</span> (!<span class="f">strcmp</span>(name, <span class="s">"awb_gain"</span>)) <span class="k">return</span> s-&gt;<span class="f">set_awb_gain</span>(s, val);
+  <span class="k">if</span> (!<span class="f">strcmp</span>(name, <span class="s">"wb_mode"</span>)) <span class="k">return</span> s-&gt;<span class="f">set_wb_mode</span>(s, val);
+  <span class="k">if</span> (!<span class="f">strcmp</span>(name, <span class="s">"aec"</span>)) <span class="k">return</span> s-&gt;<span class="f">set_exposure_ctrl</span>(s, val);
+  <span class="k">if</span> (!<span class="f">strcmp</span>(name, <span class="s">"aec_value"</span>)) <span class="k">return</span> s-&gt;<span class="f">set_aec_value</span>(s, val);
+  <span class="k">if</span> (!<span class="f">strcmp</span>(name, <span class="s">"ae_level"</span>)) <span class="k">return</span> s-&gt;<span class="f">set_ae_level</span>(s, val);
+  <span class="k">if</span> (!<span class="f">strcmp</span>(name, <span class="s">"agc"</span>)) <span class="k">return</span> s-&gt;<span class="f">set_gain_ctrl</span>(s, val);
+  <span class="k">if</span> (!<span class="f">strcmp</span>(name, <span class="s">"agc_gain"</span>)) <span class="k">return</span> s-&gt;<span class="f">set_agc_gain</span>(s, val);
+  <span class="k">if</span> (!<span class="f">strcmp</span>(name, <span class="s">"saturation"</span>)) <span class="k">return</span> s-&gt;<span class="f">set_saturation</span>(s, val);
+  <span class="k">if</span> (!<span class="f">strcmp</span>(name, <span class="s">"red_led"</span>)) {
+    redLedOn = (val != <span class="n">0</span>);
+    <span class="f">digitalWrite</span>(<span class="n">RED_LED</span>, redLedOn ? <span class="n">LOW</span> : <span class="n">HIGH</span>);
+    <span class="k">return</span> <span class="n">0</span>;
+  }
+  <span class="k">return</span> -<span class="n">1</span>;
+}
+
+<span class="c">// http://IP/control?var=名稱&amp;val=整數：改一項相機設定</span>
+esp_err_t <span class="f">controlHandler</span>(httpd_req_t *req) {
+  <span class="t">char</span> query[<span class="n">64</span>], name[<span class="n">24</span>], value[<span class="n">12</span>];
+  <span class="k">if</span> (<span class="f">httpd_req_get_url_query_str</span>(req, query, <span class="k">sizeof</span>(query)) != <span class="n">ESP_OK</span> ||
+      <span class="f">httpd_query_key_value</span>(query, <span class="s">"var"</span>, name, <span class="k">sizeof</span>(name)) != <span class="n">ESP_OK</span> ||
+      <span class="f">httpd_query_key_value</span>(query, <span class="s">"val"</span>, value, <span class="k">sizeof</span>(value)) != <span class="n">ESP_OK</span>) {
+    <span class="k">return</span> <span class="f">sendText</span>(req, <span class="s">"400 Bad Request"</span>, <span class="s">"要有 var 和 val，例如 /control?var=awb&amp;val=0"</span>);
+  }
+
+  <span class="k">const</span> <span class="t">Control</span> *ctrl = <span class="n">NULL</span>;
+  <span class="k">for</span> (<span class="k">const</span> <span class="t">Control</span> &amp;c : <span class="n">CONTROLS</span>) {
+    <span class="k">if</span> (!<span class="f">strcmp</span>(name, c.name)) ctrl = &amp;c;
+  }
+  <span class="k">if</span> (!ctrl) <span class="k">return</span> <span class="f">sendText</span>(req, <span class="s">"400 Bad Request"</span>, <span class="s">"不認得這個設定名稱"</span>);
+
+  <span class="c">// val 必須整串都是整數，而且在範圍內</span>
+  <span class="t">char</span> *end;
+  <span class="t">long</span> val = <span class="f">strtol</span>(value, &amp;end, <span class="n">10</span>);
+  <span class="k">if</span> (end == value || *end != <span class="s">'\0'</span> || val &lt; ctrl-&gt;minVal || val &gt; ctrl-&gt;maxVal) {
+    <span class="t">char</span> msg[<span class="n">64</span>];
+    <span class="f">snprintf</span>(msg, <span class="k">sizeof</span>(msg), <span class="s">"%s 的值要是 %d 到 %d 的整數"</span>, ctrl-&gt;name, ctrl-&gt;minVal, ctrl-&gt;maxVal);
+    <span class="k">return</span> <span class="f">sendText</span>(req, <span class="s">"400 Bad Request"</span>, msg);
+  }
+
+  sensor_t *s = <span class="f">esp_camera_sensor_get</span>();
+  <span class="k">if</span> (<span class="f">applyControl</span>(s, ctrl-&gt;name, (<span class="t">int</span>)val) != <span class="n">0</span>) {
+    <span class="k">return</span> <span class="f">sendText</span>(req, <span class="s">"500 Internal Server Error"</span>, <span class="s">"相機沒有接受這個設定"</span>);
+  }
+  <span class="t">Serial</span>.<span class="f">printf</span>(<span class="s">"設定 %s = %ld\n"</span>, ctrl-&gt;name, val);
+  <span class="k">return</span> <span class="f">sendText</span>(req, <span class="s">"200 OK"</span>, <span class="s">"ok"</span>);
+}
+
+<span class="c">// 從感測器暫存器讀出「現在」的曝光時間（只有 OV2640）</span>
+<span class="c">// status.aec_value 只記得上次手動設定的值，自動曝光時不會跟著變；</span>
+<span class="c">// 這裡直接讀暫存器 REG45、AEC、REG04 拼起來（0x1xx 代表感測器那一組暫存器）</span>
+<span class="t">int</span> <span class="f">readExposureNow</span>(sensor_t *s) {
+  <span class="k">if</span> (s-&gt;id.<span class="n">PID</span> != <span class="n">OV2640_PID</span>) <span class="k">return</span> -<span class="n">1</span>;
+  <span class="t">int</span> high = s-&gt;<span class="f">get_reg</span>(s, <span class="n">0x145</span>, <span class="n">0x3F</span>);
+  <span class="t">int</span> mid = s-&gt;<span class="f">get_reg</span>(s, <span class="n">0x110</span>, <span class="n">0xFF</span>);
+  <span class="t">int</span> low = s-&gt;<span class="f">get_reg</span>(s, <span class="n">0x104</span>, <span class="n">0x03</span>);
+  <span class="k">if</span> (high &lt; <span class="n">0</span> || mid &lt; <span class="n">0</span> || low &lt; <span class="n">0</span>) <span class="k">return</span> -<span class="n">1</span>;
+  <span class="k">return</span> (high &lt;&lt; <span class="n">10</span>) | (mid &lt;&lt; <span class="n">2</span>) | low;
+}
+
+<span class="c">// http://IP/status：目前的設定，JSON 格式</span>
+esp_err_t <span class="f">statusHandler</span>(httpd_req_t *req) {
+  sensor_t *s = <span class="f">esp_camera_sensor_get</span>();
+  camera_status_t &amp;st = s-&gt;status;
+  <span class="t">char</span> json[<span class="n">256</span>];
+  <span class="f">snprintf</span>(json, <span class="k">sizeof</span>(json),
+           <span class="s">"{\"awb\":%u,\"awb_gain\":%u,\"wb_mode\":%u,"</span>
+           <span class="s">"\"aec\":%u,\"aec_value\":%u,\"ae_level\":%d,"</span>
+           <span class="s">"\"agc\":%u,\"agc_gain\":%u,\"saturation\":%d,"</span>
+           <span class="s">"\"aec_now\":%d,\"red_led\":%u}"</span>,
+           st.awb, st.awb_gain, st.wb_mode,
+           st.aec, st.aec_value, st.ae_level,
+           st.agc, st.agc_gain, st.saturation,
+           <span class="f">readExposureNow</span>(s), redLedOn ? <span class="n">1</span> : <span class="n">0</span>);
+  <span class="f">httpd_resp_set_type</span>(req, <span class="s">"application/json"</span>);
+  <span class="f">addCommonHeaders</span>(req);
+  <span class="k">return</span> <span class="f">httpd_resp_send</span>(req, json, <span class="n">HTTPD_RESP_USE_STRLEN</span>);
+}
+
+<span class="c">// http://IP:81/stream：一張接一張送 JPEG，直到對方關掉</span>
+esp_err_t <span class="f">streamHandler</span>(httpd_req_t *req) {
+  <span class="f">httpd_resp_set_type</span>(req, <span class="s">"multipart/x-mixed-replace;boundary="</span> <span class="n">BOUNDARY</span>);
+  <span class="f">addCommonHeaders</span>(req);
+  <span class="t">char</span> head[<span class="n">80</span>];
+  <span class="k">while</span> (<span class="n">true</span>) {
+    camera_fb_t *fb = <span class="f">esp_camera_fb_get</span>();
+    <span class="k">if</span> (!fb) <span class="k">return</span> <span class="n">ESP_FAIL</span>;
+    <span class="t">int</span> n = <span class="f">snprintf</span>(head, <span class="k">sizeof</span>(head),
+                     <span class="s">"\r\n--"</span> <span class="n">BOUNDARY</span> <span class="s">"\r\nContent-Type: image/jpeg\r\nContent-Length: %u\r\n\r\n"</span>, fb-&gt;len);
+    esp_err_t res = <span class="f">httpd_resp_send_chunk</span>(req, head, n);
+    <span class="k">if</span> (res == <span class="n">ESP_OK</span>) res = <span class="f">httpd_resp_send_chunk</span>(req, (<span class="k">const</span> <span class="t">char</span> *)fb-&gt;buf, fb-&gt;len);
+    <span class="f">esp_camera_fb_return</span>(fb);
+    <span class="k">if</span> (res != <span class="n">ESP_OK</span>) <span class="k">return</span> res;  <span class="c">// 瀏覽器或 Python 關掉了</span>
+  }
+}
+
+<span class="t">void</span> <span class="f">startServers</span>() {
+  httpd_config_t config = <span class="f">HTTPD_DEFAULT_CONFIG</span>();
+  httpd_uri_t indexUri = {.uri = <span class="s">"/"</span>, .method = <span class="n">HTTP_GET</span>, .handler = indexHandler, .user_ctx = <span class="n">NULL</span>};
+  httpd_uri_t captureUri = {.uri = <span class="s">"/capture"</span>, .method = <span class="n">HTTP_GET</span>, .handler = captureHandler, .user_ctx = <span class="n">NULL</span>};
+  httpd_uri_t controlUri = {.uri = <span class="s">"/control"</span>, .method = <span class="n">HTTP_GET</span>, .handler = controlHandler, .user_ctx = <span class="n">NULL</span>};
+  httpd_uri_t statusUri = {.uri = <span class="s">"/status"</span>, .method = <span class="n">HTTP_GET</span>, .handler = statusHandler, .user_ctx = <span class="n">NULL</span>};
+  httpd_uri_t streamUri = {.uri = <span class="s">"/stream"</span>, .method = <span class="n">HTTP_GET</span>, .handler = streamHandler, .user_ctx = <span class="n">NULL</span>};
+
+  <span class="k">if</span> (<span class="f">httpd_start</span>(&amp;webServer, &amp;config) == <span class="n">ESP_OK</span>) {
+    <span class="f">httpd_register_uri_handler</span>(webServer, &amp;indexUri);
+    <span class="f">httpd_register_uri_handler</span>(webServer, &amp;captureUri);
+    <span class="f">httpd_register_uri_handler</span>(webServer, &amp;controlUri);
+    <span class="f">httpd_register_uri_handler</span>(webServer, &amp;statusUri);
+  }
+  <span class="c">// 串流會一直佔著伺服器，所以另外開一個在 81 埠</span>
+  config.server_port += <span class="n">1</span>;
+  config.ctrl_port += <span class="n">1</span>;
+  <span class="k">if</span> (<span class="f">httpd_start</span>(&amp;streamServer, &amp;config) == <span class="n">ESP_OK</span>) {
+    <span class="f">httpd_register_uri_handler</span>(streamServer, &amp;streamUri);
+  }
+}
+
+<span class="t">void</span> <span class="f">setup</span>() {
+  <span class="t">Serial</span>.<span class="f">begin</span>(<span class="n">115200</span>);
+  <span class="f">pinMode</span>(<span class="n">RED_LED</span>, <span class="n">OUTPUT</span>);
+  <span class="f">digitalWrite</span>(<span class="n">RED_LED</span>, <span class="n">LOW</span>);
+  <span class="f">pinMode</span>(<span class="n">FLASH_LED</span>, <span class="n">OUTPUT</span>);
+  <span class="f">digitalWrite</span>(<span class="n">FLASH_LED</span>, <span class="n">LOW</span>);
+
+  <span class="k">if</span> (!<span class="f">initCamera</span>()) {
+    <span class="k">while</span> (<span class="n">true</span>) <span class="f">delay</span>(<span class="n">1000</span>);  <span class="c">// 相機壞了就停在這裡，紅燈一直亮</span>
+  }
+
+  <span class="t">WiFi</span>.<span class="f">mode</span>(<span class="n">WIFI_STA</span>);
+  <span class="t">WiFi</span>.<span class="f">setSleep</span>(<span class="n">false</span>);  <span class="c">// 關掉 Wi-Fi 省電模式，畫面延遲比較小</span>
+  <span class="t">WiFi</span>.<span class="f">begin</span>(<span class="n">WIFI_SSID</span>, <span class="n">WIFI_PASS</span>);
+  <span class="t">Serial</span>.<span class="f">print</span>(<span class="s">"連線 Wi-Fi"</span>);
+  <span class="t">unsigned</span> <span class="t">long</span> start = <span class="f">millis</span>();
+  <span class="k">while</span> (<span class="t">WiFi</span>.<span class="f">status</span>() != <span class="n">WL_CONNECTED</span>) {
+    <span class="k">if</span> (<span class="f">millis</span>() - start &gt; <span class="n">20000</span>) {
+      <span class="t">Serial</span>.<span class="f">println</span>(<span class="s">"\n連不上 Wi-Fi：檢查名稱、密碼，以及是不是 2.4 GHz。5 秒後重新開機"</span>);
+      <span class="f">delay</span>(<span class="n">5000</span>);
+      <span class="n">ESP</span>.<span class="f">restart</span>();
+    }
+    <span class="f">delay</span>(<span class="n">500</span>);
+    <span class="t">Serial</span>.<span class="f">print</span>(<span class="s">"."</span>);
+  }
+  <span class="f">digitalWrite</span>(<span class="n">RED_LED</span>, <span class="n">HIGH</span>);
+
+  <span class="f">startServers</span>();
+  <span class="t">String</span> ip = <span class="t">WiFi</span>.<span class="f">localIP</span>().<span class="f">toString</span>();
+  <span class="t">Serial</span>.<span class="f">println</span>();
+  <span class="t">Serial</span>.<span class="f">println</span>(<span class="s">"即時畫面：http://"</span> + ip + <span class="s">"/"</span>);
+  <span class="t">Serial</span>.<span class="f">println</span>(<span class="s">"拍一張：  http://"</span> + ip + <span class="s">"/capture"</span>);
+  <span class="t">Serial</span>.<span class="f">println</span>(<span class="s">"串流：    http://"</span> + ip + <span class="s">":81/stream"</span>);
+  <span class="t">Serial</span>.<span class="f">println</span>(<span class="s">"目前設定：http://"</span> + ip + <span class="s">"/status"</span>);
+}
+
+<span class="t">void</span> <span class="f">loop</span>() {
+  <span class="c">// 網頁伺服器在背景執行，這裡只顯示 Wi-Fi 狀態</span>
+  <span class="k">static</span> <span class="t">bool</span> wasConnected = <span class="n">true</span>;
+  <span class="t">bool</span> connected = <span class="t">WiFi</span>.<span class="f">status</span>() == <span class="n">WL_CONNECTED</span>;
+  <span class="k">if</span> (connected != wasConnected) {
+    <span class="k">if</span> (connected) {
+      <span class="t">Serial</span>.<span class="f">println</span>(<span class="s">"Wi-Fi 重新連上了，IP："</span> + <span class="t">WiFi</span>.<span class="f">localIP</span>().<span class="f">toString</span>());  <span class="c">// IP 可能和之前不同</span>
+    } <span class="k">else</span> {
+      <span class="t">Serial</span>.<span class="f">println</span>(<span class="s">"Wi-Fi 斷線，自動重連中"</span>);
+    }
+    <span class="f">digitalWrite</span>(<span class="n">RED_LED</span>, connected ? (redLedOn ? <span class="n">LOW</span> : <span class="n">HIGH</span>) : <span class="n">LOW</span>);
+    wasConnected = connected;
+  }
+  <span class="f">delay</span>(<span class="n">1000</span>);
+}
+</code></pre>
+</div>
+<!-- /code -->
+</div>
+</details>
+<p class="ex-h">取樣兩種顏色</p>
+<p>專案資料夾裡需要有<a href="color.html#step1">色彩辨識</a>講義的 <code>color_camera.py</code>、<code>color_pick.py</code>、<code>color_track.py</code>。還沒取樣過 <code>yellow</code> 和 <code>pink</code> 的話，在專案資料夾的終端機執行下面兩行，對著白紙上的兩張便利貼各點選幾下取樣，按 <code>S</code> 存檔、按 <code>Q</code> 結束（IP 換成你的板子，電腦鏡頭填 <code>0</code>）：</p>
+<div class="code" data-lang="sh">
+<div class="code-bar"><span class="code-name">終端機</span><button class="copy" type="button" aria-label="複製 uv run color_pick.py --source http://192">複製</button></div>
+<pre tabindex="0"><code data-lang="sh"><span class="f">uv</span> run color_pick.py <span class="n">--source</span> http://192.168.1.23/capture <span class="n">--name</span> yellow
+<span class="f">uv</span> run color_pick.py <span class="n">--source</span> http://192.168.1.23/capture <span class="n">--name</span> pink</code></pre>
+</div>
+<details class="fold">
+<summary><span><span class="tag">教學</span>用課程面板操作</span></summary>
+<div class="fold-body">
+<p>打開桌面的「<code>1_啟動 SkillLab 課程面板</code>」：</p>
+<ol class="prose">
+<li>若還沒燒錄，在第 1 區點「開啟範例 2：色彩相機」上傳程式。</li>
+<li>在第 2 區輸入板子 IP，點「<b>測試連線 &amp; 儲存</b>」，看到綠字連上後，點一下「<b>鎖定白平衡 (AWB 關)</b>」。</li>
+<li>在第 3 區選 <code>yellow</code> 點「<b>步驟 2｜取樣便利貼顏色</b>」，在 <code>image</code> 視窗點便利貼後按 <code>S</code> 存檔、按 <code>Q</code> 關閉；接著改選 <code>pink</code> 再取樣一次。面板右上角會顯示「已取樣顏色：yellow、pink」。</li>
+</ol>
+</div>
+</details>
+<p class="ex-h">完成標準</p>
+<p>打開 <code>color.json</code> 看得到 <code>yellow</code> 和 <code>pink</code> 兩組數字；執行 <code>color_track.py</code> 時，兩張便利貼都能穩定框出來，而且背景的白紙不會被選進去。</p>
+<details class="fold">
+<summary>常見問題</summary>
+<div class="fold-body">
+<ul class="prose">
+<li><b>白紙邊緣或木紋桌一直被選進 yellow</b>：鏡頭拍到太多木頭桌面時，調高 <code>yellow</code> 的 <code>S min</code>；或移動白紙讓它蓋住鏡頭裡的桌面。</li>
+<li><b>手一伸過去，整張畫面突然變藍或變黃</b>：自動白平衡還開著。打開板子首頁點「自動白平衡：關（固定顏色）」，關掉後若顏色偏了，重新跑一次 <code>color_pick.py</code> 取樣。</li>
+</ul>
+</div>
+</details>
+</article>
+<article class="ex" id="step2" aria-labelledby="step2-h">
+<p class="ex-no">步驟 2</p>
+<h3 id="step2-h">佈置桌面格位並框出偵測區</h3>
+<p class="ex-tags"><span class="kind">Python</span></p>
+<p class="ex-goal"><b>目標</b>：固定好鏡頭和白紙格位，在畫面上拉出對應的左右兩格，放好物品時兩格都顯示綠框 <code>OK</code>。</p>
+<p class="ex-h">佈置桌面</p>
+<ol class="prose">
+<li>在 A4 白紙上用黑色簽字筆畫出左、右兩個大方框（間隔留約兩指寬，框比便利貼大一圈），用一小段膠帶把白紙四角貼在桌上，避免拿放物品時紙張滑動。</li>
+<li>用萬用黏土或紙膠帶把插在底板上的 <span class="nw">ESP32-CAM</span> 貼在水壺或馬克杯側面，讓鏡頭斜對著白紙，確認兩格都完整落在畫面裡。</li>
+<li>把貼好黃色便利貼的物品放進左格、粉紅色便利貼的物品放進右格（便利貼朝向鏡頭，不要被手指或陰影蓋住）。</li>
+</ol>
+<p class="ex-h">設定檔與程式</p>
+<p>在專案資料夾建立（或合併進既有的）<code>config.json</code>，再把下面的主程式存成 <code>color_slot.py</code>：</p>
+<!-- code:python/slot.config.example.json name=config.json -->
+<div class="code" data-lang="json">
+<div class="code-bar"><span><span class="code-name">config.json</span><span class="code-lines">19 行</span></span><button class="copy" type="button" aria-label="複製 config.json">複製</button></div>
+<pre tabindex="0"><code data-lang="json">{
+  <span class="a">"slot"</span>: {
+    <span class="a">"team"</span>: <span class="s">"Team 01"</span>,
+    <span class="a">"source"</span>: <span class="s">"0"</span>,
+    <span class="a">"min_area"</span>: <span class="n">800</span>,
+    <span class="a">"denoise"</span>: <span class="n">5</span>,
+    <span class="a">"confirm_frames"</span>: <span class="n">3</span>,
+    <span class="a">"timeout_seconds"</span>: <span class="n">10</span>,
+    <span class="a">"cooldown_seconds"</span>: <span class="n">30</span>,
+    <span class="a">"sound"</span>: <span class="n">true</span>,
+    <span class="a">"slots"</span>: [
+      {<span class="a">"label"</span>: <span class="s">"Left"</span>, <span class="a">"color"</span>: <span class="s">"yellow"</span>, <span class="a">"box"</span>: [<span class="n">0.06</span>, <span class="n">0.22</span>, <span class="n">0.40</span>, <span class="n">0.58</span>]},
+      {<span class="a">"label"</span>: <span class="s">"Right"</span>, <span class="a">"color"</span>: <span class="s">"pink"</span>, <span class="a">"box"</span>: [<span class="n">0.54</span>, <span class="n">0.22</span>, <span class="n">0.40</span>, <span class="n">0.58</span>]}
+    ]
+  },
+  <span class="a">"discord"</span>: {
+    <span class="a">"webhook_url"</span>: <span class="s">"https://discord.com/api/webhooks/貼上你的網址"</span>
+  }
+}
+</code></pre>
+</div>
+<!-- /code -->
+<!-- code:python/color_slot.py -->
+<div class="code" data-lang="py">
+<div class="code-bar"><span><span class="code-name">color_slot.py</span><span class="code-lines">552 行</span></span><button class="copy" type="button" aria-label="複製 color_slot.py">複製</button></div>
+<pre tabindex="0"><code data-lang="py"><span class="s">"""
+微專題：簡易物件歸位偵測系統
+依 color.json 的顏色範圍與 config.json 的格位設定，偵測物品是否歸位、借出倒數、逾時或放錯格位。
+執行：uv run color_slot.py [--source 來源] [--config config.json] [--colors color.json] [--no-window]
+  --source     0：電腦鏡頭；http://ESP32-CAM的IP/capture 或 :81/stream；圖片或影片檔
+               沒指定時會讀取 config.json 裡的 slot.source（預設 0）
+  --config     系統設定檔，預設同資料夾的 config.json
+  --colors     顏色範圍檔（由 color_pick.py 產生），預設同資料夾的 color.json
+  --no-window  不開視窗，只在終端機印事件，按 Ctrl+C 結束
+按鍵（有視窗時）：
+  1～9：選取要重畫的格位（再用滑鼠左鍵拖曳框選）；S：儲存格位回 config.json；
+  B：切換提示音開關；Q 或 Esc：結束。
+需要套件：opencv-python、numpy、requests；同資料夾要有 color_camera.py、color_track.py。
+"""</span>
+
+<span class="k">import</span> argparse
+<span class="k">import</span> copy
+<span class="k">import</span> json
+<span class="k">import</span> math
+<span class="k">import</span> sys
+<span class="k">import</span> threading
+<span class="k">import</span> time
+<span class="k">from</span> datetime <span class="k">import</span> datetime
+<span class="k">from</span> pathlib <span class="k">import</span> <span class="t">Path</span>
+
+<span class="k">import</span> cv2
+<span class="k">import</span> requests
+
+<span class="k">from</span> color_camera <span class="k">import</span> <span class="t">Source</span>, add_source_args, camera_base
+<span class="k">from</span> color_track <span class="k">import</span> box_color, detect, load_colors
+
+<span class="c"># 視窗標題用英文：中文標題在 Windows 上可能變成亂碼</span>
+<span class="n">WIN</span> = <span class="s">"slot"</span>
+<span class="n">DEFAULT_CONFIG</span> = <span class="t">Path</span>(__file__).<span class="f">with_name</span>(<span class="s">"config.json"</span>)
+<span class="n">EXAMPLE_CONFIG</span> = <span class="t">Path</span>(__file__).<span class="f">with_name</span>(<span class="s">"slot.config.example.json"</span>)
+<span class="n">DEFAULT_COLORS</span> = <span class="t">Path</span>(__file__).<span class="f">with_name</span>(<span class="s">"color.json"</span>)
+<span class="n">WEBHOOK_PLACEHOLDER</span> = <span class="s">"https://discord.com/api/webhooks/貼上你的網址"</span>
+
+<span class="n">SNAPSHOT_SIZE</span> = <span class="n">800</span>  <span class="c"># Discord 截圖長邊上限（像素）</span>
+<span class="n">FAIL_REMIND</span> = <span class="n">10</span>     <span class="c"># 拿不到畫面時，每幾秒提醒一次，避免洗版</span>
+
+<span class="n">DEFAULTS</span> = {
+    <span class="s">"team"</span>: <span class="s">"Team 01"</span>,
+    <span class="s">"source"</span>: <span class="s">"0"</span>,
+    <span class="s">"min_area"</span>: <span class="n">800</span>,
+    <span class="s">"denoise"</span>: <span class="n">5</span>,
+    <span class="s">"confirm_frames"</span>: <span class="n">3</span>,
+    <span class="s">"timeout_seconds"</span>: <span class="n">10</span>,
+    <span class="s">"cooldown_seconds"</span>: <span class="n">30</span>,
+    <span class="s">"sound"</span>: <span class="n">True</span>,
+    <span class="s">"slots"</span>: [
+        {<span class="s">"label"</span>: <span class="s">"Left"</span>, <span class="s">"color"</span>: <span class="s">"yellow"</span>, <span class="s">"box"</span>: [<span class="n">0.06</span>, <span class="n">0.22</span>, <span class="n">0.40</span>, <span class="n">0.58</span>]},
+        {<span class="s">"label"</span>: <span class="s">"Right"</span>, <span class="s">"color"</span>: <span class="s">"pink"</span>, <span class="s">"box"</span>: [<span class="n">0.54</span>, <span class="n">0.22</span>, <span class="n">0.40</span>, <span class="n">0.58</span>]},
+    ],
+}
+
+<span class="n">STATE_STYLE</span> = {
+    <span class="s">"OK"</span>: ((<span class="n">40</span>, <span class="n">200</span>, <span class="n">60</span>), <span class="n">2</span>),
+    <span class="s">"MISSING"</span>: ((<span class="n">0</span>, <span class="n">180</span>, <span class="n">255</span>), <span class="n">2</span>),
+    <span class="s">"OVERDUE"</span>: ((<span class="n">30</span>, <span class="n">30</span>, <span class="n">230</span>), <span class="n">4</span>),
+    <span class="s">"WRONG"</span>: ((<span class="n">180</span>, <span class="n">30</span>, <span class="n">230</span>), <span class="n">4</span>),
+}
+
+
+<span class="k">def</span> <span class="f">clock</span>() -&gt; <span class="t">str</span>:
+    <span class="k">return</span> datetime.<span class="f">now</span>().<span class="f">strftime</span>(<span class="s">"%H:%M:%S"</span>)
+
+
+<span class="c"># ---------- 設定讀寫 ----------</span>
+
+<span class="k">def</span> <span class="f">load_slot_config</span>(path: <span class="t">Path</span>):
+    <span class="s">"""讀取設定檔（找不到時退回 slot.config.example.json 或內建預設），回傳 (slot_cfg, webhook)。"""</span>
+    raw = {}
+    <span class="k">if</span> path.<span class="f">exists</span>():
+        <span class="k">try</span>:
+            raw = json.<span class="f">loads</span>(path.<span class="f">read_text</span>(encoding=<span class="s">"utf-8"</span>))
+        <span class="k">except</span> json.<span class="t">JSONDecodeError</span> <span class="k">as</span> e:
+            <span class="k">raise</span> <span class="t">SystemExit</span>(<span class="s">f"{</span>path<span class="s">} 格式錯誤：{</span>e<span class="s">}"</span>)
+    <span class="k">elif</span> <span class="n">EXAMPLE_CONFIG</span>.<span class="f">exists</span>():
+        <span class="f">print</span>(<span class="s">f"找不到 {</span>path.name<span class="s">}，先用 {</span>EXAMPLE_CONFIG.name<span class="s">} 的預設設定啟動。"</span>)
+        <span class="k">try</span>:
+            raw = json.<span class="f">loads</span>(<span class="n">EXAMPLE_CONFIG</span>.<span class="f">read_text</span>(encoding=<span class="s">"utf-8"</span>))
+        <span class="k">except</span> json.<span class="t">JSONDecodeError</span> <span class="k">as</span> e:
+            <span class="k">raise</span> <span class="t">SystemExit</span>(<span class="s">f"{</span>EXAMPLE_CONFIG<span class="s">} 格式錯誤：{</span>e<span class="s">}"</span>)
+    <span class="k">else</span>:
+        <span class="f">print</span>(<span class="s">f"找不到 {</span>path.name<span class="s">}，先用內建預設設定啟動。"</span>)
+
+    slot_cfg = copy.<span class="f">deepcopy</span>(<span class="n">DEFAULTS</span>)
+    user_slot = raw.<span class="f">get</span>(<span class="s">"slot"</span>)
+    <span class="k">if</span> <span class="f">isinstance</span>(user_slot, <span class="t">dict</span>):
+        slot_cfg.<span class="f">update</span>(user_slot)
+    <span class="k">if</span> <span class="k">not</span> slot_cfg.<span class="f">get</span>(<span class="s">"slots"</span>):
+        slot_cfg[<span class="s">"slots"</span>] = copy.<span class="f">deepcopy</span>(<span class="n">DEFAULTS</span>[<span class="s">"slots"</span>])
+
+    webhook = <span class="t">str</span>(raw.<span class="f">get</span>(<span class="s">"discord"</span>, {}).<span class="f">get</span>(<span class="s">"webhook_url"</span>) <span class="k">or</span> <span class="s">""</span>).<span class="f">strip</span>()
+    <span class="k">if</span> webhook <span class="k">in</span> (<span class="s">""</span>, <span class="n">WEBHOOK_PLACEHOLDER</span>):
+        webhook = <span class="n">None</span>
+    <span class="k">return</span> slot_cfg, webhook
+
+
+<span class="k">def</span> <span class="f">save_slots_to_config</span>(path: <span class="t">Path</span>, slots):
+    <span class="s">"""把格位清單存回設定檔，保留檔案裡的其他欄位（team、discord 等）。"""</span>
+    <span class="k">if</span> path.<span class="f">exists</span>():
+        <span class="k">try</span>:
+            data = json.<span class="f">loads</span>(path.<span class="f">read_text</span>(encoding=<span class="s">"utf-8"</span>))
+        <span class="k">except</span> json.<span class="t">JSONDecodeError</span> <span class="k">as</span> e:
+            <span class="k">raise</span> <span class="t">SystemExit</span>(<span class="s">f"{</span>path<span class="s">} 格式錯誤，無法儲存：{</span>e<span class="s">}"</span>)
+    <span class="k">elif</span> <span class="n">EXAMPLE_CONFIG</span>.<span class="f">exists</span>():
+        data = json.<span class="f">loads</span>(<span class="n">EXAMPLE_CONFIG</span>.<span class="f">read_text</span>(encoding=<span class="s">"utf-8"</span>))
+    <span class="k">else</span>:
+        data = {
+            <span class="s">"slot"</span>: copy.<span class="f">deepcopy</span>(<span class="n">DEFAULTS</span>),
+            <span class="s">"discord"</span>: {<span class="s">"webhook_url"</span>: <span class="n">WEBHOOK_PLACEHOLDER</span>},
+        }
+    data.<span class="f">setdefault</span>(<span class="s">"slot"</span>, {})[<span class="s">"slots"</span>] = copy.<span class="f">deepcopy</span>(slots)
+    path.<span class="f">write_text</span>(json.<span class="f">dumps</span>(data, ensure_ascii=<span class="n">False</span>, indent=<span class="n">2</span>) + <span class="s">"\n"</span>, encoding=<span class="s">"utf-8"</span>)
+
+
+<span class="c"># ---------- 格位幾何與偵測 ----------</span>
+
+<span class="k">def</span> <span class="f">slot_rect</span>(box, frame_w: <span class="t">int</span>, frame_h: <span class="t">int</span>):
+    <span class="s">"""將 [x, y, w, h] 轉為像素座標 (x, y, w, h)；小於等於 1 視為相對比例，大於 1 視為像素。"""</span>
+    bx, by, bw, bh = (<span class="t">float</span>(v) <span class="k">for</span> v <span class="k">in</span> box)
+    <span class="k">if</span> <span class="f">max</span>(bx, by, bw, bh) &lt;= <span class="n">1.0</span>:
+        x = <span class="f">round</span>(bx * frame_w)
+        y = <span class="f">round</span>(by * frame_h)
+        w = <span class="f">round</span>(bw * frame_w)
+        h = <span class="f">round</span>(bh * frame_h)
+    <span class="k">else</span>:
+        x, y, w, h = <span class="f">round</span>(bx), <span class="f">round</span>(by), <span class="f">round</span>(bw), <span class="f">round</span>(bh)
+    <span class="k">return</span> x, y, <span class="f">max</span>(<span class="n">1</span>, w), <span class="f">max</span>(<span class="n">1</span>, h)
+
+
+<span class="k">def</span> <span class="f">point_in_rect</span>(point, rect) -&gt; <span class="t">bool</span>:
+    cx, cy = point
+    x, y, w, h = rect
+    <span class="k">return</span> x &lt;= cx &lt;= x + w <span class="k">and</span> y &lt;= cy &lt;= y + h
+
+
+<span class="k">def</span> <span class="f">observe_slot</span>(slot, rect, found):
+    <span class="s">"""判斷單張畫面中該格位的狀態：('ok', None)、('wrong', 顏色) 或 ('missing', None)。"""</span>
+    target = slot[<span class="s">"color"</span>]
+    <span class="k">for</span> blob <span class="k">in</span> found.<span class="f">get</span>(target, []):
+        <span class="k">if</span> <span class="f">point_in_rect</span>(blob[<span class="s">"center"</span>], rect):
+            <span class="k">return</span> <span class="s">"ok"</span>, <span class="n">None</span>
+
+    best_wrong = <span class="n">None</span>
+    best_area = -<span class="n">1</span>
+    <span class="k">for</span> cname, blobs <span class="k">in</span> found.<span class="f">items</span>():
+        <span class="k">if</span> cname == target:
+            <span class="k">continue</span>
+        <span class="k">for</span> blob <span class="k">in</span> blobs:
+            <span class="k">if</span> <span class="f">point_in_rect</span>(blob[<span class="s">"center"</span>], rect) <span class="k">and</span> blob[<span class="s">"area"</span>] &gt; best_area:
+                best_wrong = cname
+                best_area = blob[<span class="s">"area"</span>]
+    <span class="k">if</span> best_wrong <span class="k">is</span> <span class="k">not</span> <span class="n">None</span>:
+        <span class="k">return</span> <span class="s">"wrong"</span>, best_wrong
+    <span class="k">return</span> <span class="s">"missing"</span>, <span class="n">None</span>
+
+
+<span class="k">class</span> <span class="t">SlotTracker</span>:
+    <span class="s">"""維護單一格位的狀態機、防彈跳計數與通知冷卻。"""</span>
+
+    <span class="k">def</span> <span class="f">__init__</span>(self, slot: <span class="t">dict</span>):
+        self.slot = slot
+        self.state = <span class="s">"OK"</span>
+        self.missing_since = <span class="n">None</span>
+        self.wrong_color = <span class="n">None</span>
+        self.obs_kind = <span class="n">None</span>
+        self.obs_count = <span class="n">0</span>
+        self.last_notify = <span class="n">None</span>
+
+    <span class="k">def</span> <span class="f">update</span>(self, kind: <span class="t">str</span>, wcolor, now: <span class="t">float</span>, confirm_frames: <span class="t">int</span>, timeout_seconds: <span class="t">float</span>):
+        <span class="s">"""更新一幀觀測結果；若有警報觸發，回傳 (事件類型, 中文說明)，否則回傳 None。"""</span>
+        <span class="k">if</span> kind == self.obs_kind:
+            self.obs_count += <span class="n">1</span>
+        <span class="k">else</span>:
+            self.obs_kind = kind
+            self.obs_count = <span class="n">1</span>
+
+        label = self.slot[<span class="s">"label"</span>]
+        color = self.slot[<span class="s">"color"</span>]
+        alarm = <span class="n">None</span>
+
+        <span class="k">if</span> self.obs_count &gt;= confirm_frames:
+            <span class="k">if</span> kind == <span class="s">"missing"</span>:
+                <span class="k">if</span> self.state <span class="k">in</span> (<span class="s">"OK"</span>, <span class="s">"WRONG"</span>):
+                    self.state = <span class="s">"MISSING"</span>
+                    self.missing_since = now
+                    self.wrong_color = <span class="n">None</span>
+                    <span class="f">print</span>(<span class="s">f"{</span>clock()<span class="s">} [{</span>label<span class="s">}] {</span>color<span class="s">} 拿走了，開始倒數 {</span>timeout_seconds:g<span class="s">} 秒"</span>)
+            <span class="k">elif</span> kind == <span class="s">"wrong"</span>:
+                <span class="k">if</span> self.state != <span class="s">"WRONG"</span> <span class="k">or</span> self.wrong_color != wcolor:
+                    was_wrong = self.state == <span class="s">"WRONG"</span>
+                    self.state = <span class="s">"WRONG"</span>
+                    self.missing_since = <span class="n">None</span>
+                    self.wrong_color = wcolor
+                    <span class="f">print</span>(<span class="s">f"{</span>clock()<span class="s">} [{</span>label<span class="s">}] 放錯了！應放 {</span>color<span class="s">}，卻放成 {</span>wcolor<span class="s">}"</span>)
+                    <span class="k">if</span> <span class="k">not</span> was_wrong:
+                        alarm = (<span class="s">"WRONG"</span>, <span class="s">f"放錯顏色（應放 {</span>color<span class="s">}，卻放成 {</span>wcolor<span class="s">}）"</span>)
+            <span class="k">elif</span> kind == <span class="s">"ok"</span>:
+                <span class="k">if</span> self.state != <span class="s">"OK"</span>:
+                    self.state = <span class="s">"OK"</span>
+                    self.missing_since = <span class="n">None</span>
+                    self.wrong_color = <span class="n">None</span>
+                    <span class="f">print</span>(<span class="s">f"{</span>clock()<span class="s">} [{</span>label<span class="s">}] {</span>color<span class="s">} 已歸位"</span>)
+
+        <span class="k">if</span> self.state == <span class="s">"MISSING"</span> <span class="k">and</span> self.missing_since <span class="k">is</span> <span class="k">not</span> <span class="n">None</span>:
+            <span class="k">if</span> now - self.missing_since &gt;= timeout_seconds:
+                self.state = <span class="s">"OVERDUE"</span>
+                <span class="f">print</span>(<span class="s">f"{</span>clock()<span class="s">} [{</span>label<span class="s">}] {</span>color<span class="s">} 逾時未歸位！（超過 {</span>timeout_seconds:g<span class="s">} 秒）"</span>)
+                alarm = (<span class="s">"OVERDUE"</span>, <span class="s">f"逾時未歸位（應放 {</span>color<span class="s">}，已超過 {</span>timeout_seconds:g<span class="s">} 秒）"</span>)
+
+        <span class="k">return</span> alarm
+
+
+<span class="c"># ---------- 系統輸出：聲音、紅燈、Discord ----------</span>
+
+<span class="k">def</span> <span class="f">_beep_worker</span>():
+    <span class="k">try</span>:
+        <span class="k">if</span> sys.platform == <span class="s">"win32"</span>:
+            <span class="k">import</span> winsound
+            winsound.<span class="t">Beep</span>(<span class="n">1000</span>, <span class="n">250</span>)
+        <span class="k">else</span>:
+            <span class="f">print</span>(<span class="s">"\a"</span>, end=<span class="s">""</span>, flush=<span class="n">True</span>)
+    <span class="k">except</span> <span class="t">Exception</span>:
+        <span class="k">pass</span>
+
+
+<span class="k">def</span> <span class="f">trigger_beep</span>():
+    threading.<span class="t">Thread</span>(target=_beep_worker, daemon=<span class="n">True</span>).<span class="f">start</span>()
+
+
+<span class="k">def</span> <span class="f">_led_worker</span>(url: <span class="t">str</span>):
+    <span class="k">try</span>:
+        requests.<span class="f">get</span>(url, timeout=<span class="n">2</span>, proxies={<span class="s">"http"</span>: <span class="n">None</span>, <span class="s">"https"</span>: <span class="n">None</span>})
+    <span class="k">except</span> requests.<span class="t">RequestException</span>:
+        <span class="k">pass</span>
+
+
+<span class="k">def</span> <span class="f">set_red_led</span>(base_url: <span class="t">str</span>, on: <span class="t">bool</span>, background: <span class="t">bool</span> = <span class="n">True</span>):
+    url = <span class="s">f"{</span>base_url<span class="s">}/control?var=red_led&amp;val={</span>1 if on else 0<span class="s">}"</span>
+    <span class="k">if</span> background:
+        t = threading.<span class="t">Thread</span>(target=_led_worker, args=(url,), daemon=<span class="n">True</span>)
+        t.<span class="f">start</span>()
+        <span class="k">return</span> t
+    <span class="f">_led_worker</span>(url)
+    <span class="k">return</span> <span class="n">None</span>
+
+
+<span class="k">def</span> <span class="f">why</span>(error) -&gt; <span class="t">str</span>:
+    <span class="k">if</span> <span class="f">isinstance</span>(error, requests.<span class="t">Timeout</span>):
+        <span class="k">return</span> <span class="s">"等太久沒有回應（timed out）"</span>
+    <span class="k">if</span> <span class="f">isinstance</span>(error, requests.<span class="t">ConnectionError</span>):
+        <span class="k">return</span> <span class="s">"連不上（Connection refused，或網路不通）"</span>
+    <span class="k">return</span> <span class="t">str</span>(error)
+
+
+<span class="k">def</span> <span class="f">send_discord</span>(url: <span class="t">str</span>, text: <span class="t">str</span>, image) -&gt; <span class="t">bool</span>:
+    <span class="s">"""發送 Discord Webhook 訊息並附上縮圖 JPEG。"""</span>
+    h, w = image.shape[:<span class="n">2</span>]
+    scale = <span class="n">SNAPSHOT_SIZE</span> / <span class="f">max</span>(h, w)
+    <span class="k">if</span> scale &lt; <span class="n">1</span>:
+        image = cv2.<span class="f">resize</span>(image, (<span class="f">round</span>(w * scale), <span class="f">round</span>(h * scale)), interpolation=cv2.<span class="n">INTER_AREA</span>)
+    jpeg = cv2.<span class="f">imencode</span>(<span class="s">".jpg"</span>, image, [cv2.<span class="n">IMWRITE_JPEG_QUALITY</span>, <span class="n">80</span>])[<span class="n">1</span>].<span class="f">tobytes</span>()
+    data = {<span class="s">"payload_json"</span>: json.<span class="f">dumps</span>({<span class="s">"content"</span>: text[:<span class="n">2000</span>]}, ensure_ascii=<span class="n">False</span>)}
+    files = {<span class="s">"files[0]"</span>: (<span class="s">"snapshot.jpg"</span>, jpeg, <span class="s">"image/jpeg"</span>)}
+    <span class="k">try</span>:
+        response = requests.<span class="f">post</span>(url, data=data, files=files, timeout=<span class="n">15</span>)
+    <span class="k">except</span> requests.<span class="t">RequestException</span> <span class="k">as</span> error:
+        <span class="f">print</span>(<span class="s">f"  Discord 連線失敗：{</span>why(error)<span class="s">}"</span>)
+        <span class="k">return</span> <span class="n">False</span>
+    code = response.status_code
+    <span class="k">if</span> code <span class="k">in</span> (<span class="n">200</span>, <span class="n">204</span>):
+        <span class="f">print</span>(<span class="s">"  已發到 Discord"</span>)
+        <span class="k">return</span> <span class="n">True</span>
+    <span class="k">if</span> code == <span class="n">429</span>:
+        <span class="k">try</span>:
+            wait = response.<span class="f">json</span>().<span class="f">get</span>(<span class="s">"retry_after"</span>, <span class="s">"?"</span>)
+        <span class="k">except</span> <span class="t">ValueError</span>:
+            wait = <span class="s">"?"</span>
+        <span class="f">print</span>(<span class="s">f"  發太快被限流，請等 {</span>wait<span class="s">} 秒"</span>)
+        <span class="k">return</span> <span class="n">False</span>
+    <span class="f">print</span>(<span class="s">f"  Discord 回應 {</span>code<span class="s">}：{</span>response.text[:200]<span class="s">}"</span>)
+    <span class="k">return</span> <span class="n">False</span>
+
+
+<span class="c"># ---------- 畫面繪製與滑鼠 ----------</span>
+
+<span class="k">def</span> <span class="f">put_outlined_text</span>(img, text: <span class="t">str</span>, pos, scale: <span class="t">float</span>, color, thick: <span class="t">int</span>):
+    <span class="s">"""先畫黑色粗字當外框，再畫彩色字，讓字在任何背景上都清楚。"""</span>
+    <span class="k">for</span> c, t <span class="k">in</span> (((<span class="n">0</span>, <span class="n">0</span>, <span class="n">0</span>), thick + <span class="n">2</span>), (color, thick)):
+        cv2.<span class="f">putText</span>(img, text, pos, cv2.<span class="n">FONT_HERSHEY_SIMPLEX</span>, scale, c, t, cv2.<span class="n">LINE_AA</span>)
+
+
+<span class="k">def</span> <span class="f">slot_label_text</span>(tracker: <span class="t">SlotTracker</span>, now: <span class="t">float</span>, timeout_seconds: <span class="t">float</span>) -&gt; <span class="t">str</span>:
+    label = tracker.slot[<span class="s">"label"</span>]
+    color = tracker.slot[<span class="s">"color"</span>]
+    st = tracker.state
+    <span class="k">if</span> st == <span class="s">"OK"</span>:
+        <span class="k">return</span> <span class="s">f"{</span>label<span class="s">} [{</span>color<span class="s">}]: OK"</span>
+    <span class="k">if</span> st == <span class="s">"MISSING"</span>:
+        rem = <span class="f">max</span>(<span class="n">0.0</span>, timeout_seconds - (now - tracker.missing_since))
+        <span class="k">return</span> <span class="s">f"{</span>label<span class="s">} [{</span>color<span class="s">}]: MISSING {</span>rem:.1f<span class="s">}s"</span>
+    <span class="k">if</span> st == <span class="s">"OVERDUE"</span>:
+        over = <span class="f">max</span>(<span class="n">0.0</span>, now - tracker.missing_since - timeout_seconds)
+        <span class="k">return</span> <span class="s">f"{</span>label<span class="s">} [{</span>color<span class="s">}]: TIME UP! (+{</span>over:.0f<span class="s">}s)"</span>
+    <span class="k">return</span> <span class="s">f"{</span>label<span class="s">} [{</span>color<span class="s">}]: WRONG ({</span>tracker.wrong_color<span class="s">})!"</span>
+
+
+<span class="k">def</span> <span class="f">draw_scene</span>(frame, found, colors, trackers, rects, now, timeout_seconds, mouse_state, sound_enabled):
+    out = frame.<span class="f">copy</span>()
+    h, w = out.shape[:<span class="n">2</span>]
+
+    <span class="c"># 先畫偵測到的色塊細框與中心點</span>
+    <span class="k">for</span> cname, blobs <span class="k">in</span> found.<span class="f">items</span>():
+        bgr = <span class="f">box_color</span>(colors[cname])
+        <span class="k">for</span> b <span class="k">in</span> blobs:
+            bx, by, bw, bh = b[<span class="s">"box"</span>]
+            cv2.<span class="f">rectangle</span>(out, (bx, by), (bx + bw, by + bh), bgr, <span class="n">1</span>)
+            cv2.<span class="f">circle</span>(out, b[<span class="s">"center"</span>], <span class="n">4</span>, (<span class="n">0</span>, <span class="n">0</span>, <span class="n">255</span>), -<span class="n">1</span>)
+            <span class="f">put_outlined_text</span>(out, cname, (bx, <span class="f">max</span>(<span class="n">16</span>, by - <span class="n">5</span>)), <span class="n">0.5</span>, bgr, <span class="n">1</span>)
+
+    <span class="c"># 畫每個格位外框與狀態標籤</span>
+    <span class="k">for</span> tracker, (x, y, rw, rh) <span class="k">in</span> <span class="f">zip</span>(trackers, rects):
+        bgr, thick = <span class="n">STATE_STYLE</span>[tracker.state]
+        cv2.<span class="f">rectangle</span>(out, (x, y), (x + rw, y + rh), bgr, thick)
+        text = <span class="f">slot_label_text</span>(tracker, now, timeout_seconds)
+        <span class="f">put_outlined_text</span>(out, text, (<span class="f">max</span>(<span class="n">4</span>, x), <span class="f">max</span>(<span class="n">22</span>, y - <span class="n">8</span>)), <span class="n">0.65</span>, bgr, <span class="n">2</span>)
+
+    <span class="c"># 正在拖曳框選時畫預覽框</span>
+    <span class="k">if</span> mouse_state[<span class="s">"dragging"</span>] <span class="k">and</span> mouse_state[<span class="s">"start"</span>] <span class="k">and</span> mouse_state[<span class="s">"cur"</span>]:
+        x1, y1 = mouse_state[<span class="s">"start"</span>]
+        x2, y2 = mouse_state[<span class="s">"cur"</span>]
+        cv2.<span class="f">rectangle</span>(out, (x1, y1), (x2, y2), (<span class="n">255</span>, <span class="n">255</span>, <span class="n">0</span>), <span class="n">2</span>)
+
+    <span class="c"># 底部操作提示</span>
+    <span class="k">if</span> mouse_state[<span class="s">"editing"</span>] <span class="k">is</span> <span class="k">not</span> <span class="n">None</span>:
+        hint = <span class="s">f"Drag mouse for Slot {</span>mouse_state['editing'] + 1<span class="s">}..."</span>
+    <span class="k">else</span>:
+        keys = <span class="s">"1/2"</span> <span class="k">if</span> <span class="f">len</span>(trackers) &lt;= <span class="n">2</span> <span class="k">else</span> <span class="s">f"1-{</span>len(trackers)<span class="s">}"</span>
+        snd = <span class="s">"ON"</span> <span class="k">if</span> sound_enabled <span class="k">else</span> <span class="s">"OFF"</span>
+        hint = <span class="s">f"{</span>keys<span class="s">}:Set Box  S:Save  B:Sound({</span>snd<span class="s">})  Q:Quit"</span>
+    <span class="f">put_outlined_text</span>(out, hint, (<span class="n">10</span>, <span class="f">max</span>(<span class="n">24</span>, h - <span class="n">12</span>)), <span class="n">0.55</span>, (<span class="n">255</span>, <span class="n">255</span>, <span class="n">255</span>), <span class="n">1</span>)
+    <span class="k">return</span> out
+
+
+<span class="k">def</span> <span class="f">make_mouse_callback</span>(mouse_state, slots):
+    <span class="k">def</span> <span class="f">on_mouse</span>(event, x, y, flags, param):
+        idx = mouse_state[<span class="s">"editing"</span>]
+        <span class="k">if</span> idx <span class="k">is</span> <span class="n">None</span>:
+            <span class="k">return</span>
+        fw, fh = mouse_state[<span class="s">"frame_size"</span>]
+        <span class="k">if</span> fw &lt;= <span class="n">0</span> <span class="k">or</span> fh &lt;= <span class="n">0</span>:
+            <span class="k">return</span>
+        <span class="k">if</span> event == cv2.<span class="n">EVENT_LBUTTONDOWN</span>:
+            mouse_state[<span class="s">"dragging"</span>] = <span class="n">True</span>
+            mouse_state[<span class="s">"start"</span>] = (x, y)
+            mouse_state[<span class="s">"cur"</span>] = (x, y)
+        <span class="k">elif</span> event == cv2.<span class="n">EVENT_MOUSEMOVE</span> <span class="k">and</span> mouse_state[<span class="s">"dragging"</span>]:
+            mouse_state[<span class="s">"cur"</span>] = (x, y)
+        <span class="k">elif</span> event == cv2.<span class="n">EVENT_LBUTTONUP</span> <span class="k">and</span> mouse_state[<span class="s">"dragging"</span>]:
+            mouse_state[<span class="s">"dragging"</span>] = <span class="n">False</span>
+            x1, x2 = <span class="f">sorted</span>((<span class="f">max</span>(<span class="n">0</span>, <span class="f">min</span>(fw, mouse_state[<span class="s">"start"</span>][<span class="n">0</span>])), <span class="f">max</span>(<span class="n">0</span>, <span class="f">min</span>(fw, x))))
+            y1, y2 = <span class="f">sorted</span>((<span class="f">max</span>(<span class="n">0</span>, <span class="f">min</span>(fh, mouse_state[<span class="s">"start"</span>][<span class="n">1</span>])), <span class="f">max</span>(<span class="n">0</span>, <span class="f">min</span>(fh, y))))
+            <span class="k">if</span> x2 - x1 &gt;= <span class="n">10</span> <span class="k">and</span> y2 - y1 &gt;= <span class="n">10</span>:
+                slots[idx][<span class="s">"box"</span>] = [
+                    <span class="f">round</span>(x1 / fw, <span class="n">4</span>),
+                    <span class="f">round</span>(y1 / fh, <span class="n">4</span>),
+                    <span class="f">round</span>((x2 - x1) / fw, <span class="n">4</span>),
+                    <span class="f">round</span>((y2 - y1) / fh, <span class="n">4</span>),
+                ]
+                <span class="f">print</span>(<span class="s">f"已更新第 {</span>idx + 1<span class="s">} 格（{</span>slots[idx]['label']<span class="s">}）位置，按 S 可儲存到設定檔。"</span>)
+                mouse_state[<span class="s">"editing"</span>] = <span class="n">None</span>
+            <span class="k">else</span>:
+                <span class="f">print</span>(<span class="s">"框選範圍太小，請再拖曳一次。"</span>)
+
+    <span class="k">return</span> on_mouse
+
+
+<span class="k">def</span> <span class="f">pressed_quit_key</span>(show: <span class="t">bool</span>, ms: <span class="t">int</span>) -&gt; <span class="t">int</span>:
+    <span class="k">if</span> <span class="k">not</span> show:
+        time.<span class="f">sleep</span>(ms / <span class="n">1000</span>)
+        <span class="k">return</span> -<span class="n">1</span>
+    <span class="k">return</span> cv2.<span class="f">waitKey</span>(ms) &amp; <span class="n">0xFF</span>
+
+
+<span class="c"># ---------- 主程式 ----------</span>
+
+<span class="k">def</span> <span class="f">main</span>():
+    parser = argparse.<span class="t">ArgumentParser</span>(description=<span class="s">"簡易物件歸位偵測系統"</span>)
+    <span class="f">add_source_args</span>(parser)
+    parser.<span class="f">set_defaults</span>(source=<span class="n">None</span>)
+    parser.<span class="f">add_argument</span>(<span class="s">"--config"</span>, default=<span class="t">str</span>(<span class="n">DEFAULT_CONFIG</span>), help=<span class="s">"設定檔路徑，預設 config.json"</span>)
+    parser.<span class="f">add_argument</span>(<span class="s">"--colors"</span>, default=<span class="t">str</span>(<span class="n">DEFAULT_COLORS</span>), help=<span class="s">"顏色範圍檔，預設 color.json"</span>)
+    parser.<span class="f">add_argument</span>(<span class="s">"--no-window"</span>, action=<span class="s">"store_true"</span>, help=<span class="s">"不開視窗，按 Ctrl+C 結束"</span>)
+    parser.<span class="f">add_argument</span>(<span class="s">"--max-frames"</span>, type=<span class="t">int</span>, default=<span class="n">None</span>, help=argparse.<span class="n">SUPPRESS</span>)
+    args = parser.<span class="f">parse_args</span>()
+
+    config_path = <span class="t">Path</span>(args.config)
+    slot_cfg, webhook = <span class="f">load_slot_config</span>(config_path)
+    slots = slot_cfg[<span class="s">"slots"</span>]
+
+    colors = <span class="f">load_colors</span>(args.colors)
+    missing_colors = [c <span class="k">for</span> c <span class="k">in</span> <span class="t">dict</span>.<span class="f">fromkeys</span>(s[<span class="s">"color"</span>] <span class="k">for</span> s <span class="k">in</span> slots) <span class="k">if</span> c <span class="k">not</span> <span class="k">in</span> colors]
+    <span class="k">if</span> missing_colors:
+        names = <span class="s">"、"</span>.<span class="f">join</span>(missing_colors)
+        cmds = <span class="s">" / "</span>.<span class="f">join</span>(<span class="s">f"color_pick.py --name {</span>c<span class="s">}"</span> <span class="k">for</span> c <span class="k">in</span> missing_colors)
+        <span class="k">raise</span> <span class="t">SystemExit</span>(
+            <span class="s">f"{</span>args.colors<span class="s">} 裡缺少格位需要的顏色：{</span>names<span class="s">}。\n"</span>
+            <span class="s">f"請先執行 color_pick.py 取樣並存檔（例如：{</span>cmds<span class="s">}）。"</span>
+        )
+
+    source = args.source <span class="k">if</span> args.source <span class="k">is</span> <span class="k">not</span> <span class="n">None</span> <span class="k">else</span> <span class="t">str</span>(slot_cfg.<span class="f">get</span>(<span class="s">"source"</span>, <span class="s">"0"</span>))
+    team = <span class="t">str</span>(slot_cfg.<span class="f">get</span>(<span class="s">"team"</span>, <span class="s">"Team 01"</span>))
+    min_area = <span class="t">int</span>(slot_cfg[<span class="s">"min_area"</span>])
+    denoise_size = <span class="t">int</span>(slot_cfg[<span class="s">"denoise"</span>])
+    confirm_frames = <span class="f">max</span>(<span class="n">1</span>, <span class="t">int</span>(slot_cfg[<span class="s">"confirm_frames"</span>]))
+    timeout_seconds = <span class="f">max</span>(<span class="n">0.0</span>, <span class="t">float</span>(slot_cfg[<span class="s">"timeout_seconds"</span>]))
+    cooldown_seconds = <span class="f">max</span>(<span class="n">0.0</span>, <span class="t">float</span>(slot_cfg[<span class="s">"cooldown_seconds"</span>]))
+    sound_enabled = <span class="t">bool</span>(slot_cfg[<span class="s">"sound"</span>])
+    show = <span class="k">not</span> args.no_window
+
+    src = <span class="t">Source</span>(<span class="t">str</span>(source), args.size, args.backend)
+    base_url = <span class="f">camera_base</span>(<span class="t">str</span>(source)) <span class="k">if</span> src.kind == <span class="s">"ESP32-CAM"</span> <span class="k">else</span> <span class="n">None</span>
+
+    <span class="k">if</span> webhook <span class="k">is</span> <span class="n">None</span>:
+        <span class="f">print</span>(<span class="s">"discord.webhook_url 還沒填：只在終端機印出事件，不發 Discord 通知。"</span>)
+    slot_desc = <span class="s">"、"</span>.<span class="f">join</span>(<span class="s">f"{</span>i + 1<span class="s">}:{</span>s['label']<span class="s">}({</span>s['color']<span class="s">})"</span> <span class="k">for</span> i, s <span class="k">in</span> <span class="f">enumerate</span>(slots))
+    <span class="f">print</span>(<span class="s">f"[{</span>team<span class="s">}] 開始監控 {</span>source<span class="s">}｜格位：{</span>slot_desc<span class="s">}"</span>)
+    <span class="f">print</span>(<span class="s">f"參數：min_area={</span>min_area<span class="s">}、denoise={</span>denoise_size<span class="s">}、連續確認 {</span>confirm_frames<span class="s">} 張、"</span>
+          <span class="s">f"逾時 {</span>timeout_seconds:g<span class="s">} 秒、冷卻 {</span>cooldown_seconds:g<span class="s">} 秒"</span>)
+    <span class="f">print</span>(<span class="s">"按鍵：1~9 重畫格位、S 存檔、B 切換提示音、Q 結束。"</span> <span class="k">if</span> show <span class="k">else</span> <span class="s">"無視窗模式：按 Ctrl+C 結束。"</span>)
+
+    trackers = [<span class="t">SlotTracker</span>(s) <span class="k">for</span> s <span class="k">in</span> slots]
+    mouse_state = {<span class="s">"editing"</span>: <span class="n">None</span>, <span class="s">"dragging"</span>: <span class="n">False</span>, <span class="s">"start"</span>: <span class="n">None</span>, <span class="s">"cur"</span>: <span class="n">None</span>, <span class="s">"frame_size"</span>: (<span class="n">0</span>, <span class="n">0</span>)}
+    <span class="k">if</span> show:
+        cv2.<span class="f">namedWindow</span>(<span class="n">WIN</span>)
+        cv2.<span class="f">setMouseCallback</span>(<span class="n">WIN</span>, <span class="f">make_mouse_callback</span>(mouse_state, slots))
+
+    alarm_on = <span class="n">False</span>
+    fail_since = <span class="n">None</span>
+    last_remind = <span class="n">0.0</span>
+    frames = <span class="n">0</span>
+    bg_threads = []
+
+    <span class="k">try</span>:
+        <span class="k">while</span> <span class="n">True</span>:
+            frame = src.<span class="f">read</span>()
+            now = time.<span class="f">monotonic</span>()
+            <span class="k">if</span> frame <span class="k">is</span> <span class="n">None</span>:
+                <span class="k">if</span> fail_since <span class="k">is</span> <span class="n">None</span>:
+                    fail_since = last_remind = now
+                    <span class="f">print</span>(<span class="s">f"{</span>clock()<span class="s">} 拿不到畫面，狀態維持不變，持續重試中…"</span>)
+                <span class="k">elif</span> now - last_remind &gt;= <span class="n">FAIL_REMIND</span>:
+                    last_remind = now
+                    <span class="f">print</span>(<span class="s">f"{</span>clock()<span class="s">} 還是拿不到畫面（{</span>now - fail_since:.0f<span class="s">} 秒了），請檢查連線或電源。"</span>)
+                key = <span class="f">pressed_quit_key</span>(show, <span class="n">500</span>)
+                <span class="k">if</span> key <span class="k">in</span> (<span class="f">ord</span>(<span class="s">"q"</span>), <span class="f">ord</span>(<span class="s">"Q"</span>), <span class="n">27</span>):
+                    <span class="k">break</span>
+                <span class="k">continue</span>
+
+            <span class="k">if</span> fail_since <span class="k">is</span> <span class="k">not</span> <span class="n">None</span>:
+                <span class="f">print</span>(<span class="s">f"{</span>clock()<span class="s">} 畫面恢復了（中斷 {</span>now - fail_since:.0f<span class="s">} 秒）"</span>)
+                fail_since = <span class="n">None</span>
+
+            fh, fw = frame.shape[:<span class="n">2</span>]
+            mouse_state[<span class="s">"frame_size"</span>] = (fw, fh)
+            rects = [<span class="f">slot_rect</span>(s[<span class="s">"box"</span>], fw, fh) <span class="k">for</span> s <span class="k">in</span> slots]
+
+            found, _ = <span class="f">detect</span>(frame, colors, min_area, denoise_size)
+
+            pending_alarms = []
+            <span class="k">for</span> tracker, rect <span class="k">in</span> <span class="f">zip</span>(trackers, rects):
+                kind, wcolor = <span class="f">observe_slot</span>(tracker.slot, rect, found)
+                alarm = tracker.<span class="f">update</span>(kind, wcolor, now, confirm_frames, timeout_seconds)
+                <span class="k">if</span> alarm <span class="k">is</span> <span class="k">not</span> <span class="n">None</span>:
+                    pending_alarms.<span class="f">append</span>((tracker, alarm))
+
+            annotated = <span class="f">draw_scene</span>(
+                frame, found, colors, trackers, rects, now, timeout_seconds, mouse_state, sound_enabled
+            )
+
+            <span class="c"># 非阻塞系統輸出：聲音與 Discord（附帶最新標註截圖）</span>
+            <span class="k">if</span> pending_alarms <span class="k">and</span> sound_enabled:
+                <span class="f">trigger_beep</span>()
+
+            bg_threads = [t <span class="k">for</span> t <span class="k">in</span> bg_threads <span class="k">if</span> t.<span class="f">is_alive</span>()]
+            <span class="k">for</span> tracker, (event_type, reason) <span class="k">in</span> pending_alarms:
+                <span class="k">if</span> tracker.last_notify <span class="k">is</span> <span class="k">not</span> <span class="n">None</span> <span class="k">and</span> now - tracker.last_notify &lt; cooldown_seconds:
+                    left = math.<span class="f">ceil</span>(cooldown_seconds - (now - tracker.last_notify))
+                    <span class="f">print</span>(<span class="s">f"  [{</span>tracker.slot['label']<span class="s">}] 冷卻中，{</span>left<span class="s">} 秒內不再發通知"</span>)
+                    <span class="k">continue</span>
+                tracker.last_notify = now
+                <span class="k">if</span> webhook:
+                    text = (
+                        <span class="s">f"【物件歸位偵測｜{</span>team<span class="s">}】\n"</span>
+                        <span class="s">f"格位：{</span>tracker.slot['label']<span class="s">}\n"</span>
+                        <span class="s">f"事件：{</span>reason<span class="s">}\n"</span>
+                        <span class="s">f"時間：{</span>datetime.now():%Y-%m-%d %H:%M:%S<span class="s">}"</span>
+                    )
+                    t = threading.<span class="t">Thread</span>(
+                        target=send_discord, args=(webhook, text, annotated.<span class="f">copy</span>()), daemon=<span class="n">True</span>
+                    )
+                    t.<span class="f">start</span>()
+                    bg_threads.<span class="f">append</span>(t)
+
+            <span class="c"># ESP32-CAM 紅燈雙向回饋</span>
+            new_alarm = <span class="f">any</span>(tr.state <span class="k">in</span> (<span class="s">"OVERDUE"</span>, <span class="s">"WRONG"</span>) <span class="k">for</span> tr <span class="k">in</span> trackers)
+            <span class="k">if</span> base_url <span class="k">and</span> new_alarm != alarm_on:
+                alarm_on = new_alarm
+                t = <span class="f">set_red_led</span>(base_url, alarm_on, background=<span class="n">True</span>)
+                <span class="k">if</span> t <span class="k">is</span> <span class="k">not</span> <span class="n">None</span>:
+                    bg_threads.<span class="f">append</span>(t)
+
+            <span class="k">if</span> show:
+                cv2.<span class="f">imshow</span>(<span class="n">WIN</span>, annotated)
+
+            frames += <span class="n">1</span>
+            <span class="k">if</span> args.max_frames <span class="k">is</span> <span class="k">not</span> <span class="n">None</span> <span class="k">and</span> frames &gt;= args.max_frames:
+                <span class="k">break</span>
+
+            key = <span class="f">pressed_quit_key</span>(show, <span class="n">1</span>)
+            <span class="k">if</span> key <span class="k">in</span> (<span class="f">ord</span>(<span class="s">"q"</span>), <span class="f">ord</span>(<span class="s">"Q"</span>), <span class="n">27</span>):
+                <span class="k">break</span>
+            <span class="k">if</span> <span class="f">ord</span>(<span class="s">"1"</span>) &lt;= key &lt;= <span class="f">ord</span>(<span class="s">"9"</span>):
+                idx = key - <span class="f">ord</span>(<span class="s">"1"</span>)
+                <span class="k">if</span> idx &lt; <span class="f">len</span>(slots):
+                    mouse_state[<span class="s">"editing"</span>] = idx
+                    mouse_state[<span class="s">"dragging"</span>] = <span class="n">False</span>
+                    <span class="f">print</span>(<span class="s">f"請在 {</span>WIN<span class="s">} 視窗用滑鼠左鍵拖曳，框出第 {</span>idx + 1<span class="s">} 格（{</span>slots[idx]['label']<span class="s">}）的位置。"</span>)
+            <span class="k">elif</span> key <span class="k">in</span> (<span class="f">ord</span>(<span class="s">"s"</span>), <span class="f">ord</span>(<span class="s">"S"</span>)):
+                <span class="f">save_slots_to_config</span>(config_path, slots)
+                <span class="f">print</span>(<span class="s">f"已將格位設定存到 {</span>config_path<span class="s">}"</span>)
+            <span class="k">elif</span> key <span class="k">in</span> (<span class="f">ord</span>(<span class="s">"b"</span>), <span class="f">ord</span>(<span class="s">"B"</span>)):
+                sound_enabled = <span class="k">not</span> sound_enabled
+                <span class="f">print</span>(<span class="s">f"提示音已{</span>'開啟' if sound_enabled else '關閉'<span class="s">}"</span>)
+    <span class="k">except</span> <span class="t">KeyboardInterrupt</span>:
+        <span class="k">pass</span>
+    <span class="k">finally</span>:
+        <span class="k">if</span> base_url <span class="k">and</span> alarm_on:
+            <span class="f">set_red_led</span>(base_url, <span class="n">False</span>, background=<span class="n">False</span>)
+        <span class="k">for</span> t <span class="k">in</span> bg_threads:
+            t.<span class="f">join</span>(timeout=<span class="n">2</span>)
+        src.<span class="f">close</span>()
+        <span class="k">if</span> show:
+            cv2.<span class="f">destroyAllWindows</span>()
+        <span class="f">print</span>(<span class="s">"已結束。"</span>)
+
+
+<span class="k">if</span> __name__ == <span class="s">"__main__"</span>:
+    <span class="f">main</span>()
+</code></pre>
+</div>
+<!-- /code -->
+<p>執行（IP 換成你的板子，或填 <code>0</code> 用電腦鏡頭）：</p>
+<div class="code" data-lang="sh">
+<div class="code-bar"><span class="code-name">終端機</span><button class="copy" type="button" aria-label="複製 uv run color_slot.py --source http://192">複製</button></div>
+<pre tabindex="0"><code data-lang="sh"><span class="f">uv</span> run color_slot.py <span class="n">--source</span> http://192.168.1.23/capture</code></pre>
+</div>
+<p class="ex-h">用滑鼠對齊格位</p>
+<p>視窗打開後會看到預設的 <code>Left</code>、<code>Right</code> 兩個框（**先用滑鼠點一下 <code>slot</code> 視窗**，讓鍵盤按鍵送到這個視窗）：</p>
+<ol class="prose">
+<li>按鍵盤數字鍵 **<code>1</code>**，底部提示變成 <code>Drag mouse for Slot 1...</code>，在畫面上按住滑鼠左鍵，沿著白紙左邊的黑框拖曳拉出長方形後放開。</li>
+<li>按數字鍵 **<code>2</code>**，同樣用滑鼠拖曳框出右邊那一格。</li>
+<li>按 **<code>S</code>** 把兩個格子的位置存回 <code>config.json</code>（座標會存成 <code>0</code> 到 <code>1</code> 的畫面比例，之後換解析度也不會跑掉）。</li>
+</ol>
+<details class="fold">
+<summary><span><span class="tag">教學</span>用課程面板操作</span></summary>
+<div class="fold-body">
+<p>在課程面板第 3 區直接點紅橘色的「<b>步驟 4｜啟動微專題：簡易物件歸位系統</b>」，視窗跳出後一樣先點一下 <code>slot</code> 視窗，按 <code>1</code>、<code>2</code> 用滑鼠拉框，再按 <code>S</code> 存檔。</p>
+</div>
+</details>
+<p class="ex-h">完成標準</p>
+<p>兩樣物品都放在各自的格子裡時，畫面上兩個框都是綠色，分別顯示 <code>Left [yellow]: OK</code> 與 <code>Right [pink]: OK</code>。把視窗按 <code>Q</code> 關掉重開一次，框的位置還留在剛才存的地方。</p>
+</article>
+<article class="ex" id="step3" aria-labelledby="step3-h">
+<p class="ex-no">步驟 3</p>
+<h3 id="step3-h">測試借出倒數、放錯格與自訂設定</h3>
+<p class="ex-tags"><span class="kind">Python</span></p>
+<p class="ex-goal"><b>目標</b>：驗證四種狀態切換都正確，並把格子標籤與逾時秒數改成自己的情境。</p>
+<p class="ex-h">逐一測試四種情況</p>
+<p>開著 <code>color_slot.py</code> 視窗，照順序做這四個動作，同時看畫面框色和終端機印出的文字：</p>
+<ol class="prose">
+<li><b>時限內歸還</b>：把左格的黃色物品拿走（放到白紙外），框變成橘色並開始倒數 <code>MISSING 9.8s</code>……在倒數到 <code>0</code> 之前放回左格，框變回綠色 <code>OK</code>，沒有觸發警報。</li>
+<li><b>逾時未還</b>：再次拿走黃色物品，等超過 <code>10</code> 秒，框變成粗紅框 <code>TIME UP! (+1s)</code> 並響起提示音（覺得吵可按 <code>B</code> 關掉提示音）。放回左格後，恢復綠色 <code>OK</code>。</li>
+<li><b>放錯格子</b>：把右格的粉紅色物品拿去放進左格，不用等 10 秒，左格立刻變成紫紅粗框 <code>WRONG (pink)!</code>（同時右格開始倒數 <code>MISSING</code>）。</li>
+<li><b>放格子外面不算歸位</b>：把黃色物品放在左格和右格中間的空白處，雖然畫面有框出小小的 <code>yellow</code> 色塊，但中心點不在左格內，左格依然繼續倒數。</li>
+</ol>
+<p class="ex-h">改成你自己的物品名稱</p>
+<p>畫面上的字由 OpenCV 繪製，只支援英文與數字。打開 <code>config.json</code> 修改時，記得保留原本的雙引號和逗號（在課堂上直接用<b>課程面板第 4 區</b>的欄位與滑桿修改，再點「<b>儲存參數</b>」最不容易改壞格式）：</p>
+<ul class="prose">
+<li><code>team</code> 改成你的組別（例如 <code>"Team 03"</code>）。</li>
+<li>兩個格位的 <code>label</code> 改成桌上的物品英文名，例如 <code>"Scissors"</code>（剪刀）、<code>"Stamp"</code>（印章）或 <code>"Tape"</code>（膠台）。</li>
+<li><code>timeout_seconds</code> 改成你想測試的秒數（例如 <code>5</code> 秒或 <code>15</code> 秒）。</li>
+</ul>
+<details class="fold ai">
+<summary><span><span class="tag">AI</span>你可以請 AI 幫你這樣做</span></summary>
+<div class="fold-body">
+<div class="code prompt" data-lang="plain">
+<div class="code-bar"><span class="code-name">提示詞</span><button class="copy" type="button" aria-label="複製 提示詞：我有一支 Python 程式，已經能用 OpenCV 找出畫面裡每種顏色的最大色">複製</button></div>
+<pre tabindex="0"><code data-lang="plain">我有一支 Python 程式，已經能用 OpenCV 找出畫面裡每種顏色的最大色塊中心點 found[color][0]["center"]。
+畫面裡定義了兩個格位 slots，每一格有 label、color 和像素範圍 (x, y, w, h)。
+請幫我寫一個狀態機類別 SlotTracker：
+1. 連續 3 張中心點都在格內算 OK；連續 3 張都沒有算 MISSING 並用 time.monotonic() 開始計時，超過 timeout_seconds 變成 OVERDUE 並觸發一次警報。
+2. 連續 3 張出現別種顏色的中心點在格內，立刻變成 WRONG 並觸發一次警報。
+3. 觸發警報後 cooldown_seconds 秒內不要重複發通知。程式註解用繁體中文。</code></pre>
+</div>
+<h4>拿到程式後先檢查</h4>
+<ul class="prose">
+<li>計時用的是 <code>time.monotonic()</code>，不會因為每張畫面快慢不同而算錯秒數。</li>
+<li>相機斷線拿不到畫面時，有沒有跳過更新，避免把斷線當成「東西被拿走」。</li>
+<li>從 <code>WRONG</code> 直接把東西拿走時，有沒有正確開始算 <code>MISSING</code> 倒數。</li>
+</ul>
+</div>
+</details>
+<p class="ex-h">完成標準</p>
+<p>畫面上的格子標題變成你改的英文物品名稱，四種狀態切換都和預期一致。</p>
+</article>
+<article class="ex" id="step4" aria-labelledby="step4-h">
+<p class="ex-no">步驟 4</p>
+<h3 id="step4-h">板子紅燈回饋與 Discord 截圖通知</h3>
+<p class="ex-tags"><span class="kind">Python</span><span>Discord</span></p>
+<p class="ex-goal"><b>目標</b>：發生逾時或放錯格時，<span class="nw">ESP32-CAM</span> 背面的紅燈自動亮起，同時把標好紅框的現場截圖傳到 Discord。</p>
+<p class="ex-h">板子紅燈雙向回饋</p>
+<p>只要畫面來源是 <span class="nw">ESP32-CAM</span>，<code>color_slot.py</code> 已經內建這段控制，不用改程式：</p>
+<ul class="prose">
+<li>任一格變成逾時（<code>TIME UP!</code>）或放錯（<code>WRONG</code>）→ 程式在背景呼叫 <code>/control?var=red_led&amp;val=1</code>，板子背面的小紅燈亮起。</li>
+<li>所有格子都沒有逾時或放錯時 → 呼叫 <code>/control?var=red_led&amp;val=0</code>，紅燈熄滅；按 <code>Q</code> 結束程式時也會自動把紅燈關掉。</li>
+</ul>
+<p class="ex-h">Discord 附截圖通知</p>
+<p>在 <code>config.json</code> 的 <code>discord.webhook_url</code> 貼上你的 Discord Webhook 網址（課堂上可貼老師提供的共用頻道網址；在課程面板第 4 區貼上後可先點「<b>發送測試通知</b>」確認有通。沒有填 Webhook 的話，先確認板子紅燈和終端機訊息即可）。</p>
+<p>重新啟動 <code>color_slot.py</code>，故意拿走一樣物品，等超過你設定的逾時秒數（預設 <code>10</code> 秒）。</p>
+<p class="ex-h">完成標準</p>
+<ol class="prose">
+<li>逾時那一刻，<span class="nw">ESP32-CAM</span> 背面的紅燈亮起；把物品放回格子，紅燈在 1 秒內熄滅。</li>
+<li>有填 Webhook 時，Discord 頻道在幾秒內跳出一則標有你組別名稱的通知，附上的截圖裡看得到紅色外框與空的格子。</li>
+<li>放回物品後馬上再拿走讓它第二次逾時，若距離上次通知還不到冷卻時間（預設 <code>30</code> 秒），終端機會印出「冷卻中」，不會重複洗版。</li>
+</ol>
+<details class="fold">
+<summary>常見問題</summary>
+<div class="fold-body">
+<ul class="prose">
+<li><b>畫面有變紅框，但板子紅燈沒亮</b>：紅燈在 <span class="nw">ESP32-CAM</span> <b>背面</b>（沒有鏡頭那一面）靠近角落的地方，很小顆；若還是沒亮，打開瀏覽器連板子首頁點「背面紅燈：亮」測試是不是舊版程式。</li>
+<li><b>發通知時畫面會不會卡住</b>：不會。紅燈控制和 Discord 上傳都放在背景執行緒（thread）裡送出，不會擋住主畫面的辨識迴圈。</li>
+<li><b>Discord 回應 401／404 或 429</b>：401／404 代表 Webhook 網址沒複製完整；429 代表全班共用同一個頻道時短時間發太密被限流，等幾秒就會恢復，也可以把 <code>cooldown_seconds</code> 調大一點。</li>
+</ul>
+</div>
+</details>
+</article>
+</section>
+<section class="sec" id="s4" aria-labelledby="s4-h">
+<p class="sec-no">04</p>
+<h2 id="s4-h">整合驗收</h2>
+<p>找隔壁組交換位置，試著操作對方的系統，把結果記下來：</p>
+<div class="table-wrap lead-in"><table class="tbl stack"><thead><tr><th scope="col">項目</th><th scope="col">怎麼做</th><th scope="col">記錄什麼</th></tr></thead><tbody>
+<tr><th scope="row">正常借還</th><td data-label="怎麼做">拿走左格物品，5 秒內放回原位，重複 5 次</td><td data-label="記錄什麼">有沒有誤發警報、紅燈有沒有亂亮</td></tr>
+<tr><th scope="row">逾時告警</th><td data-label="怎麼做">拿走右格物品不還，計時到觸發通知</td><td data-label="記錄什麼">幾秒亮紅燈、幾秒收到 Discord 截圖</td></tr>
+<tr><th scope="row">放錯格位</th><td data-label="怎麼做">黃色、粉紅色兩樣物品左右對調放好</td><td data-label="記錄什麼">兩格是不是都顯示 <span class="pin">WRONG</span>、收到幾則通知</td></tr>
+<tr><th scope="row">手部短暫遮擋</th><td data-label="怎麼做">手掌從格子上方慢慢揮過去（約半秒）</td><td data-label="記錄什麼">會不會因為擋到 1、2 張就誤判拿走</td></tr>
+<tr><th scope="row">同色干擾</th><td data-label="怎麼做">拿走黃色物品，放進一支黃色鉛筆或香蕉</td><td data-label="記錄什麼">系統當成 <span class="pin">OK</span> 還是 <span class="pin">MISSING</span>（為什麼？）</td></tr>
+<tr><th scope="row">陰影與反光</th><td data-label="怎麼做">身體擋住頭頂日光燈，或把便利貼斜摺反光</td><td data-label="記錄什麼">遮罩面積變小多少、有沒有跳成 <span class="pin">MISSING</span></td></tr>
+<tr><th scope="row">冷卻機制</th><td data-label="怎麼做">觸發逾時後，10 秒內拿進拿出 3 次</td><td data-label="記錄什麼">30 秒冷卻時間內總共收到幾則 Discord</td></tr>
+<tr><th scope="row">斷線恢復</th><td data-label="怎麼做">拔掉 <span class="nw">ESP32-CAM</span> 的 USB 線 5 秒再插回去</td><td data-label="記錄什麼">Python 有沒有當掉、插電重連後能不能恢復（注意 IP 可能改變）</td></tr>
+</tbody></table></div>
+</section>
+<section class="sec" id="s5" aria-labelledby="s5-h">
+<p class="sec-no">05</p>
+<h2 id="s5-h">什麼情況下會失效</h2>
+<p class="lead-q">「我做的東西在什麼狀況下會翻車？」</p>
+<p>這套系統只認識「某個範圍的顏色中心點有沒有落在長方形裡」，不認識剪刀和印章本身。裝好之後，真實情境下這些地方都會失效：</p>
+<p class="fails-h">桌面與物品</p>
+<ul class="fails">
+<li><div><b>便利貼被擋住、翻面或掉了</b>：物品其實放回格子裡了，但便利貼朝下或被剪刀握把壓住，系統看不到顏色，照樣當成沒還而發警報。</div></li>
+<li><div><b>放一張同色便利貼或同色雜物就能頂替</b>：把剪刀拿走，隨手丟一支黃色螢光筆進左格，只要顏色和面積過關，系統就會顯示綠框 <code>OK</code>。</div></li>
+<li><div><b>鏡頭或白紙被碰歪</b>：水壺被撞了一下、或白紙滑開幾公分，原本存好的格位框就對不準紙上的格子，變成一直報 <code>MISSING</code>。</div></li>
+<li><div><b>兩件同色物品靠太近</b>：左格的黃色物品放在兩格交界，又拿另一張黃色紙靠近，兩個色塊連成一大塊時，中心點會跑到兩者中間而離開格子。</div></li>
+</ul>
+<p class="fails-h">光線與相機</p>
+<ul class="fails">
+<li><div><b>關掉自動白平衡後，環境光改變</b>：早上靠窗的自然光變成傍晚開黃光燈，因為白平衡已經鎖死，色相整個偏移，原本歸位的物品突然全部變成找不到。</div></li>
+<li><div><b>沒關自動白平衡時，大面積顏色進場</b>：穿鮮紅色或亮黃色衣服的人趴近桌面，相機自動調整白平衡，格內便利貼的顏色跟著跑掉。</div></li>
+<li><div><b>手或身體的陰影、膠帶反光</b>：太暗時 V 掉到門檻以下、反光時 S 掉到接近 0，色塊面積縮到小於 <code>min_area</code> 就被當成不見了。</div></li>
+</ul>
+<p class="fails-h">閘道、網路與安全</p>
+<ul class="fails">
+<li><div><b>電腦休眠或視窗被關掉</b>：判斷都在電腦上跑，Python 一停，拿走多久都不會響也不會通知。</div></li>
+<li><div><b>板子重開機換了 IP</b>：手機熱點重開後可能分給 <span class="nw">ESP32-CAM</span> 不同的 IP，電腦會一直停在重試畫面。</div></li>
+<li><div><b>控制網址沒有密碼</b>：連在同一個 <span class="nw">Wi-Fi</span> 或熱點上的任何人，只要打開 <code>/control?var=red_led&amp;val=0</code> 就能把紅燈關掉，或把 <code>awb</code> 改亂讓辨識失效。</div></li>
+</ul>
+<p>工廠或實驗室裡真正的工具歸位系統，會改用在抽屜挖出工具形狀的泡棉（搭配微動開關或重量感測）、在每個工具貼 RFID 標籤，或在箱子內裝固定白光燈條加上能辨識「剪刀形狀」的物件偵測模型。做完這個雛形，你就清楚顏色規則的極限在哪裡、什麼時候該換別種感測器或 AI。</p>
+</section>
+<section class="sec" id="s6" aria-labelledby="s6-h">
+<p class="sec-no">06</p>
+<h2 id="s6-h">延伸挑戰</h2>
+<ul class="prose">
+<li><b>擴充成三個格位</b>：在 <code>color_pick.py</code> 多取樣第三種顏色（例如 <code>green</code> 或 <code>blue</code>），在 <code>config.json</code> 的 <code>slots</code> 加上第三格，啟動後按 <code>3</code> 用滑鼠框出來。試試看哪兩種顏色最容易互相認錯。</li>
+<li><b>防止小紙屑冒充</b>：除了 <code>min_area</code>，再加上面積上限與長寬比檢查（例如長寬比介於 <code>0.6</code> 到 <code>1.6</code> 才算便利貼），讓細長的黃色鉛筆騙不過系統。</li>
+<li><b>歸還時統計借用時間</b>：從 <code>MISSING</code> 或 <code>OVERDUE</code> 回到 <code>OK</code> 時，算出這次一共拿走了幾秒，印在終端機或發一則「已歸還（共借用 24 秒）」到 Discord。</li>
+<li><b>改做成簡易色卡密碼鎖</b>：只留畫面正中央一個感應框，寫一個新規則：必須依序放入「先 <code>yellow</code> 維持 1 秒 → 再換 <code>pink</code> 維持 1 秒」才印出「解鎖成功」並拍下簽到照；順序錯了或超過 5 秒沒完成就重置。</li>
+</ul>
+</section>
+<section class="sec" id="s7" aria-labelledby="s7-h">
+<p class="sec-no">07</p>
+<h2 id="s7-h">附錄</h2>
+<h3>程式檔案</h3>
+<div class="table-wrap"><table class="tbl stack"><thead><tr><th scope="col">檔案</th><th scope="col">用在</th></tr></thead><tbody>
+<tr><th scope="row"><span class="pin">color_cam.ino</span></th><td data-label="用在">步驟 1（<span class="nw">ESP32-CAM</span> 拍照、白平衡與紅燈控制）</td></tr>
+<tr><th scope="row"><span class="pin">color_camera.py</span></th><td data-label="用在">共用畫面來源模組（<span class="pin">color_pick</span>、<span class="pin">color_track</span>、<span class="pin">color_slot</span> 都會匯入）</td></tr>
+<tr><th scope="row"><span class="pin">color_pick.py</span></th><td data-label="用在">步驟 1（取樣便利貼 HSV 範圍，存成 <span class="pin">color.json</span>）</td></tr>
+<tr><th scope="row"><span class="pin">color_track.py</span></th><td data-label="用在">步驟 1（測試多色追蹤與去雜訊，<span class="pin">color_slot</span> 會匯入它的偵測函式）</td></tr>
+<tr><th scope="row"><span class="pin">color_slot.py</span></th><td data-label="用在">步驟 2、3、4（物件歸位系統主程式）</td></tr>
+<tr><th scope="row"><span class="pin">config.json</span></th><td data-label="用在">步驟 2、3、4（組別、格位座標、逾時秒數與 Discord 設定，範本為 <span class="pin">slot.config.example.json</span>）</td></tr>
+<tr><th scope="row"><span class="pin">workshop_menu.py</span></th><td data-label="用在">課堂輔助圖形面板（免打指令操作全部步驟）</td></tr>
+</tbody></table></div>
+</section>
+<nav class="doc-end" aria-label="下一步"><a class="back" href="../handout.html">← 講義選單</a></nav>
+</main>
+</div>
+<script src="../assets/handout.js"></script>
+</body>
+</html>

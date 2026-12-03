@@ -9,8 +9,9 @@ meta:
   相機: 網路攝影機（筆電內建或 USB），或 AI Thinker ESP32-CAM
   電腦: Windows、macOS、Linux，Python 3.13（uv）
 badge: 初稿・尚未實機測試
-updated: 2026-11
+updated: 2026-12
 here: 色彩辨識
+next: [微專題 03：簡易物件歸位系統](slot-esp32cam.html)
 ---
 
 ## 為什麼用顏色找東西

@@ -1,0 +1,62 @@
+<figure class="figure panel">
+  <svg class="dg" viewBox="0 0 480 245" role="img" aria-label="桌上的白紙畫了左右兩格，左格放著貼有便利貼的物品，右格的物品被拿到框外；水壺側面的 ESP32-CAM 拍下畫面傳給筆電判斷，逾時後筆電通知手機並點亮板子紅燈" xmlns="http://www.w3.org/2000/svg">
+    <!-- 桌面 -->
+    <rect class="shade" x="16" y="48" width="208" height="148"/>
+
+    <!-- 水壺與側面固定的 ESP32-CAM（含背面亮紅燈） -->
+    <text class="tm" x="58" y="34" text-anchor="middle">ESP32-CAM</text>
+    <circle class="face" cx="44" cy="74" r="15"/>
+    <circle class="ln2" cx="44" cy="74" r="9"/>
+    <rect class="face" x="58" y="64" width="20" height="20"/>
+    <circle class="hl-fill" cx="63" cy="69" r="3"/>
+    <line class="ln2 dash" x1="78" y1="74" x2="104" y2="96"/>
+    <line class="ln2 dash" x1="78" y1="78" x2="196" y2="96"/>
+
+    <!-- 被拿到框外的物品 -->
+    <rect class="face" x="28" y="144" width="28" height="28"/>
+    <rect class="tint" x="34" y="150" width="16" height="16"/>
+
+    <!-- A4 白紙與左右兩格 -->
+    <rect class="face" x="68" y="94" width="146" height="90"/>
+    <!-- 左格：歸位 OK -->
+    <rect class="ln" x="78" y="104" width="58" height="70"/>
+    <rect class="shade" x="93" y="114" width="28" height="28"/>
+    <text class="tm" x="107" y="163" text-anchor="middle">OK</text>
+    <!-- 右格：空的，逾時告警 -->
+    <rect class="tint dash" x="146" y="104" width="58" height="70"/>
+    <text class="tm" x="175" y="144" text-anchor="middle">逾時</text>
+
+    <text x="120" y="220" text-anchor="middle">桌面白紙格位</text>
+
+    <!-- Wi-Fi 雙向連線 -->
+    <text class="tm" x="256" y="106" text-anchor="middle">Wi-Fi</text>
+    <line class="ln dash" x1="226" y1="118" x2="284" y2="118"/>
+    <path class="ln" d="M 278 113 L 284 118 L 278 123"/>
+
+    <line class="hl dash" x1="284" y1="142" x2="226" y2="142"/>
+    <path class="hl" d="M 232 137 L 226 142 L 232 147"/>
+    <text class="tm" x="256" y="162" text-anchor="middle">亮紅燈</text>
+
+    <!-- 筆電 -->
+    <rect class="shade" x="290" y="80" width="88" height="96"/>
+    <rect class="face" x="301" y="89" width="66" height="42"/>
+    <rect class="ln" x="308" y="96" width="23" height="28"/>
+    <rect class="tint" x="337" y="96" width="23" height="28"/>
+    <rect class="face" x="297" y="133" width="74" height="33"/>
+    <line class="ln2" x1="306" y1="144" x2="362" y2="144"/>
+    <line class="ln2" x1="306" y1="151" x2="362" y2="151"/>
+    <text x="334" y="220" text-anchor="middle">筆電</text>
+
+    <!-- 通知手機 -->
+    <line class="ln" x1="384" y1="136" x2="410" y2="136"/>
+    <path class="ln" d="M 404 131 L 410 136 L 404 141"/>
+    <rect class="tint" x="387" y="28" width="86" height="38"/>
+    <text x="430" y="52" text-anchor="middle">逾時未還</text>
+    <line class="ln2 dash" x1="430" y1="66" x2="430" y2="92"/>
+    <rect class="face" x="416" y="98" width="42" height="78"/>
+    <rect class="shade" x="421" y="107" width="32" height="52"/>
+    <line class="ln2" x1="430" y1="168" x2="444" y2="168"/>
+    <text x="437" y="220" text-anchor="middle">手機</text>
+  </svg>
+  <figcaption>ESP32-CAM 斜拍桌面白紙上的兩個格位；右格物品拿走超過設定秒數後，筆電透過 Wi-Fi 點亮板子紅燈，並發送附截圖的通知到手機。</figcaption>
+</figure>

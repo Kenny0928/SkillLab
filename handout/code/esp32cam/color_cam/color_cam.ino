@@ -1,7 +1,14 @@
-// 範例：色彩辨識用的相機（串流、拍照，再加上白平衡、曝光的設定網址）
-// 開發板選「AI Thinker ESP32-CAM」，序列埠監控視窗的速率選 115200
-// 燒錄前先改 WIFI_SSID、WIFI_PASS；只能連 2.4 GHz 的 Wi-Fi
-// 開機後序列埠會印出板子的 IP，例如 192.168.1.23：
+// 範例：色彩辨識用的相機（拍照、串流，再加上白平衡、曝光、紅燈的設定）
+// 開發板選「AI Thinker ESP32-CAM」
+//
+// 【USB 模式（預設，不用改任何字就能燒）】
+// 畫面和設定都走燒錄用的那條 USB 線，電腦不需要和板子在同一個網路。
+// 課程面板按「ESP32-CAM（USB）」就會自動找到板子。
+// 同一時間只能有一個程式用這個序列埠：Arduino 的序列埠監控視窗要先關掉。
+//
+// 【Wi-Fi 模式（選用，筆電和板子能連同一個 2.4 GHz 熱點時）】
+// 把下面 WIFI_SSID、WIFI_PASS 填好再燒；USB 模式還是能同時使用。
+// 序列埠監控視窗的速率選 921600，會印出板子的 IP，例如 192.168.1.23：
 //   http://192.168.1.23/                        瀏覽器看即時畫面
 //   http://192.168.1.23/capture                 拍一張 JPEG（Python 用這個）
 //   http://192.168.1.23:81/stream               連續畫面（同時只能一個人看）
@@ -10,19 +17,30 @@
 //   http://192.168.1.23/control?var=red_led&val=1  點亮背面紅燈（0 關燈，警報回饋用）
 // 開機時白平衡、曝光、增益都是自動的：先看看燈光一變，顏色會怎麼跑
 // 這些網址沒有密碼，連到同一個 Wi-Fi 的人都打得開，也都改得了設定
+//
+// USB 序列協定（給 color_camera.py 用，一般不用看）：
+//   電腦送一行文字指令：PING、CAP、STATUS、SET 名稱 數值
+//   板子回一個封包：A5 'S' 'L' 'B' ＋ 類型（'J' 是 JPEG、'T' 是文字）＋ 4 位元組長度（小端序）＋ 內容
+// 白平衡、曝光這些設定會存進板子，重新開機後自動套回（紅燈不存）
 
 #include "esp_camera.h"
 #include "esp_http_server.h"
 #include <WiFi.h>
+#include <Preferences.h>
 
-const char *WIFI_SSID = "你的 Wi-Fi 名稱";
-const char *WIFI_PASS = "你的 Wi-Fi 密碼";
+const char *WIFI_SSID = "";  // 用 Wi-Fi 才填，例如 "MyHotspot"；留空就只用 USB
+const char *WIFI_PASS = "";
+const long SERIAL_BAUD = 921600;               // USB 傳輸速率；要和電腦端一致（color_camera.py 預設 921600）
 
 const framesize_t FRAME_SIZE = FRAMESIZE_VGA;  // 640×480；要更順可以改 FRAMESIZE_QVGA（320×240）
 const int JPEG_QUALITY = 12;                   // 10–63，數字越小畫質越好、檔案越大
-const int RED_LED = 33;                        // 背面紅色 LED，LOW 亮：亮著代表沒連上 Wi-Fi（或警報打開）
+const int RED_LED = 33;                        // 背面紅色 LED，LOW 亮：警報回饋用（Wi-Fi 模式下沒連上時也會亮）
 const int FLASH_LED = 4;                       // 閃光燈，這個範例不用，保持關閉
-bool redLedOn = false;                         // 背面紅燈目前是否由 /control 點亮（預設滅）
+bool redLedOn = false;                         // 背面紅燈目前是否由指令點亮（預設滅）
+bool wifiEnabled = false;                      // WIFI_SSID 有填才會連 Wi-Fi
+bool serversStarted = false;
+SemaphoreHandle_t serialLock = NULL;           // 序列埠同時只讓一個工作寫，封包才不會被訊息插隊
+Preferences prefs;                             // 存白平衡、曝光等設定，重開機後套回
 
 // AI Thinker ESP32-CAM 的相機腳位（和官方範例 camera_pins.h 的 CAMERA_MODEL_AI_THINKER 相同）
 #define PWDN_GPIO_NUM  32
@@ -43,6 +61,13 @@ bool redLedOn = false;                         // 背面紅燈目前是否由 /c
 #define PCLK_GPIO_NUM  22
 
 #define BOUNDARY "frame"
+
+// 印一行訊息到序列埠（和 USB 封包共用，所以要先拿鎖）
+void logLine(const String &text) {
+  xSemaphoreTake(serialLock, portMAX_DELAY);
+  Serial.println(text);
+  xSemaphoreGive(serialLock);
+}
 
 // 首頁：一張串流圖、常用控制按鈕與狀態列
 const char INDEX_HTML[] = R"html(<!doctype html>
@@ -171,35 +196,57 @@ int applyControl(sensor_t *s, const char *name, int val) {
   return -1;
 }
 
-// http://IP/control?var=名稱&val=整數：改一項相機設定
-esp_err_t controlHandler(httpd_req_t *req) {
-  char query[64], name[24], value[12];
-  if (httpd_req_get_url_query_str(req, query, sizeof(query)) != ESP_OK ||
-      httpd_query_key_value(query, "var", name, sizeof(name)) != ESP_OK ||
-      httpd_query_key_value(query, "val", value, sizeof(value)) != ESP_OK) {
-    return sendText(req, "400 Bad Request", "要有 var 和 val，例如 /control?var=awb&val=0");
-  }
-
+// 檢查名稱和數值後套用一項設定。成功回傳 true；失敗時 msg 放原因
+// （網址 /control 和 USB 的 SET 指令都用這個）
+bool setControl(const char *name, const char *value, char *msg, size_t msgSize) {
   const Control *ctrl = NULL;
   for (const Control &c : CONTROLS) {
     if (!strcmp(name, c.name)) ctrl = &c;
   }
-  if (!ctrl) return sendText(req, "400 Bad Request", "不認得這個設定名稱");
+  if (!ctrl) {
+    snprintf(msg, msgSize, "不認得這個設定名稱");
+    return false;
+  }
 
   // val 必須整串都是整數，而且在範圍內
   char *end;
   long val = strtol(value, &end, 10);
   if (end == value || *end != '\0' || val < ctrl->minVal || val > ctrl->maxVal) {
-    char msg[64];
-    snprintf(msg, sizeof(msg), "%s 的值要是 %d 到 %d 的整數", ctrl->name, ctrl->minVal, ctrl->maxVal);
-    return sendText(req, "400 Bad Request", msg);
+    snprintf(msg, msgSize, "%s 的值要是 %d 到 %d 的整數", ctrl->name, ctrl->minVal, ctrl->maxVal);
+    return false;
   }
 
   sensor_t *s = esp_camera_sensor_get();
   if (applyControl(s, ctrl->name, (int)val) != 0) {
-    return sendText(req, "500 Internal Server Error", "相機沒有接受這個設定");
+    snprintf(msg, msgSize, "相機沒有接受這個設定");
+    return false;
   }
-  Serial.printf("設定 %s = %ld\n", ctrl->name, val);
+  if (strcmp(ctrl->name, "red_led") != 0) prefs.putInt(ctrl->name, (int)val);  // 記住設定，重開機後套回
+  snprintf(msg, msgSize, "ok");
+  return true;
+}
+
+// 開機時把存起來的設定套回去（例如上次鎖定的白平衡）
+void restoreControls() {
+  sensor_t *s = esp_camera_sensor_get();
+  for (const Control &c : CONTROLS) {
+    if (!strcmp(c.name, "red_led") || !prefs.isKey(c.name)) continue;
+    applyControl(s, c.name, prefs.getInt(c.name));
+  }
+}
+
+// http://IP/control?var=名稱&val=整數：改一項相機設定
+esp_err_t controlHandler(httpd_req_t *req) {
+  char query[64], name[24], value[12], msg[64];
+  if (httpd_req_get_url_query_str(req, query, sizeof(query)) != ESP_OK ||
+      httpd_query_key_value(query, "var", name, sizeof(name)) != ESP_OK ||
+      httpd_query_key_value(query, "val", value, sizeof(value)) != ESP_OK) {
+    return sendText(req, "400 Bad Request", "要有 var 和 val，例如 /control?var=awb&val=0");
+  }
+  if (!setControl(name, value, msg, sizeof(msg))) {
+    return sendText(req, "400 Bad Request", msg);
+  }
+  logLine(String("設定 ") + name + " = " + value);
   return sendText(req, "200 OK", "ok");
 }
 
@@ -215,20 +262,25 @@ int readExposureNow(sensor_t *s) {
   return (high << 10) | (mid << 2) | low;
 }
 
-// http://IP/status：目前的設定，JSON 格式
-esp_err_t statusHandler(httpd_req_t *req) {
+// 目前的設定，JSON 格式（/status 和 USB 的 STATUS 指令共用）
+void buildStatusJson(char *json, size_t size) {
   sensor_t *s = esp_camera_sensor_get();
   camera_status_t &st = s->status;
-  char json[256];
-  snprintf(json, sizeof(json),
+  snprintf(json, size,
            "{\"awb\":%u,\"awb_gain\":%u,\"wb_mode\":%u,"
            "\"aec\":%u,\"aec_value\":%u,\"ae_level\":%d,"
            "\"agc\":%u,\"agc_gain\":%u,\"saturation\":%d,"
-           "\"aec_now\":%d,\"red_led\":%u}",
+           "\"aec_now\":%d,\"red_led\":%u,\"uptime_ms\":%lu}",
            st.awb, st.awb_gain, st.wb_mode,
            st.aec, st.aec_value, st.ae_level,
            st.agc, st.agc_gain, st.saturation,
-           readExposureNow(s), redLedOn ? 1 : 0);
+           readExposureNow(s), redLedOn ? 1 : 0, (unsigned long)millis());
+}
+
+// http://IP/status
+esp_err_t statusHandler(httpd_req_t *req) {
+  char json[288];
+  buildStatusJson(json, sizeof(json));
   httpd_resp_set_type(req, "application/json");
   addCommonHeaders(req);
   return httpd_resp_send(req, json, HTTPD_RESP_USE_STRLEN);
@@ -273,54 +325,141 @@ void startServers() {
   }
 }
 
+// ---------- USB 序列協定 ----------
+
+// 送一個封包：A5 'S' 'L' 'B'、類型、4 位元組長度（小端序）、內容
+void sendPacket(char type, const uint8_t *data, size_t len) {
+  uint8_t head[9] = {0xA5, 'S', 'L', 'B', (uint8_t)type,
+                     (uint8_t)(len & 0xFF), (uint8_t)((len >> 8) & 0xFF),
+                     (uint8_t)((len >> 16) & 0xFF), (uint8_t)((len >> 24) & 0xFF)};
+  xSemaphoreTake(serialLock, portMAX_DELAY);
+  Serial.write(head, sizeof(head));
+  if (len) Serial.write(data, len);
+  Serial.flush();
+  xSemaphoreGive(serialLock);
+}
+
+void sendTextPacket(const char *text) {
+  sendPacket('T', (const uint8_t *)text, strlen(text));
+}
+
+// 處理一行指令：PING、CAP、STATUS、SET 名稱 數值
+void handleCommand(char *line) {
+  char *cmd = strtok(line, " ");
+  if (!cmd) return;
+  if (!strcmp(cmd, "PING")) {
+    sendTextPacket("PONG color_cam");
+  } else if (!strcmp(cmd, "CAP")) {
+    camera_fb_t *fb = esp_camera_fb_get();
+    if (!fb) {
+      sendTextPacket("ERR 拍照失敗");
+      return;
+    }
+    sendPacket('J', fb->buf, fb->len);
+    esp_camera_fb_return(fb);
+  } else if (!strcmp(cmd, "STATUS")) {
+    char json[288];
+    buildStatusJson(json, sizeof(json));
+    sendTextPacket(json);
+  } else if (!strcmp(cmd, "SET")) {
+    char *name = strtok(NULL, " ");
+    char *value = strtok(NULL, " ");
+    char msg[64];
+    if (!name || !value) {
+      sendTextPacket("ERR 要寫成 SET 名稱 數值，例如 SET awb 0");
+    } else if (setControl(name, value, msg, sizeof(msg))) {
+      sendTextPacket("OK");
+    } else {
+      char reply[72];
+      snprintf(reply, sizeof(reply), "ERR %s", msg);
+      sendTextPacket(reply);
+    }
+  } else {
+    sendTextPacket("ERR 不認得的指令");
+  }
+}
+
+// 從序列埠收字，收到換行就執行一行指令
+void pollSerial() {
+  static char line[64];
+  static size_t n = 0;
+  while (Serial.available()) {
+    char ch = (char)Serial.read();
+    if (ch == '\r') continue;
+    if (ch == '\n') {
+      line[n] = '\0';
+      handleCommand(line);
+      n = 0;
+    } else if (n < sizeof(line) - 1) {
+      line[n++] = ch;
+    } else {
+      n = 0;  // 太長的行直接丟掉
+    }
+  }
+}
+
+// ---------- Wi-Fi（選用） ----------
+
+// Wi-Fi 狀態有變化時處理：第一次連上才開網頁伺服器；斷線時紅燈亮
+void checkWifi() {
+  static bool wasConnected = false;
+  bool connected = WiFi.status() == WL_CONNECTED;
+  if (connected == wasConnected) return;
+  wasConnected = connected;
+  if (connected) {
+    if (!serversStarted) {
+      startServers();
+      serversStarted = true;
+    }
+    String ip = WiFi.localIP().toString();  // 重新連上時 IP 可能和之前不同
+    logLine("Wi-Fi 已連上");
+    logLine("即時畫面：http://" + ip + "/");
+    logLine("拍一張：  http://" + ip + "/capture");
+    logLine("串流：    http://" + ip + ":81/stream");
+    logLine("目前設定：http://" + ip + "/status");
+  } else {
+    logLine("Wi-Fi 斷線，自動重連中（USB 模式不受影響）");
+  }
+  digitalWrite(RED_LED, (connected && !redLedOn) ? HIGH : LOW);
+}
+
 void setup() {
-  Serial.begin(115200);
+  serialLock = xSemaphoreCreateMutex();
+  Serial.setTxBufferSize(4096);
+  Serial.begin(SERIAL_BAUD);
   pinMode(RED_LED, OUTPUT);
-  digitalWrite(RED_LED, LOW);
+  digitalWrite(RED_LED, LOW);  // 開機中先亮紅燈
   pinMode(FLASH_LED, OUTPUT);
   digitalWrite(FLASH_LED, LOW);
 
   if (!initCamera()) {
     while (true) delay(1000);  // 相機壞了就停在這裡，紅燈一直亮
   }
-
-  WiFi.mode(WIFI_STA);
-  WiFi.setSleep(false);  // 關掉 Wi-Fi 省電模式，畫面延遲比較小
-  WiFi.begin(WIFI_SSID, WIFI_PASS);
-  Serial.print("連線 Wi-Fi");
-  unsigned long start = millis();
-  while (WiFi.status() != WL_CONNECTED) {
-    if (millis() - start > 20000) {
-      Serial.println("\n連不上 Wi-Fi：檢查名稱、密碼，以及是不是 2.4 GHz。5 秒後重新開機");
-      delay(5000);
-      ESP.restart();
-    }
-    delay(500);
-    Serial.print(".");
-  }
+  prefs.begin("color_cam", false);
+  delay(1500);       // 先讓自動白平衡、自動曝光適應一下現場光線
+  restoreControls(); // 再套回上次的設定，例如鎖定白平衡
   digitalWrite(RED_LED, HIGH);
+  logLine("color_cam 準備好了：USB 模式可以直接使用");
 
-  startServers();
-  String ip = WiFi.localIP().toString();
-  Serial.println();
-  Serial.println("即時畫面：http://" + ip + "/");
-  Serial.println("拍一張：  http://" + ip + "/capture");
-  Serial.println("串流：    http://" + ip + ":81/stream");
-  Serial.println("目前設定：http://" + ip + "/status");
+  wifiEnabled = strlen(WIFI_SSID) > 0;
+  if (wifiEnabled) {
+    WiFi.mode(WIFI_STA);
+    WiFi.setSleep(false);  // 關掉 Wi-Fi 省電模式，畫面延遲比較小
+    WiFi.setAutoReconnect(true);
+    WiFi.begin(WIFI_SSID, WIFI_PASS);
+    digitalWrite(RED_LED, LOW);  // 連上 Wi-Fi 前紅燈亮
+    logLine("連線 Wi-Fi 中（連不上請檢查名稱、密碼，以及是不是 2.4 GHz）");
+  }
 }
 
 void loop() {
-  // 網頁伺服器在背景執行，這裡只顯示 Wi-Fi 狀態
-  static bool wasConnected = true;
-  bool connected = WiFi.status() == WL_CONNECTED;
-  if (connected != wasConnected) {
-    if (connected) {
-      Serial.println("Wi-Fi 重新連上了，IP：" + WiFi.localIP().toString());  // IP 可能和之前不同
-    } else {
-      Serial.println("Wi-Fi 斷線，自動重連中");
+  pollSerial();
+  if (wifiEnabled) {
+    static unsigned long lastCheck = 0;
+    if (millis() - lastCheck > 500) {
+      lastCheck = millis();
+      checkWifi();
     }
-    digitalWrite(RED_LED, connected ? (redLedOn ? LOW : HIGH) : LOW);
-    wasConnected = connected;
   }
-  delay(1000);
+  delay(1);
 }

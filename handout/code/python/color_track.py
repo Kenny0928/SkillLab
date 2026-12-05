@@ -2,7 +2,8 @@
 色彩辨識 2：依 color.json 的範圍，在畫面裡找出每一種顏色的便利貼，一邊看一邊調範圍
 執行：uv run color_track.py --source 來源 [--config color.json] [--min-area 800]
   --source    0：電腦內建或 USB 網路攝影機（預設）；1：第二支鏡頭
-              http://ESP32-CAM的IP/capture 或 http://IP:81/stream：ESP32-CAM（color_cam 的程式）
+              usb：USB 線連著的 ESP32-CAM（color_cam 的程式）
+              http://ESP32-CAM的IP/capture 或 http://IP:81/stream：Wi-Fi 模式的 ESP32-CAM
               圖片或影片檔的路徑
   --size      網路攝影機的解析度，例如 1280x720；--backend 見 color_camera.py
   --config    顏色範圍檔，由 color_pick.py 產生；預設是這個程式同一個資料夾的 color.json
@@ -14,7 +15,7 @@ tune 視窗（調整）：上面是滑桿，下面是目前選的顏色的遮罩
   min area    最小面積
 按鍵：A 切換「只標最大的一塊／標出全部」；M 切換畫面和目前選的顏色的遮罩；
       S 把所有顏色的範圍存回 color.json；Q 或 Esc 結束（沒按 S 就不會存）。
-需要套件：opencv-python、numpy、requests；同一個資料夾要有 color_camera.py、color_pick.py。
+需要套件：opencv-python、numpy、requests、pyserial；同一個資料夾要有 color_camera.py、color_pick.py。
 """
 
 import argparse

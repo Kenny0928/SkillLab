@@ -2,7 +2,8 @@
 微專題：簡易物件歸位偵測系統
 依 color.json 的顏色範圍與 config.json 的格位設定，偵測物品是否歸位、借出倒數、逾時或放錯格位。
 執行：uv run color_slot.py [--source 來源] [--config config.json] [--colors color.json] [--no-window]
-  --source     0：電腦鏡頭；http://ESP32-CAM的IP/capture 或 :81/stream；圖片或影片檔
+  --source     0：電腦鏡頭；usb：USB 連著的 ESP32-CAM；http://ESP32-CAM的IP/capture 或 :81/stream；
+               圖片或影片檔
                沒指定時會讀取 config.json 裡的 slot.source（預設 0）
   --config     系統設定檔，預設同資料夾的 config.json
   --colors     顏色範圍檔（由 color_pick.py 產生），預設同資料夾的 color.json
@@ -10,7 +11,7 @@
 按鍵（有視窗時）：
   1～9：選取要重畫的格位（再用滑鼠左鍵拖曳框選）；S：儲存格位回 config.json；
   B：切換提示音開關；Q 或 Esc：結束。
-需要套件：opencv-python、numpy、requests；同資料夾要有 color_camera.py、color_track.py。
+需要套件：opencv-python、numpy、requests、pyserial；同資料夾要有 color_camera.py、color_track.py。
 """
 
 import argparse
@@ -26,7 +27,7 @@ from pathlib import Path
 import cv2
 import requests
 
-from color_camera import Source, add_source_args, camera_base
+from color_camera import CameraError, Source, add_source_args
 from color_track import box_color, detect, load_colors
 
 # 視窗標題用英文：中文標題在 Windows 上可能變成亂碼
@@ -231,20 +232,20 @@ def trigger_beep():
     threading.Thread(target=_beep_worker, daemon=True).start()
 
 
-def _led_worker(url: str):
+def _led_worker(src: Source, on: bool):
     try:
-        requests.get(url, timeout=2, proxies={"http": None, "https": None})
-    except requests.RequestException:
-        pass
+        src.control("red_led", 1 if on else 0)
+    except CameraError as e:
+        print(f"板子紅燈切換失敗：{e}")
 
 
-def set_red_led(base_url: str, on: bool, background: bool = True):
-    url = f"{base_url}/control?var=red_led&val={1 if on else 0}"
+def set_red_led(src: Source, on: bool, background: bool = True):
+    """ESP32-CAM 背面紅燈：Wi-Fi 走 /control 網址，USB 走序列指令。"""
     if background:
-        t = threading.Thread(target=_led_worker, args=(url,), daemon=True)
+        t = threading.Thread(target=_led_worker, args=(src, on), daemon=True)
         t.start()
         return t
-    _led_worker(url)
+    _led_worker(src, on)
     return None
 
 
@@ -422,7 +423,7 @@ def main():
     show = not args.no_window
 
     src = Source(str(source), args.size, args.backend)
-    base_url = camera_base(str(source)) if src.kind == "ESP32-CAM" else None
+    has_led = src.is_esp32
 
     if webhook is None:
         print("discord.webhook_url 還沒填：只在終端機印出事件，不發 Discord 通知。")
@@ -507,9 +508,9 @@ def main():
 
             # ESP32-CAM 紅燈雙向回饋
             new_alarm = any(tr.state in ("OVERDUE", "WRONG") for tr in trackers)
-            if base_url and new_alarm != alarm_on:
+            if has_led and new_alarm != alarm_on:
                 alarm_on = new_alarm
-                t = set_red_led(base_url, alarm_on, background=True)
+                t = set_red_led(src, alarm_on, background=True)
                 if t is not None:
                     bg_threads.append(t)
 
@@ -538,8 +539,8 @@ def main():
     except KeyboardInterrupt:
         pass
     finally:
-        if base_url and alarm_on:
-            set_red_led(base_url, False, background=False)
+        if has_led and alarm_on:
+            set_red_led(src, False, background=False)
         for t in bg_threads:
             t.join(timeout=2)
         src.close()

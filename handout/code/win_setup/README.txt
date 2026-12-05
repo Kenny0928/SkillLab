@@ -11,6 +11,9 @@
   pack_student_zip.py      老師課前一鍵打包學生下載用 SkillLab_WinSetup.zip
   install_win.ps1          核心 PowerShell 安裝腳本（Windows PowerShell 5.1 相容）
   README.txt               本速查說明
+  update_win.bat           已安裝過的電腦用：只更新課程程式，不重裝 Python／Arduino
+                           （舊檔備份到 workspace\_backup\，config.json、color.json 不動）
+  update_win.ps1           更新腳本本體（update_win.bat 會呼叫它）
 
 
 二、一上課請學生怎麼跑最順？（三種發放方式比較）
@@ -90,3 +93,11 @@
   Q4. Windows 內建防毒 / SmartScreen 彈出「Windows 已保護您的電腦」？
       請點「其他資訊」→「仍要執行」。
 ====================================================================
+
+六、已經裝好的電腦怎麼更新課程程式？
+--------------------------------------------------------------------
+  方式 1：下載 SkillLab_Update.zip → 右鍵「解壓縮全部」→ 雙擊 update_win.bat
+  方式 2：開 PowerShell 貼上一行：
+    irm https://raw.githubusercontent.com/Kenny0928/SkillLab/main/handout/code/win_setup/update_win.ps1 | iex
+  方式 3：隨身碟 win_setup 資料夾（含 course_code\）裡直接雙擊 update_win.bat，免網路
+  老師課前重新產生更新包：python3 pack_student_zip.py --update --output ../SkillLab_Update.zip

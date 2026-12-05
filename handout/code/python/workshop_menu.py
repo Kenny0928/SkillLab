@@ -15,13 +15,23 @@ import struct
 import subprocess
 import sys
 import threading
+import time
 import webbrowser
 from pathlib import Path
 from urllib.parse import urlsplit, urlunsplit
 
 import requests
 
-from color_camera import camera_base
+from color_camera import (
+    CameraError,
+    SerialCam,
+    camera_base,
+    camera_control,
+    camera_status,
+    find_usb_ports,
+    is_esp32_source,
+    is_serial_source,
+)
 
 try:
     import tkinter as tk
@@ -138,10 +148,15 @@ def load_sampled_colors() -> list[str]:
 
 
 def normalize_source(raw: str) -> str:
-    """防呆處理：把只輸入的 IP 或缺少 /capture 的網址自動補齊。"""
+    """防呆處理：把只輸入的 IP 或缺少 /capture 的網址自動補齊；USB 來源統一大小寫。"""
     s = raw.strip()
     if not s or s.isdigit():
         return s
+    if is_serial_source(s):
+        name, sep, baud = s.partition("@")
+        if name.lower() in ("usb",) or name.lower().startswith("com"):
+            name = name.lower() if name.lower() == "usb" else name.upper()
+        return name + sep + baud
     if not s.startswith(("http://", "https://")):
         if Path(s).suffix.lower() in FILE_EXTS or Path(s).exists():
             return s
@@ -441,21 +456,24 @@ class WorkshopApp:
 
         row_src = ttk.Frame(card2, style="Card.TFrame")
         row_src.grid(row=0, column=0, sticky="ew", pady=(0, 6))
-        row_src.columnconfigure(3, weight=1)
+        row_src.columnconfigure(4, weight=1)
+
+        self.btn_usb = ttk.Button(row_src, text="ESP32-CAM（USB）", style="Compact.TButton", command=self.on_use_usb_camera)
+        self.btn_usb.grid(row=0, column=0, padx=(0, 4))
 
         self.btn_cam0 = ttk.Button(row_src, text="電腦鏡頭 (0)", style="Compact.TButton", command=lambda: self.set_quick_source("0"))
-        self.btn_cam0.grid(row=0, column=0, padx=(0, 4))
+        self.btn_cam0.grid(row=0, column=1, padx=(0, 4))
 
         self.btn_cam1 = ttk.Button(row_src, text="外接鏡頭 (1)", style="Compact.TButton", command=lambda: self.set_quick_source("1"))
-        self.btn_cam1.grid(row=0, column=1, padx=(0, 8))
+        self.btn_cam1.grid(row=0, column=2, padx=(0, 8))
 
-        ttk.Label(row_src, text="來源：", style="Card.TLabel").grid(row=0, column=2, padx=(0, 2))
+        ttk.Label(row_src, text="來源：", style="Card.TLabel").grid(row=0, column=3, padx=(0, 2))
         self.source_var = tk.StringVar(value="0")
-        self.source_entry = ttk.Entry(row_src, textvariable=self.source_var, width=28)
-        self.source_entry.grid(row=0, column=3, sticky="ew", padx=(0, 6))
+        self.source_entry = ttk.Entry(row_src, textvariable=self.source_var, width=24)
+        self.source_entry.grid(row=0, column=4, sticky="ew", padx=(0, 6))
 
         self.btn_test_source = ttk.Button(row_src, text="測試連線 & 儲存", style="Green.TButton", command=self.on_test_and_save_source)
-        self.btn_test_source.grid(row=0, column=4, padx=(0, 8))
+        self.btn_test_source.grid(row=0, column=5, padx=(0, 8))
 
         self.source_status_var = tk.StringVar(value="尚未測試")
         self.source_status_label = tk.Label(
@@ -466,7 +484,7 @@ class WorkshopApp:
             font=self.fonts["small"],
             anchor="w",
         )
-        self.source_status_label.grid(row=0, column=5, sticky="w")
+        self.source_status_label.grid(row=0, column=6, sticky="w")
 
         row_ctl = ttk.Frame(card2, style="Card.TFrame")
         row_ctl.grid(row=1, column=0, sticky="ew")
@@ -888,6 +906,23 @@ class WorkshopApp:
         self._set_source_status(f"已切換為來源 {src}", TEXT_MUTED)
         self.log(f"已儲存相機來源：{src}")
 
+    def _script_running(self) -> bool:
+        with self.proc_lock:
+            return self.proc is not None and self.proc.poll() is None
+
+    def on_use_usb_camera(self):
+        """切換成 USB 連著的 ESP32-CAM，並馬上測試一次。"""
+        ports = find_usb_ports()
+        if ports:
+            listed = "、".join(f"{dev}（{desc}）" for dev, desc in ports)
+            self.log(f"找到 USB 序列埠：{listed}")
+            if len(ports) > 1:
+                self.log(f"有不只一個，先用 {ports[0][0]}；不對的話在來源欄直接打 COM 編號（例如 COM5）")
+        else:
+            self.log("還沒找到 USB 板子：確認燒錄底板有插好、USB 線能傳資料。")
+        self.source_var.set("usb")
+        self.on_test_and_save_source()
+
     def on_test_and_save_source(self):
         src = self._current_normalized_source()
         self._save_source_only(src)
@@ -896,6 +931,37 @@ class WorkshopApp:
         threading.Thread(target=self._test_source_worker, args=(src,), daemon=True).start()
 
     def _test_source_worker(self, src: str):
+        if is_serial_source(src):
+            if self._script_running():
+                self._ui_call(self._set_source_status, "序列埠使用中", TEXT_MUTED)
+                self._ui_call(self.log, "目前有步驟程式正在用 USB 板子，請先按「停止」再測試。")
+                return
+            try:
+                cam = SerialCam(src)
+            except CameraError as e:
+                self._ui_call(self._set_source_status, "✗ 連不上", STATUS_ERR)
+                self._ui_call(self.log, f"ESP32-CAM（USB）連不上：{e}")
+                return
+            try:
+                st = cam.status()
+                self._ui_call(self.log, f"ESP32-CAM（USB {cam.port}，{cam.baud}）設定：{json.dumps(st, ensure_ascii=False)}")
+                t0 = time.monotonic()
+                data = cam.capture()
+                ms = (time.monotonic() - t0) * 1000
+                dims = probe_jpeg_size(data)
+                if dims:
+                    self._ui_call(self._set_source_status, f"✓ USB {cam.port} {dims[0]}×{dims[1]}", STATUS_OK)
+                    self._ui_call(self.log, f"連線成功：{cam.port}（{dims[0]}×{dims[1]}，一張 {len(data) // 1024} KB，傳輸約 {ms:.0f} ms）")
+                else:
+                    self._ui_call(self._set_source_status, "✗ 畫面格式錯誤", STATUS_ERR)
+                    self._ui_call(self.log, "板子有回應，但傳回的不是有效 JPEG。")
+            except CameraError as e:
+                self._ui_call(self._set_source_status, "✗ 測試失敗", STATUS_ERR)
+                self._ui_call(self.log, f"ESP32-CAM（USB）測試失敗：{e}")
+            finally:
+                cam.close()
+            return
+
         if src.startswith(("http://", "https://")):
             base = camera_base(src)
             status_ok = False
@@ -974,26 +1040,30 @@ class WorkshopApp:
 
     def send_esp_control(self, var: str, val: int, label: str):
         src = self._current_normalized_source()
-        if not src.startswith(("http://", "https://")):
-            self.log(f"目前來源是 {src}，只有 ESP32-CAM 網址支援「{label}」。")
-            messagebox.showinfo("非 ESP32-CAM 來源", f"目前來源是「{src}」。\n此按鈕僅支援 ESP32-CAM（http://...）連線。")
+        if not is_esp32_source(src):
+            self.log(f"目前來源是 {src}，只有 ESP32-CAM 支援「{label}」。")
+            messagebox.showinfo("非 ESP32-CAM 來源", f"目前來源是「{src}」。\n此按鈕只支援 ESP32-CAM（USB 或 Wi-Fi）。")
             return
-        base = camera_base(src)
-        self.log(f"傳送指令：{label} -> {base}/control?var={var}&val={val}")
-        threading.Thread(target=self._control_esp_worker, args=(base, var, val, label), daemon=True).start()
+        if is_serial_source(src) and self._script_running():
+            self.log(f"步驟程式正在用 USB 板子，請先按「停止」再按「{label}」。")
+            return
+        self.log(f"傳送指令：{label}（{var}={val}，來源 {src}）")
+        threading.Thread(target=self._control_esp_worker, args=(src, var, val, label), daemon=True).start()
 
-    def _control_esp_worker(self, base: str, var: str, val: int, label: str):
+    def _control_esp_worker(self, src: str, var: str, val: int, label: str):
         try:
-            r = requests.get(f"{base}/control", params={"var": var, "val": str(val)}, timeout=3, proxies=NO_PROXY)
-            r.raise_for_status()
-            st = requests.get(f"{base}/status", timeout=3, proxies=NO_PROXY)
-            st.raise_for_status()
-            self._ui_call(self.log, f"{label} 成功！目前 /status：{st.text}")
-        except requests.RequestException as e:
+            camera_control(src, var, val)
+            st = camera_status(src)
+            self._ui_call(self.log, f"{label} 成功！目前設定：{json.dumps(st, ensure_ascii=False)}")
+        except CameraError as e:
             self._ui_call(self.log, f"{label} 失敗：{e}")
 
     def on_open_camera_homepage(self):
         src = self._current_normalized_source()
+        if is_serial_source(src):
+            self.log("USB 模式沒有相機網頁：請用下面的步驟按鈕看畫面。")
+            messagebox.showinfo("USB 模式", "USB 模式沒有相機網頁。\n要看即時畫面，請用下面的步驟按鈕（例如取樣顏色）。")
+            return
         if not src.startswith(("http://", "https://")):
             self.log(f"目前來源是 {src}，無法在瀏覽器開啟 ESP32-CAM 首頁。")
             messagebox.showinfo("非 ESP32-CAM 來源", f"目前來源是「{src}」，請先輸入 ESP32-CAM 的 IP。")
@@ -1181,7 +1251,14 @@ class WorkshopApp:
 
 
 def test_http_source(source: str):
-    """對 ESP32-CAM 網址試抓 /status 或 /capture，印出連線是否成功。"""
+    """對 ESP32-CAM（USB 或網址）試讀設定，印出連線是否成功。"""
+    if is_serial_source(source):
+        try:
+            st = camera_status(source)
+            print(f"連線成功！USB 板子回報設定：{json.dumps(st, ensure_ascii=False)}")
+        except CameraError as e:
+            print(f"連線測試失敗：{e}")
+        return
     base = camera_base(source)
     try:
         r = requests.get(f"{base}/status", timeout=3, proxies=NO_PROXY)
@@ -1214,7 +1291,7 @@ def action_set_source(cfg: dict):
     slot = cfg.setdefault("slot", {})
     cur = slot.get("source", "0")
     print(f"\n目前畫面來源：{cur}")
-    raw = input("請輸入 ESP32-CAM 的 IP（例如 192.168.1.23），或輸入 0 用電腦鏡頭（直接按 Enter 取消）：").strip()
+    raw = input("請輸入 usb（USB 連著的 ESP32-CAM）、ESP32-CAM 的 IP（例如 192.168.1.23），或 0 用電腦鏡頭（直接按 Enter 取消）：").strip()
     if not raw:
         print("維持原本設定。")
         return
@@ -1222,13 +1299,13 @@ def action_set_source(cfg: dict):
     slot["source"] = new_src
     save_config(cfg)
     print(f"已更新畫面來源為：{new_src}")
-    if new_src.startswith(("http://", "https://")):
+    if is_esp32_source(new_src):
         test_http_source(new_src)
 
 
 def action_toggle_awb(source: str):
-    if not source.startswith(("http://", "https://")):
-        print(f"\n目前畫面來源是 {source}，只有 ESP32-CAM 網址支援切換 AWB。")
+    if not is_esp32_source(source):
+        print(f"\n目前畫面來源是 {source}，只有 ESP32-CAM（USB 或網址）支援切換 AWB。")
         input("\n按 Enter 回到選單…")
         return
 
@@ -1238,14 +1315,11 @@ def action_toggle_awb(source: str):
         input("\n按 Enter 回到選單…")
         return
 
-    base = camera_base(source)
     try:
-        r = requests.get(f"{base}/control", params={"var": "awb", "val": val}, timeout=3, proxies=NO_PROXY)
-        r.raise_for_status()
-        st = requests.get(f"{base}/status", timeout=3, proxies=NO_PROXY)
-        st.raise_for_status()
-        print(f"設定完成！目前 /status：{st.text}")
-    except requests.RequestException as e:
+        camera_control(source, "awb", int(val))
+        st = camera_status(source)
+        print(f"設定完成！目前設定：{json.dumps(st, ensure_ascii=False)}")
+    except CameraError as e:
         print(f"無法切換 AWB（{e}），請確認 ESP32-CAM 連線。")
     input("\n按 Enter 回到選單…")
 
@@ -1340,7 +1414,7 @@ def print_menu(cfg: dict):
     print(f"  畫面來源：{source}")
     print(f"  已取樣顏色：{color_text}")
     print("-" * 52)
-    print("  [0] 設定畫面來源（ESP32-CAM IP 或電腦鏡頭 0）")
+    print("  [0] 設定畫面來源（usb、ESP32-CAM IP 或電腦鏡頭 0）")
     print("  [1] 顏色數字實驗（color_numbers.py）")
     print("  [2] 檢查相機與參數（color_camera.py）")
     print("  [3] 切換 ESP32-CAM 自動白平衡 AWB")
@@ -1398,6 +1472,10 @@ def run_self_test() -> int:
     assert normalize_source("http://192.168.1.23") == "http://192.168.1.23/capture"
     assert normalize_source("http://192.168.1.23/") == "http://192.168.1.23/capture"
     assert normalize_source("http://192.168.1.23:81/stream") == "http://192.168.1.23:81/stream"
+    assert normalize_source("USB") == "usb"
+    assert normalize_source("usb@2000000") == "usb@2000000"
+    assert normalize_source("com5") == "COM5"
+    assert normalize_source("/dev/cu.usbserial-1410") == "/dev/cu.usbserial-1410"
 
     existed = CONFIG_PATH.exists()
     backup = CONFIG_PATH.read_text(encoding="utf-8") if existed else None
@@ -1429,6 +1507,7 @@ def run_self_test() -> int:
             required_widgets = (
                 "btn_board_check",
                 "btn_color_cam",
+                "btn_usb",
                 "btn_cam0",
                 "btn_cam1",
                 "source_entry",

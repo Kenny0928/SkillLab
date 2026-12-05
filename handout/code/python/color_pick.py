@@ -2,7 +2,8 @@
 色彩辨識 1：在畫面上點便利貼取樣，算出這個顏色的 HSV 範圍，存到 color.json
 執行：uv run color_pick.py --source 來源 --name 顏色名稱 [--config color.json]
   --source   0：電腦內建或 USB 網路攝影機（預設）；1：第二支鏡頭
-             http://ESP32-CAM的IP/capture 或 http://IP:81/stream：ESP32-CAM（color_cam 的程式）
+             usb：USB 線連著的 ESP32-CAM（color_cam 的程式）
+             http://ESP32-CAM的IP/capture 或 http://IP:81/stream：Wi-Fi 模式的 ESP32-CAM
              圖片或影片檔的路徑
   --size     網路攝影機的解析度，例如 1280x720；--backend 見 color_camera.py
   --name     顏色名稱，例如 yellow、pink（用英文，畫面上的字才顯示得出來）
@@ -10,7 +11,7 @@
 image 視窗（畫面）：在便利貼上按滑鼠左鍵取樣，亮的地方、暗的地方都點幾下。
 mask 視窗（遮罩）：白色是範圍內的像素；滑桿可以手動微調範圍。
 按鍵：S 存檔；R 或滑鼠右鍵清除樣本；空白鍵暫停／繼續畫面；Q 或 Esc 結束。
-需要套件：opencv-python、numpy、requests；同一個資料夾要有 color_camera.py。
+需要套件：opencv-python、numpy、requests、pyserial；同一個資料夾要有 color_camera.py。
 """
 
 import argparse

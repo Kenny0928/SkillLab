@@ -1,6 +1,7 @@
 """
 微專題：簡易物件歸位偵測系統
 依 color.json 的顏色範圍與 config.json 的格位設定，偵測物品是否歸位、借出倒數、逾時或放錯格位。
+逾時或放錯時：持續響警報聲直到歸位（slot.siren）、點亮 ESP32-CAM 紅燈、寄附截圖的 Gmail（gmail.*）。
 執行：uv run color_slot.py [--source 來源] [--config config.json] [--colors color.json] [--no-window]
   --source     0：電腦鏡頭；usb：USB 連著的 ESP32-CAM；http://ESP32-CAM的IP/capture 或 :81/stream；
                圖片或影片檔
@@ -10,7 +11,7 @@
   --no-window  不開視窗，只在終端機印事件，按 Ctrl+C 結束
 按鍵（有視窗時）：
   1～9：選取要重畫的格位（再用滑鼠左鍵拖曳框選）；S：儲存格位回 config.json；
-  B：切換提示音開關；Q 或 Esc：結束。
+  B：警報聲開／關（正在響也會馬上停）；Q 或 Esc：結束。
 需要套件：opencv-python、numpy、requests、pyserial；同資料夾要有 color_camera.py、color_track.py。
 """
 
@@ -18,14 +19,16 @@ import argparse
 import copy
 import json
 import math
+import smtplib
+import ssl
 import sys
 import threading
 import time
 from datetime import datetime
+from email.message import EmailMessage
 from pathlib import Path
 
 import cv2
-import requests
 
 from color_camera import CameraError, Source, add_source_args
 from color_track import box_color, detect, load_colors
@@ -35,9 +38,14 @@ WIN = "slot"
 DEFAULT_CONFIG = Path(__file__).with_name("config.json")
 EXAMPLE_CONFIG = Path(__file__).with_name("slot.config.example.json")
 DEFAULT_COLORS = Path(__file__).with_name("color.json")
-WEBHOOK_PLACEHOLDER = "https://discord.com/api/webhooks/貼上你的網址"
+# slot.config.example.json 裡的範例值，還沒改掉就代表「沒填」
+GMAIL_PLACEHOLDERS = {
+    "sender": "your.alarm@gmail.com",
+    "app_password": "abcd efgh ijkl mnop",
+    "to": "you@example.com",
+}
 
-SNAPSHOT_SIZE = 800  # Discord 截圖長邊上限（像素）
+SNAPSHOT_SIZE = 800  # 信件截圖長邊上限（像素）
 FAIL_REMIND = 10     # 拿不到畫面時，每幾秒提醒一次，避免洗版
 
 DEFAULTS = {
@@ -49,6 +57,7 @@ DEFAULTS = {
     "timeout_seconds": 10,
     "cooldown_seconds": 30,
     "sound": True,
+    "siren": True,  # True：警報聲一直響到歸位；False：只嗶一聲
     "slots": [
         {"label": "Left", "color": "yellow", "box": [0.06, 0.22, 0.40, 0.58]},
         {"label": "Right", "color": "pink", "box": [0.54, 0.22, 0.40, 0.58]},
@@ -70,7 +79,8 @@ def clock() -> str:
 # ---------- 設定讀寫 ----------
 
 def load_slot_config(path: Path):
-    """讀取設定檔（找不到時退回 slot.config.example.json 或內建預設），回傳 (slot_cfg, webhook)。"""
+    """讀取設定檔（找不到時退回 slot.config.example.json 或內建預設），回傳 (slot_cfg, gmail)。
+    gmail 三個欄位都填好才回傳 dict，否則回傳 None。"""
     raw = {}
     if path.exists():
         try:
@@ -93,14 +103,25 @@ def load_slot_config(path: Path):
     if not slot_cfg.get("slots"):
         slot_cfg["slots"] = copy.deepcopy(DEFAULTS["slots"])
 
-    webhook = str(raw.get("discord", {}).get("webhook_url") or "").strip()
-    if webhook in ("", WEBHOOK_PLACEHOLDER):
-        webhook = None
-    return slot_cfg, webhook
+    return slot_cfg, gmail_settings(raw)
+
+
+def gmail_settings(cfg: dict):
+    """取出 gmail 設定；有欄位沒填（空白或還是範例值）就回傳 None。"""
+    gmail = cfg.get("gmail")
+    if not isinstance(gmail, dict):
+        return None
+    out = {}
+    for key, placeholder in GMAIL_PLACEHOLDERS.items():
+        value = str(gmail.get(key) or "").strip()
+        if value in ("", placeholder):
+            return None
+        out[key] = value
+    return out
 
 
 def save_slots_to_config(path: Path, slots):
-    """把格位清單存回設定檔，保留檔案裡的其他欄位（team、discord 等）。"""
+    """把格位清單存回設定檔，保留檔案裡的其他欄位（team、gmail 等）。"""
     if path.exists():
         try:
             data = json.loads(path.read_text(encoding="utf-8"))
@@ -111,7 +132,7 @@ def save_slots_to_config(path: Path, slots):
     else:
         data = {
             "slot": copy.deepcopy(DEFAULTS),
-            "discord": {"webhook_url": WEBHOOK_PLACEHOLDER},
+            "gmail": dict(GMAIL_PLACEHOLDERS),
         }
     data.setdefault("slot", {})["slots"] = copy.deepcopy(slots)
     path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -215,7 +236,7 @@ class SlotTracker:
         return alarm
 
 
-# ---------- 系統輸出：聲音、紅燈、Discord ----------
+# ---------- 系統輸出：聲音、紅燈、Gmail ----------
 
 def _beep_worker():
     try:
@@ -230,6 +251,46 @@ def _beep_worker():
 
 def trigger_beep():
     threading.Thread(target=_beep_worker, daemon=True).start()
+
+
+class Siren:
+    """持續警報聲：start() 開始高低音交替一直響，stop() 停下來。"""
+
+    def __init__(self):
+        self._stop = threading.Event()
+        self._thread = None
+
+    @property
+    def active(self) -> bool:
+        return self._thread is not None and self._thread.is_alive()
+
+    def start(self):
+        if self.active:
+            return
+        self._stop.clear()
+        self._thread = threading.Thread(target=self._run, daemon=True)
+        self._thread.start()
+
+    def stop(self):
+        self._stop.set()
+        if self._thread is not None:
+            self._thread.join(timeout=1)
+        self._thread = None
+
+    def _run(self):
+        while not self._stop.is_set():
+            try:
+                if sys.platform == "win32":
+                    import winsound
+                    winsound.Beep(1400, 300)  # 高音
+                    if self._stop.is_set():
+                        break
+                    winsound.Beep(900, 300)   # 低音
+                else:
+                    print("\a", end="", flush=True)
+                    self._stop.wait(0.6)
+            except Exception:
+                self._stop.wait(0.6)
 
 
 def _led_worker(src: Source, on: bool):
@@ -249,41 +310,54 @@ def set_red_led(src: Source, on: bool, background: bool = True):
     return None
 
 
-def why(error) -> str:
-    if isinstance(error, requests.Timeout):
-        return "等太久沒有回應（timed out）"
-    if isinstance(error, requests.ConnectionError):
-        return "連不上（Connection refused，或網路不通）"
-    return str(error)
-
-
-def send_discord(url: str, text: str, image) -> bool:
-    """發送 Discord Webhook 訊息並附上縮圖 JPEG。"""
+def snapshot_jpeg(image) -> bytes:
+    """把標註好的畫面縮小成 JPEG，當作信件附件。"""
     h, w = image.shape[:2]
     scale = SNAPSHOT_SIZE / max(h, w)
     if scale < 1:
         image = cv2.resize(image, (round(w * scale), round(h * scale)), interpolation=cv2.INTER_AREA)
-    jpeg = cv2.imencode(".jpg", image, [cv2.IMWRITE_JPEG_QUALITY, 80])[1].tobytes()
-    data = {"payload_json": json.dumps({"content": text[:2000]}, ensure_ascii=False)}
-    files = {"files[0]": ("snapshot.jpg", jpeg, "image/jpeg")}
-    try:
-        response = requests.post(url, data=data, files=files, timeout=15)
-    except requests.RequestException as error:
-        print(f"  Discord 連線失敗：{why(error)}")
-        return False
-    code = response.status_code
-    if code in (200, 204):
-        print("  已發到 Discord")
-        return True
-    if code == 429:
+    return cv2.imencode(".jpg", image, [cv2.IMWRITE_JPEG_QUALITY, 80])[1].tobytes()
+
+
+def send_gmail(gmail: dict, subject: str, body: str, jpeg: bytes | None = None) -> tuple[bool, str]:
+    """用 Gmail 寄信（可附一張 JPEG），回傳 (成功與否, 說明)。
+    先試 465 埠（SSL），連不上再試 587 埠（STARTTLS）：有些學校網路只開其中一個。"""
+    msg = EmailMessage()
+    msg["Subject"] = subject
+    msg["From"] = gmail["sender"]
+    msg["To"] = gmail["to"]  # 多個收件人用逗號隔開
+    msg.set_content(body)
+    if jpeg:
+        msg.add_attachment(jpeg, maintype="image", subtype="jpeg",
+                           filename=f"snapshot_{datetime.now():%H%M%S}.jpg")
+    # Google 把應用程式密碼顯示成 4 組，中間有空格，登入時要去掉
+    password = gmail["app_password"].replace(" ", "")
+    context = ssl.create_default_context()
+    last_error = None
+    for port in (465, 587):
         try:
-            wait = response.json().get("retry_after", "?")
-        except ValueError:
-            wait = "?"
-        print(f"  發太快被限流，請等 {wait} 秒")
-        return False
-    print(f"  Discord 回應 {code}：{response.text[:200]}")
-    return False
+            if port == 465:
+                server = smtplib.SMTP_SSL("smtp.gmail.com", port, context=context, timeout=20)
+            else:
+                server = smtplib.SMTP("smtp.gmail.com", port, timeout=20)
+                server.starttls(context=context)
+            with server:
+                server.login(gmail["sender"], password)
+                server.send_message(msg)
+            return True, f"已寄出 Gmail 給 {gmail['to']}"
+        except smtplib.SMTPAuthenticationError:
+            return False, ("Gmail 登入失敗：要用「應用程式密碼」（16 個字母），不是平常登入的密碼；"
+                           "帳號也要先開啟兩步驟驗證")
+        except ssl.SSLCertVerificationError:
+            return False, "憑證驗證失敗：請從課程面板或 uv run 執行，才會用到課程安裝的 Python"
+        except (OSError, smtplib.SMTPException) as e:
+            last_error = e  # 連不上這個埠，換下一個
+    return False, f"連不上 Gmail 寄信伺服器（465、587 埠都失敗，可能被學校網路擋住）：{last_error}"
+
+
+def _mail_worker(gmail: dict, subject: str, body: str, jpeg: bytes):
+    ok, message = send_gmail(gmail, subject, body, jpeg)
+    print(f"  {message}")
 
 
 # ---------- 畫面繪製與滑鼠 ----------
@@ -399,7 +473,7 @@ def main():
     args = parser.parse_args()
 
     config_path = Path(args.config)
-    slot_cfg, webhook = load_slot_config(config_path)
+    slot_cfg, gmail = load_slot_config(config_path)
     slots = slot_cfg["slots"]
 
     colors = load_colors(args.colors)
@@ -420,13 +494,17 @@ def main():
     timeout_seconds = max(0.0, float(slot_cfg["timeout_seconds"]))
     cooldown_seconds = max(0.0, float(slot_cfg["cooldown_seconds"]))
     sound_enabled = bool(slot_cfg["sound"])
+    siren_mode = bool(slot_cfg.get("siren", True))
     show = not args.no_window
 
     src = Source(str(source), args.size, args.backend)
     has_led = src.is_esp32
 
-    if webhook is None:
-        print("discord.webhook_url 還沒填：只在終端機印出事件，不發 Discord 通知。")
+    if gmail is None:
+        print("gmail 的寄件信箱、應用程式密碼、收件信箱還沒填齊：只在終端機印出事件，不寄信。")
+    else:
+        print(f"警報時寄 Gmail 給 {gmail['to']}")
+    print(f"警報聲：{'關' if not sound_enabled else ('一直響到歸位' if siren_mode else '嗶一聲')}")
     slot_desc = "、".join(f"{i + 1}:{s['label']}({s['color']})" for i, s in enumerate(slots))
     print(f"[{team}] 開始監控 {source}｜格位：{slot_desc}")
     print(f"參數：min_area={min_area}、denoise={denoise_size}、連續確認 {confirm_frames} 張、"
@@ -440,6 +518,7 @@ def main():
         cv2.setMouseCallback(WIN, make_mouse_callback(mouse_state, slots))
 
     alarm_on = False
+    siren = Siren()
     fail_since = None
     last_remind = 0.0
     frames = 0
@@ -482,8 +561,14 @@ def main():
                 frame, found, colors, trackers, rects, now, timeout_seconds, mouse_state, sound_enabled
             )
 
-            # 非阻塞系統輸出：聲音與 Discord（附帶最新標註截圖）
-            if pending_alarms and sound_enabled:
+            # 非阻塞系統輸出：聲音與 Gmail（附帶最新標註截圖）
+            alarm_active = any(tr.state in ("OVERDUE", "WRONG") for tr in trackers)
+            if siren_mode:
+                if sound_enabled and alarm_active:
+                    siren.start()
+                elif siren.active:
+                    siren.stop()
+            elif pending_alarms and sound_enabled:
                 trigger_beep()
 
             bg_threads = [t for t in bg_threads if t.is_alive()]
@@ -493,23 +578,24 @@ def main():
                     print(f"  [{tracker.slot['label']}] 冷卻中，{left} 秒內不再發通知")
                     continue
                 tracker.last_notify = now
-                if webhook:
-                    text = (
-                        f"【物件歸位偵測｜{team}】\n"
+                if gmail:
+                    subject = f"【物件歸位偵測｜{team}】{tracker.slot['label']}：{reason}"
+                    body = (
+                        f"組別：{team}\n"
                         f"格位：{tracker.slot['label']}\n"
                         f"事件：{reason}\n"
-                        f"時間：{datetime.now():%Y-%m-%d %H:%M:%S}"
+                        f"時間：{datetime.now():%Y-%m-%d %H:%M:%S}\n\n"
+                        "附件是警報當下的畫面。這是課堂練習用的簡易系統，請以現場狀況為準。"
                     )
                     t = threading.Thread(
-                        target=send_discord, args=(webhook, text, annotated.copy()), daemon=True
+                        target=_mail_worker, args=(gmail, subject, body, snapshot_jpeg(annotated)), daemon=True
                     )
                     t.start()
                     bg_threads.append(t)
 
             # ESP32-CAM 紅燈雙向回饋
-            new_alarm = any(tr.state in ("OVERDUE", "WRONG") for tr in trackers)
-            if has_led and new_alarm != alarm_on:
-                alarm_on = new_alarm
+            if has_led and alarm_active != alarm_on:
+                alarm_on = alarm_active
                 t = set_red_led(src, alarm_on, background=True)
                 if t is not None:
                     bg_threads.append(t)
@@ -535,10 +621,13 @@ def main():
                 print(f"已將格位設定存到 {config_path}")
             elif key in (ord("b"), ord("B")):
                 sound_enabled = not sound_enabled
-                print(f"提示音已{'開啟' if sound_enabled else '關閉'}")
+                if not sound_enabled:
+                    siren.stop()
+                print(f"警報聲已{'開啟' if sound_enabled else '關閉'}")
     except KeyboardInterrupt:
         pass
     finally:
+        siren.stop()
         if has_led and alarm_on:
             set_red_led(src, False, background=False)
         for t in bg_threads:

@@ -8,12 +8,15 @@
     "timeout_seconds": 10,
     "cooldown_seconds": 30,
     "sound": true,
+    "siren": true,
     "slots": [
       {"label": "Left", "color": "yellow", "box": [0.06, 0.22, 0.40, 0.58]},
       {"label": "Right", "color": "pink", "box": [0.54, 0.22, 0.40, 0.58]}
     ]
   },
-  "discord": {
-    "webhook_url": "https://discord.com/api/webhooks/貼上你的網址"
+  "gmail": {
+    "sender": "your.alarm@gmail.com",
+    "app_password": "abcd efgh ijkl mnop",
+    "to": "you@example.com"
   }
 }

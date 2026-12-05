@@ -32,6 +32,7 @@ from color_camera import (
     is_esp32_source,
     is_serial_source,
 )
+from color_slot import GMAIL_PLACEHOLDERS, gmail_settings, send_gmail
 
 try:
     import tkinter as tk
@@ -55,7 +56,6 @@ COLOR_PATH = BASE_DIR / "color.json"
 FILE_EXTS = {".jpg", ".jpeg", ".png", ".bmp", ".webp", ".mp4", ".avi", ".mov", ".mkv"}
 NAME_PATTERN = re.compile(r"^[A-Za-z0-9_]+$")
 DEFAULT_COLOR_CHOICES = ["yellow", "pink", "green", "blue", "orange"]
-WEBHOOK_PLACEHOLDER = "https://discord.com/api/webhooks/貼上你的網址"
 NO_PROXY = {"http": None, "https": None}
 
 # SkillLab 配色與平台字型
@@ -114,12 +114,13 @@ def ensure_config():
                 "timeout_seconds": 10,
                 "cooldown_seconds": 30,
                 "sound": True,
+                "siren": True,
                 "slots": [
                     {"label": "Left", "color": "yellow", "box": [0.06, 0.22, 0.40, 0.58]},
                     {"label": "Right", "color": "pink", "box": [0.54, 0.22, 0.40, 0.58]},
                 ],
             },
-            "discord": {"webhook_url": WEBHOOK_PLACEHOLDER},
+            "gmail": dict(GMAIL_PLACEHOLDERS),
         }
         CONFIG_PATH.write_text(json.dumps(default_data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         print(f"首次啟動：已建立預設 {CONFIG_PATH.name}。")
@@ -623,8 +624,12 @@ class WorkshopApp:
         self.denoise_spin.pack(side="left", padx=(0, 10))
 
         self.sound_var = tk.BooleanVar(value=True)
-        self.sound_check = ttk.Checkbutton(p_row1, text="警報提示音", variable=self.sound_var, style="Card.TCheckbutton")
-        self.sound_check.pack(side="left")
+        self.sound_check = ttk.Checkbutton(p_row1, text="警報聲", variable=self.sound_var, style="Card.TCheckbutton")
+        self.sound_check.pack(side="left", padx=(0, 6))
+
+        self.siren_var = tk.BooleanVar(value=True)
+        self.siren_check = ttk.Checkbutton(p_row1, text="一直響到歸位", variable=self.siren_var, style="Card.TCheckbutton")
+        self.siren_check.pack(side="left")
 
         p_row2 = ttk.Frame(card4, style="Card.TFrame")
         p_row2.grid(row=1, column=0, sticky="ew", pady=(0, 6))
@@ -650,19 +655,34 @@ class WorkshopApp:
         self.slot2_color_combo.pack(side="left")
 
         p_row3 = ttk.Frame(card4, style="Card.TFrame")
-        p_row3.grid(row=2, column=0, sticky="ew")
+        p_row3.grid(row=2, column=0, sticky="ew", pady=(0, 6))
         p_row3.columnconfigure(1, weight=1)
+        p_row3.columnconfigure(3, weight=1)
 
-        ttk.Label(p_row3, text="Discord Webhook：", style="Card.TLabel").grid(row=0, column=0, padx=(0, 4))
-        self.webhook_var = tk.StringVar(value=WEBHOOK_PLACEHOLDER)
-        self.webhook_entry = ttk.Entry(p_row3, textvariable=self.webhook_var)
-        self.webhook_entry.grid(row=0, column=1, sticky="ew", padx=(0, 6))
+        ttk.Label(p_row3, text="寄件 Gmail：", style="Card.TLabel").grid(row=0, column=0, padx=(0, 4))
+        self.gmail_sender_var = tk.StringVar(value=GMAIL_PLACEHOLDERS["sender"])
+        self.gmail_sender_entry = ttk.Entry(p_row3, textvariable=self.gmail_sender_var)
+        self.gmail_sender_entry.grid(row=0, column=1, sticky="ew", padx=(0, 10))
 
-        self.btn_save_params = ttk.Button(p_row3, text="儲存參數", style="Green.TButton", command=self.on_save_params_clicked)
+        ttk.Label(p_row3, text="應用程式密碼：", style="Card.TLabel").grid(row=0, column=2, padx=(0, 4))
+        self.gmail_password_var = tk.StringVar(value=GMAIL_PLACEHOLDERS["app_password"])
+        self.gmail_password_entry = ttk.Entry(p_row3, textvariable=self.gmail_password_var, show="•")
+        self.gmail_password_entry.grid(row=0, column=3, sticky="ew")
+
+        p_row4 = ttk.Frame(card4, style="Card.TFrame")
+        p_row4.grid(row=3, column=0, sticky="ew")
+        p_row4.columnconfigure(1, weight=1)
+
+        ttk.Label(p_row4, text="收件信箱：", style="Card.TLabel").grid(row=0, column=0, padx=(0, 4))
+        self.gmail_to_var = tk.StringVar(value=GMAIL_PLACEHOLDERS["to"])
+        self.gmail_to_entry = ttk.Entry(p_row4, textvariable=self.gmail_to_var)
+        self.gmail_to_entry.grid(row=0, column=1, sticky="ew", padx=(0, 6))
+
+        self.btn_save_params = ttk.Button(p_row4, text="儲存參數", style="Green.TButton", command=self.on_save_params_clicked)
         self.btn_save_params.grid(row=0, column=2, padx=(0, 4))
 
-        self.btn_test_discord = ttk.Button(p_row3, text="發送測試通知", style="Secondary.TButton", command=self.on_test_discord)
-        self.btn_test_discord.grid(row=0, column=3)
+        self.btn_test_gmail = ttk.Button(p_row4, text="寄測試信", style="Secondary.TButton", command=self.on_test_gmail)
+        self.btn_test_gmail.grid(row=0, column=3)
 
         # ---------- 5. 即時執行紀錄區（底部 ScrolledText） ----------
         card5, header5 = self._make_card(container, "5. 即時執行紀錄", 4, expand=True)
@@ -735,7 +755,7 @@ class WorkshopApp:
     def load_params_from_config(self):
         cfg = load_config()
         slot = cfg.get("slot", {})
-        discord = cfg.get("discord", {})
+        gmail = cfg.get("gmail") if isinstance(cfg.get("gmail"), dict) else {}
 
         self.source_var.set(str(slot.get("source", "0")))
         self.team_var.set(str(slot.get("team", "Team 01")))
@@ -761,6 +781,7 @@ class WorkshopApp:
         self.denoise_var.set(str(max(0, min(15, denoise_val))))
 
         self.sound_var.set(bool(slot.get("sound", True)))
+        self.siren_var.set(bool(slot.get("siren", True)))
 
         slots = slot.get("slots") or []
         if len(slots) >= 1:
@@ -770,7 +791,9 @@ class WorkshopApp:
             self.slot2_label_var.set(str(slots[1].get("label", "Right")))
             self.slot2_color_var.set(str(slots[1].get("color", "pink")))
 
-        self.webhook_var.set(str(discord.get("webhook_url", WEBHOOK_PLACEHOLDER)))
+        self.gmail_sender_var.set(str(gmail.get("sender") or GMAIL_PLACEHOLDERS["sender"]))
+        self.gmail_password_var.set(str(gmail.get("app_password") or GMAIL_PLACEHOLDERS["app_password"]))
+        self.gmail_to_var.set(str(gmail.get("to") or GMAIL_PLACEHOLDERS["to"]))
 
     def save_params_to_config(self) -> dict | None:
         """驗證並將目前畫面上的來源與微專題參數存回 config.json。"""
@@ -825,6 +848,7 @@ class WorkshopApp:
         slot["min_area"] = min_area
         slot["denoise"] = denoise_val
         slot["sound"] = bool(self.sound_var.get())
+        slot["siren"] = bool(self.siren_var.get())
 
         slots = slot.get("slots")
         if not isinstance(slots, list) or len(slots) < 2:
@@ -838,8 +862,11 @@ class WorkshopApp:
         slots[1]["label"] = slot2_label
         slots[1]["color"] = slot2_color
 
-        discord = cfg.setdefault("discord", {})
-        discord["webhook_url"] = self.webhook_var.get().strip()
+        cfg["gmail"] = {
+            "sender": self.gmail_sender_var.get().strip(),
+            "app_password": self.gmail_password_var.get().strip(),
+            "to": self.gmail_to_var.get().strip(),
+        }
 
         save_config(cfg)
         return cfg
@@ -1201,33 +1228,30 @@ class WorkshopApp:
         src = cfg["slot"]["source"]
         self._launch_script("步驟 4｜簡易物件歸位系統", "color_slot.py", "--source", src)
 
-    # ---------- 區塊 4：Discord 測試通知 ----------
+    # ---------- 區塊 4：Gmail 測試信 ----------
 
-    def on_test_discord(self):
+    def on_test_gmail(self):
         cfg = self.save_params_to_config()
         if cfg is None:
             return
-        webhook = cfg.get("discord", {}).get("webhook_url", "").strip()
+        gmail = gmail_settings(cfg)
+        if gmail is None:
+            messagebox.showwarning("Gmail 還沒填好", "請填好寄件 Gmail、應用程式密碼、收件信箱三個欄位。")
+            return
+        if "@" not in gmail["sender"] or "@" not in gmail["to"]:
+            messagebox.showwarning("信箱格式不正確", "寄件和收件信箱都要有 @。")
+            return
         team = cfg.get("slot", {}).get("team", "Team 01")
-        if not webhook or webhook == WEBHOOK_PLACEHOLDER:
-            messagebox.showwarning("尚未設定 Webhook", "請先貼上有效的 Discord Webhook 網址。")
-            return
-        if not webhook.startswith(("http://", "https://")):
-            messagebox.showwarning("Webhook 格式不正確", "Discord Webhook 網址必須以 https:// 開頭。")
-            return
-        self.log("正在背景發送 Discord 測試通知…")
-        threading.Thread(target=self._test_discord_worker, args=(webhook, team), daemon=True).start()
+        self.log(f"正在寄測試信給 {gmail['to']}（約需 5～20 秒）…")
+        threading.Thread(target=self._test_gmail_worker, args=(gmail, team), daemon=True).start()
 
-    def _test_discord_worker(self, webhook: str, team: str):
-        payload = {"content": f"【物件歸位系統測試｜{team}】連線正常！"}
-        try:
-            r = requests.post(webhook, json=payload, timeout=10)
-            if r.status_code in (200, 204):
-                self._ui_call(self.log, "Discord 測試通知發送成功！")
-            else:
-                self._ui_call(self.log, f"Discord 測試通知失敗：HTTP {r.status_code} {r.text[:200]}")
-        except requests.RequestException as e:
-            self._ui_call(self.log, f"Discord 測試通知連線失敗：{e}")
+    def _test_gmail_worker(self, gmail: dict, team: str):
+        ok, message = send_gmail(
+            gmail,
+            f"【物件歸位系統測試｜{team}】Gmail 設定正確",
+            "收到這封信，代表課程面板的 Gmail 設定正確，警報時會寄附截圖的通知到這個信箱。",
+        )
+        self._ui_call(self.log, ("Gmail 測試信寄送成功！" if ok else "Gmail 測試信失敗：") + ("" if ok else message))
 
     # ---------- 關閉清理 ----------
 
@@ -1352,11 +1376,10 @@ def action_pick_color(source: str):
 
 def action_edit_settings(cfg: dict):
     slot = cfg.setdefault("slot", {})
-    discord = cfg.setdefault("discord", {})
+    gmail = cfg.setdefault("gmail", dict(GMAIL_PLACEHOLDERS))
 
     cur_team = str(slot.get("team", "Team 01"))
     cur_timeout = slot.get("timeout_seconds", 10)
-    cur_webhook = str(discord.get("webhook_url", ""))
 
     print("\n修改系統設定（直接按 Enter 代表維持原值）：")
     team = input(f"組別名稱（例如 Team 03）[{cur_team}]：").strip()
@@ -1373,9 +1396,11 @@ def action_edit_settings(cfg: dict):
         except ValueError:
             print("逾時秒數必須是大於或等於 0 的數字，維持原值。")
 
-    webhook = input(f"課堂 Discord Webhook 網址 [{cur_webhook}]：").strip()
-    if webhook:
-        discord["webhook_url"] = webhook
+    for key, prompt in (("sender", "寄件 Gmail"), ("app_password", "Gmail 應用程式密碼"), ("to", "收件信箱")):
+        shown = "（已填）" if key == "app_password" and gmail.get(key) not in (None, "", GMAIL_PLACEHOLDERS[key]) else gmail.get(key, "")
+        value = input(f"{prompt} [{shown}]：").strip()
+        if value:
+            gmail[key] = value
 
     slots = slot.get("slots") or []
     sampled = load_sampled_colors()
@@ -1421,7 +1446,7 @@ def print_menu(cfg: dict):
     print("  [4] 取樣便利貼顏色（color_pick.py）")
     print("  [5] 測試即時追蹤與去雜訊（color_track.py）")
     print("  [6] 啟動微專題：簡易物件歸位偵測系統（color_slot.py）")
-    print("  [7] 修改系統設定（組別、逾時秒數、Discord Webhook）")
+    print("  [7] 修改系統設定（組別、逾時秒數、Gmail 通知）")
     print("  [Q] 離開")
     print("=" * 52)
 
@@ -1529,13 +1554,16 @@ def run_self_test() -> int:
                 "min_area_spin",
                 "denoise_spin",
                 "sound_check",
+                "siren_check",
                 "slot1_label_entry",
                 "slot1_color_combo",
                 "slot2_label_entry",
                 "slot2_color_combo",
-                "webhook_entry",
+                "gmail_sender_entry",
+                "gmail_password_entry",
+                "gmail_to_entry",
                 "btn_save_params",
-                "btn_test_discord",
+                "btn_test_gmail",
                 "btn_clear_log",
                 "log_text",
             )

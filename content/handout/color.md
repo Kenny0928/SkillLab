@@ -177,7 +177,7 @@ HSV 一樣用三個數字表示一個顏色，但三個數字的意思不同：
 |---|---|---|---|
 | USB 網路攝影機 | 清楚、雜訊少，多半會自動對焦 | USB，`--source 0` 或 `1` | OpenCV（看作業系統）、廠商的設定軟體 |
 | 筆電內建鏡頭 | 普通，暗處雜訊多 | 同上 | 多半只能用系統預設 |
-| ESP32-CAM | 雜訊多、JPEG 壓縮明顯，但最便宜 | Wi-Fi，`/capture` 網址 | 自己寫的程式（本講義的 color_cam 提供 /control） |
+| ESP32-CAM | 雜訊多、JPEG 壓縮明顯，但最便宜 | Wi-Fi 的 `/capture` 網址，或燒錄用的 USB 線（`--source usb`） | 自己寫的程式（本講義的 color_cam 提供 /control） |
 | 手機 | 鏡頭最好，但會自動加強顏色 | 當成網路攝影機，或用 App 送出網址 | 手機 App 的設定 |
 | Raspberry Pi 相機模組 | 清楚，參數最完整 | 程式直接在 Raspberry Pi 上跑 | Python 的 picamera2 套件 |
 
@@ -266,13 +266,19 @@ uv run color_camera.py --source 0
 
 #### ESP32-CAM
 
-先燒錄下面這支程式，燒錄前改 WIFI_SSID、WIFI_PASS。它和 [ESP32-CAM](esp32-cam.html) 講義的範例 3 一樣提供 /capture，另外多了 /status（讀相機設定）和 /control（改相機設定，第 08 節會用到）。序列埠印出板子的 IP 以後：
+先燒錄下面這支程式，燒錄前在 `WIFI_SSID`、`WIFI_PASS` 的雙引號裡填上 Wi-Fi 名稱和密碼。它和 [ESP32-CAM](esp32-cam.html) 講義的範例 3 一樣提供 /capture，另外多了 /status（讀相機設定）和 /control（改相機設定，第 08 節會用到）。序列埠監控視窗的速率選 `921600`，印出板子的 IP 以後：
 
 ```sh
 uv run color_camera.py --source http://192.168.1.23/capture
 ```
 
-IP 換成序列埠印出的。電腦和板子要連同一個 2.4 GHz 的 Wi-Fi。
+IP 換成序列埠印出的。電腦和板子要連同一個 2.4&nbsp;GHz 的 Wi-Fi。
+
+連不到同一個 Wi-Fi 時（例如教室桌機走有線網路），`WIFI_SSID` 留空直接燒錄，燒完關掉序列埠監控視窗，改用燒錄用的 USB 線傳畫面（要先 `uv add pyserial`）：
+
+```sh
+uv run color_camera.py --source usb
+```
 
 :::fold 程式：color_cam.ino（ESP32-CAM）
 @code esp32cam/color_cam/color_cam.ino
@@ -285,7 +291,8 @@ IP 換成序列埠印出的。電腦和板子要連同一個 2.4 GHz 的 Wi-Fi�
 終端機印出畫面來源的類型、解析度，以及白平衡、曝光、增益這些參數讀到的值。把結果記下來：哪些有數字、哪些是「不支援或不回報」。和用不同相機、不同作業系統的同學比一比。
 
 :::fold 常見問題
-- **拿不到 ESP32-CAM 的畫面：Connection refused／timed out**：電腦和板子不在同一個網路，或 IP 打錯。先用瀏覽器打開 /capture 確認。
+- **拿不到 ESP32-CAM 的畫面：Connection refused／timed out**：電腦和板子不在同一個網路，或 IP 打錯。先用瀏覽器打開 /capture 確認；連不到同一個網路就改用 `--source usb`。
+- **用 USB 時顯示「打不開 COM…」或「沒有回應」**：Arduino 的序列埠監控視窗還開著（同一時間只能一個程式用），或板子上不是新版的 color_cam。
 - **網路攝影機的參數幾乎都是「不支援」**：很常見。macOS 上 OpenCV 讀不到也改不了相機設定；Windows 預設的 backend 讀回來的是預設值，不是目前的值，加 `--backend dshow` 再試一次。這不影響後面的步驟。
 :::
 ::::

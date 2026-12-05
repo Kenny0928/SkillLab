@@ -308,7 +308,7 @@
 <div class="table-wrap"><table class="tbl stack"><thead><tr><th scope="col">裝置</th><th scope="col">畫面</th><th scope="col">怎麼接到程式</th><th scope="col">相機參數在哪裡調</th></tr></thead><tbody>
 <tr><th scope="row">USB 網路攝影機</th><td data-label="畫面">清楚、雜訊少，多半會自動對焦</td><td data-label="怎麼接到程式">USB，<span class="pin">--source 0</span> 或 <span class="pin">1</span></td><td data-label="相機參數在哪裡調">OpenCV（看作業系統）、廠商的設定軟體</td></tr>
 <tr><th scope="row">筆電內建鏡頭</th><td data-label="畫面">普通，暗處雜訊多</td><td data-label="怎麼接到程式">同上</td><td data-label="相機參數在哪裡調">多半只能用系統預設</td></tr>
-<tr><th scope="row"><span class="nw">ESP32-CAM</span></th><td data-label="畫面">雜訊多、JPEG 壓縮明顯，但最便宜</td><td data-label="怎麼接到程式"><span class="nw">Wi-Fi</span>，<span class="pin">/capture</span> 網址</td><td data-label="相機參數在哪裡調">自己寫的程式（本講義的 color_cam 提供 /control）</td></tr>
+<tr><th scope="row"><span class="nw">ESP32-CAM</span></th><td data-label="畫面">雜訊多、JPEG 壓縮明顯，但最便宜</td><td data-label="怎麼接到程式"><span class="nw">Wi-Fi</span> 的 <span class="pin">/capture</span> 網址，或燒錄用的 USB 線（<span class="pin">--source usb</span>）</td><td data-label="相機參數在哪裡調">自己寫的程式（本講義的 color_cam 提供 /control）</td></tr>
 <tr><th scope="row">手機</th><td data-label="畫面">鏡頭最好，但會自動加強顏色</td><td data-label="怎麼接到程式">當成網路攝影機，或用 App 送出網址</td><td data-label="相機參數在哪裡調">手機 App 的設定</td></tr>
 <tr><th scope="row">Raspberry&nbsp;Pi 相機模組</th><td data-label="畫面">清楚，參數最完整</td><td data-label="怎麼接到程式">程式直接在 Raspberry&nbsp;Pi 上跑</td><td data-label="相機參數在哪裡調">Python 的 picamera2 套件</td></tr>
 </tbody></table></div>
@@ -462,22 +462,34 @@ HSV 用 OpenCV 的 cv2.cvtColor 計算：H 是 0–179（角度除以 2），S�
 </div>
 <p>筆電接了外接鏡頭時，用 <code>--source 1</code> 試第二支。打不開鏡頭的話，照<a href="vision.html#s7">影像辨識</a>講義第 07 節，允許終端機使用相機。</p>
 <p class="ex-h"><span class="nw">ESP32-CAM</span></p>
-<p>先燒錄下面這支程式，燒錄前改 WIFI_SSID、WIFI_PASS。它和 <a href="esp32-cam.html"><span class="nw">ESP32-CAM</span></a> 講義的範例 3 一樣提供 /capture，另外多了 /status（讀相機設定）和 /control（改相機設定，第 08 節會用到）。序列埠印出板子的 IP 以後：</p>
+<p>先燒錄下面這支程式，燒錄前在 <code>WIFI_SSID</code>、<code>WIFI_PASS</code> 的雙引號裡填上 <span class="nw">Wi-Fi</span> 名稱和密碼。它和 <a href="esp32-cam.html"><span class="nw">ESP32-CAM</span></a> 講義的範例 3 一樣提供 /capture，另外多了 /status（讀相機設定）和 /control（改相機設定，第 08 節會用到）。序列埠監控視窗的速率選 <code>921600</code>，印出板子的 IP 以後：</p>
 <div class="code" data-lang="sh">
 <div class="code-bar"><span class="code-name">終端機</span><button class="copy" type="button" aria-label="複製 uv run color_camera.py --source http://1">複製</button></div>
 <pre tabindex="0"><code data-lang="sh"><span class="f">uv</span> run color_camera.py <span class="n">--source</span> http://192.168.1.23/capture</code></pre>
 </div>
 <p>IP 換成序列埠印出的。電腦和板子要連同一個 2.4&nbsp;GHz 的 <span class="nw">Wi-Fi</span>。</p>
+<p>連不到同一個 <span class="nw">Wi-Fi</span> 時（例如教室桌機走有線網路），<code>WIFI_SSID</code> 留空直接燒錄，燒完關掉序列埠監控視窗，改用燒錄用的 USB 線傳畫面（要先 <code>uv add pyserial</code>）：</p>
+<div class="code" data-lang="sh">
+<div class="code-bar"><span class="code-name">終端機</span><button class="copy" type="button" aria-label="複製 uv run color_camera.py --source usb">複製</button></div>
+<pre tabindex="0"><code data-lang="sh"><span class="f">uv</span> run color_camera.py <span class="n">--source</span> usb</code></pre>
+</div>
 <details class="fold">
 <summary><span>程式：color_cam.ino（<span class="nw">ESP32-CAM</span>）</span></summary>
 <div class="fold-body">
 <!-- code:esp32cam/color_cam/color_cam.ino -->
 <div class="code" data-lang="ino">
-<div class="code-bar"><span><span class="code-name">color_cam.ino</span><span class="code-lines">326 行</span></span><button class="copy" type="button" aria-label="複製 color_cam.ino">複製</button></div>
-<pre tabindex="0"><code data-lang="ino"><span class="c">// 範例：色彩辨識用的相機（串流、拍照，再加上白平衡、曝光的設定網址）</span>
-<span class="c">// 開發板選「AI Thinker ESP32-CAM」，序列埠監控視窗的速率選 115200</span>
-<span class="c">// 燒錄前先改 WIFI_SSID、WIFI_PASS；只能連 2.4 GHz 的 Wi-Fi</span>
-<span class="c">// 開機後序列埠會印出板子的 IP，例如 192.168.1.23：</span>
+<div class="code-bar"><span><span class="code-name">color_cam.ino</span><span class="code-lines">465 行</span></span><button class="copy" type="button" aria-label="複製 color_cam.ino">複製</button></div>
+<pre tabindex="0"><code data-lang="ino"><span class="c">// 範例：色彩辨識用的相機（拍照、串流，再加上白平衡、曝光、紅燈的設定）</span>
+<span class="c">// 開發板選「AI Thinker ESP32-CAM」</span>
+<span class="c">//</span>
+<span class="c">// 【USB 模式（預設，不用改任何字就能燒）】</span>
+<span class="c">// 畫面和設定都走燒錄用的那條 USB 線，電腦不需要和板子在同一個網路。</span>
+<span class="c">// 課程面板按「ESP32-CAM（USB）」就會自動找到板子。</span>
+<span class="c">// 同一時間只能有一個程式用這個序列埠：Arduino 的序列埠監控視窗要先關掉。</span>
+<span class="c">//</span>
+<span class="c">// 【Wi-Fi 模式（選用，筆電和板子能連同一個 2.4 GHz 熱點時）】</span>
+<span class="c">// 把下面 WIFI_SSID、WIFI_PASS 填好再燒；USB 模式還是能同時使用。</span>
+<span class="c">// 序列埠監控視窗的速率選 921600，會印出板子的 IP，例如 192.168.1.23：</span>
 <span class="c">//   http://192.168.1.23/                        瀏覽器看即時畫面</span>
 <span class="c">//   http://192.168.1.23/capture                 拍一張 JPEG（Python 用這個）</span>
 <span class="c">//   http://192.168.1.23:81/stream               連續畫面（同時只能一個人看）</span>
@@ -486,19 +498,30 @@ HSV 用 OpenCV 的 cv2.cvtColor 計算：H 是 0–179（角度除以 2），S�
 <span class="c">//   http://192.168.1.23/control?var=red_led&amp;val=1  點亮背面紅燈（0 關燈，警報回饋用）</span>
 <span class="c">// 開機時白平衡、曝光、增益都是自動的：先看看燈光一變，顏色會怎麼跑</span>
 <span class="c">// 這些網址沒有密碼，連到同一個 Wi-Fi 的人都打得開，也都改得了設定</span>
+<span class="c">//</span>
+<span class="c">// USB 序列協定（給 color_camera.py 用，一般不用看）：</span>
+<span class="c">//   電腦送一行文字指令：PING、CAP、STATUS、SET 名稱 數值</span>
+<span class="c">//   板子回一個封包：A5 'S' 'L' 'B' ＋ 類型（'J' 是 JPEG、'T' 是文字）＋ 4 位元組長度（小端序）＋ 內容</span>
+<span class="c">// 白平衡、曝光這些設定會存進板子，重新開機後自動套回（紅燈不存）</span>
 
 <span class="k">#include</span> <span class="s">"esp_camera.h"</span>
 <span class="k">#include</span> <span class="s">"esp_http_server.h"</span>
 <span class="k">#include</span> &lt;<span class="t">WiFi</span>.h&gt;
+<span class="k">#include</span> &lt;<span class="t">Preferences</span>.h&gt;
 
-<span class="k">const</span> <span class="t">char</span> *<span class="n">WIFI_SSID</span> = <span class="s">"你的 Wi-Fi 名稱"</span>;
-<span class="k">const</span> <span class="t">char</span> *<span class="n">WIFI_PASS</span> = <span class="s">"你的 Wi-Fi 密碼"</span>;
+<span class="k">const</span> <span class="t">char</span> *<span class="n">WIFI_SSID</span> = <span class="s">""</span>;  <span class="c">// 用 Wi-Fi 才填，例如 "MyHotspot"；留空就只用 USB</span>
+<span class="k">const</span> <span class="t">char</span> *<span class="n">WIFI_PASS</span> = <span class="s">""</span>;
+<span class="k">const</span> <span class="t">long</span> <span class="n">SERIAL_BAUD</span> = <span class="n">921600</span>;               <span class="c">// USB 傳輸速率；要和電腦端一致（color_camera.py 預設 921600）</span>
 
 <span class="k">const</span> framesize_t <span class="n">FRAME_SIZE</span> = <span class="n">FRAMESIZE_VGA</span>;  <span class="c">// 640×480；要更順可以改 FRAMESIZE_QVGA（320×240）</span>
 <span class="k">const</span> <span class="t">int</span> <span class="n">JPEG_QUALITY</span> = <span class="n">12</span>;                   <span class="c">// 10–63，數字越小畫質越好、檔案越大</span>
-<span class="k">const</span> <span class="t">int</span> <span class="n">RED_LED</span> = <span class="n">33</span>;                        <span class="c">// 背面紅色 LED，LOW 亮：亮著代表沒連上 Wi-Fi（或警報打開）</span>
+<span class="k">const</span> <span class="t">int</span> <span class="n">RED_LED</span> = <span class="n">33</span>;                        <span class="c">// 背面紅色 LED，LOW 亮：警報回饋用（Wi-Fi 模式下沒連上時也會亮）</span>
 <span class="k">const</span> <span class="t">int</span> <span class="n">FLASH_LED</span> = <span class="n">4</span>;                       <span class="c">// 閃光燈，這個範例不用，保持關閉</span>
-<span class="t">bool</span> redLedOn = <span class="n">false</span>;                         <span class="c">// 背面紅燈目前是否由 /control 點亮（預設滅）</span>
+<span class="t">bool</span> redLedOn = <span class="n">false</span>;                         <span class="c">// 背面紅燈目前是否由指令點亮（預設滅）</span>
+<span class="t">bool</span> wifiEnabled = <span class="n">false</span>;                      <span class="c">// WIFI_SSID 有填才會連 Wi-Fi</span>
+<span class="t">bool</span> serversStarted = <span class="n">false</span>;
+<span class="t">SemaphoreHandle_t</span> serialLock = <span class="n">NULL</span>;           <span class="c">// 序列埠同時只讓一個工作寫，封包才不會被訊息插隊</span>
+<span class="t">Preferences</span> prefs;                             <span class="c">// 存白平衡、曝光等設定，重開機後套回</span>
 
 <span class="c">// AI Thinker ESP32-CAM 的相機腳位（和官方範例 camera_pins.h 的 CAMERA_MODEL_AI_THINKER 相同）</span>
 <span class="k">#define</span> <span class="n">PWDN_GPIO_NUM</span>  <span class="n">32</span>
@@ -519,6 +542,13 @@ HSV 用 OpenCV 的 cv2.cvtColor 計算：H 是 0–179（角度除以 2），S�
 <span class="k">#define</span> <span class="n">PCLK_GPIO_NUM</span>  <span class="n">22</span>
 
 <span class="k">#define</span> <span class="n">BOUNDARY</span> <span class="s">"frame"</span>
+
+<span class="c">// 印一行訊息到序列埠（和 USB 封包共用，所以要先拿鎖）</span>
+<span class="t">void</span> <span class="f">logLine</span>(<span class="k">const</span> <span class="t">String</span> &amp;text) {
+  <span class="f">xSemaphoreTake</span>(serialLock, portMAX_DELAY);
+  <span class="t">Serial</span>.<span class="f">println</span>(text);
+  <span class="f">xSemaphoreGive</span>(serialLock);
+}
 
 <span class="c">// 首頁：一張串流圖、常用控制按鈕與狀態列</span>
 <span class="k">const</span> <span class="t">char</span> <span class="n">INDEX_HTML</span>[] = R<span class="s">"html(&lt;!doctype html&gt;</span>
@@ -647,35 +677,57 @@ esp_err_t <span class="f">captureHandler</span>(httpd_req_t *req) {
   <span class="k">return</span> -<span class="n">1</span>;
 }
 
-<span class="c">// http://IP/control?var=名稱&amp;val=整數：改一項相機設定</span>
-esp_err_t <span class="f">controlHandler</span>(httpd_req_t *req) {
-  <span class="t">char</span> query[<span class="n">64</span>], name[<span class="n">24</span>], value[<span class="n">12</span>];
-  <span class="k">if</span> (<span class="f">httpd_req_get_url_query_str</span>(req, query, <span class="k">sizeof</span>(query)) != <span class="n">ESP_OK</span> ||
-      <span class="f">httpd_query_key_value</span>(query, <span class="s">"var"</span>, name, <span class="k">sizeof</span>(name)) != <span class="n">ESP_OK</span> ||
-      <span class="f">httpd_query_key_value</span>(query, <span class="s">"val"</span>, value, <span class="k">sizeof</span>(value)) != <span class="n">ESP_OK</span>) {
-    <span class="k">return</span> <span class="f">sendText</span>(req, <span class="s">"400 Bad Request"</span>, <span class="s">"要有 var 和 val，例如 /control?var=awb&amp;val=0"</span>);
-  }
-
+<span class="c">// 檢查名稱和數值後套用一項設定。成功回傳 true；失敗時 msg 放原因</span>
+<span class="c">// （網址 /control 和 USB 的 SET 指令都用這個）</span>
+<span class="t">bool</span> <span class="f">setControl</span>(<span class="k">const</span> <span class="t">char</span> *name, <span class="k">const</span> <span class="t">char</span> *value, <span class="t">char</span> *msg, <span class="t">size_t</span> msgSize) {
   <span class="k">const</span> <span class="t">Control</span> *ctrl = <span class="n">NULL</span>;
   <span class="k">for</span> (<span class="k">const</span> <span class="t">Control</span> &amp;c : <span class="n">CONTROLS</span>) {
     <span class="k">if</span> (!<span class="f">strcmp</span>(name, c.name)) ctrl = &amp;c;
   }
-  <span class="k">if</span> (!ctrl) <span class="k">return</span> <span class="f">sendText</span>(req, <span class="s">"400 Bad Request"</span>, <span class="s">"不認得這個設定名稱"</span>);
+  <span class="k">if</span> (!ctrl) {
+    <span class="f">snprintf</span>(msg, msgSize, <span class="s">"不認得這個設定名稱"</span>);
+    <span class="k">return</span> <span class="n">false</span>;
+  }
 
   <span class="c">// val 必須整串都是整數，而且在範圍內</span>
   <span class="t">char</span> *end;
   <span class="t">long</span> val = <span class="f">strtol</span>(value, &amp;end, <span class="n">10</span>);
   <span class="k">if</span> (end == value || *end != <span class="s">'\0'</span> || val &lt; ctrl-&gt;minVal || val &gt; ctrl-&gt;maxVal) {
-    <span class="t">char</span> msg[<span class="n">64</span>];
-    <span class="f">snprintf</span>(msg, <span class="k">sizeof</span>(msg), <span class="s">"%s 的值要是 %d 到 %d 的整數"</span>, ctrl-&gt;name, ctrl-&gt;minVal, ctrl-&gt;maxVal);
-    <span class="k">return</span> <span class="f">sendText</span>(req, <span class="s">"400 Bad Request"</span>, msg);
+    <span class="f">snprintf</span>(msg, msgSize, <span class="s">"%s 的值要是 %d 到 %d 的整數"</span>, ctrl-&gt;name, ctrl-&gt;minVal, ctrl-&gt;maxVal);
+    <span class="k">return</span> <span class="n">false</span>;
   }
 
   sensor_t *s = <span class="f">esp_camera_sensor_get</span>();
   <span class="k">if</span> (<span class="f">applyControl</span>(s, ctrl-&gt;name, (<span class="t">int</span>)val) != <span class="n">0</span>) {
-    <span class="k">return</span> <span class="f">sendText</span>(req, <span class="s">"500 Internal Server Error"</span>, <span class="s">"相機沒有接受這個設定"</span>);
+    <span class="f">snprintf</span>(msg, msgSize, <span class="s">"相機沒有接受這個設定"</span>);
+    <span class="k">return</span> <span class="n">false</span>;
   }
-  <span class="t">Serial</span>.<span class="f">printf</span>(<span class="s">"設定 %s = %ld\n"</span>, ctrl-&gt;name, val);
+  <span class="k">if</span> (<span class="f">strcmp</span>(ctrl-&gt;name, <span class="s">"red_led"</span>) != <span class="n">0</span>) prefs.<span class="f">putInt</span>(ctrl-&gt;name, (<span class="t">int</span>)val);  <span class="c">// 記住設定，重開機後套回</span>
+  <span class="f">snprintf</span>(msg, msgSize, <span class="s">"ok"</span>);
+  <span class="k">return</span> <span class="n">true</span>;
+}
+
+<span class="c">// 開機時把存起來的設定套回去（例如上次鎖定的白平衡）</span>
+<span class="t">void</span> <span class="f">restoreControls</span>() {
+  sensor_t *s = <span class="f">esp_camera_sensor_get</span>();
+  <span class="k">for</span> (<span class="k">const</span> <span class="t">Control</span> &amp;c : <span class="n">CONTROLS</span>) {
+    <span class="k">if</span> (!<span class="f">strcmp</span>(c.name, <span class="s">"red_led"</span>) || !prefs.<span class="f">isKey</span>(c.name)) <span class="k">continue</span>;
+    <span class="f">applyControl</span>(s, c.name, prefs.<span class="f">getInt</span>(c.name));
+  }
+}
+
+<span class="c">// http://IP/control?var=名稱&amp;val=整數：改一項相機設定</span>
+esp_err_t <span class="f">controlHandler</span>(httpd_req_t *req) {
+  <span class="t">char</span> query[<span class="n">64</span>], name[<span class="n">24</span>], value[<span class="n">12</span>], msg[<span class="n">64</span>];
+  <span class="k">if</span> (<span class="f">httpd_req_get_url_query_str</span>(req, query, <span class="k">sizeof</span>(query)) != <span class="n">ESP_OK</span> ||
+      <span class="f">httpd_query_key_value</span>(query, <span class="s">"var"</span>, name, <span class="k">sizeof</span>(name)) != <span class="n">ESP_OK</span> ||
+      <span class="f">httpd_query_key_value</span>(query, <span class="s">"val"</span>, value, <span class="k">sizeof</span>(value)) != <span class="n">ESP_OK</span>) {
+    <span class="k">return</span> <span class="f">sendText</span>(req, <span class="s">"400 Bad Request"</span>, <span class="s">"要有 var 和 val，例如 /control?var=awb&amp;val=0"</span>);
+  }
+  <span class="k">if</span> (!<span class="f">setControl</span>(name, value, msg, <span class="k">sizeof</span>(msg))) {
+    <span class="k">return</span> <span class="f">sendText</span>(req, <span class="s">"400 Bad Request"</span>, msg);
+  }
+  <span class="f">logLine</span>(<span class="t">String</span>(<span class="s">"設定 "</span>) + name + <span class="s">" = "</span> + value);
   <span class="k">return</span> <span class="f">sendText</span>(req, <span class="s">"200 OK"</span>, <span class="s">"ok"</span>);
 }
 
@@ -691,20 +743,25 @@ esp_err_t <span class="f">controlHandler</span>(httpd_req_t *req) {
   <span class="k">return</span> (high &lt;&lt; <span class="n">10</span>) | (mid &lt;&lt; <span class="n">2</span>) | low;
 }
 
-<span class="c">// http://IP/status：目前的設定，JSON 格式</span>
-esp_err_t <span class="f">statusHandler</span>(httpd_req_t *req) {
+<span class="c">// 目前的設定，JSON 格式（/status 和 USB 的 STATUS 指令共用）</span>
+<span class="t">void</span> <span class="f">buildStatusJson</span>(<span class="t">char</span> *json, <span class="t">size_t</span> size) {
   sensor_t *s = <span class="f">esp_camera_sensor_get</span>();
   camera_status_t &amp;st = s-&gt;status;
-  <span class="t">char</span> json[<span class="n">256</span>];
-  <span class="f">snprintf</span>(json, <span class="k">sizeof</span>(json),
+  <span class="f">snprintf</span>(json, size,
            <span class="s">"{\"awb\":%u,\"awb_gain\":%u,\"wb_mode\":%u,"</span>
            <span class="s">"\"aec\":%u,\"aec_value\":%u,\"ae_level\":%d,"</span>
            <span class="s">"\"agc\":%u,\"agc_gain\":%u,\"saturation\":%d,"</span>
-           <span class="s">"\"aec_now\":%d,\"red_led\":%u}"</span>,
+           <span class="s">"\"aec_now\":%d,\"red_led\":%u,\"uptime_ms\":%lu}"</span>,
            st.awb, st.awb_gain, st.wb_mode,
            st.aec, st.aec_value, st.ae_level,
            st.agc, st.agc_gain, st.saturation,
-           <span class="f">readExposureNow</span>(s), redLedOn ? <span class="n">1</span> : <span class="n">0</span>);
+           <span class="f">readExposureNow</span>(s), redLedOn ? <span class="n">1</span> : <span class="n">0</span>, (<span class="t">unsigned</span> <span class="t">long</span>)<span class="f">millis</span>());
+}
+
+<span class="c">// http://IP/status</span>
+esp_err_t <span class="f">statusHandler</span>(httpd_req_t *req) {
+  <span class="t">char</span> json[<span class="n">288</span>];
+  <span class="f">buildStatusJson</span>(json, <span class="k">sizeof</span>(json));
   <span class="f">httpd_resp_set_type</span>(req, <span class="s">"application/json"</span>);
   <span class="f">addCommonHeaders</span>(req);
   <span class="k">return</span> <span class="f">httpd_resp_send</span>(req, json, <span class="n">HTTPD_RESP_USE_STRLEN</span>);
@@ -749,56 +806,143 @@ esp_err_t <span class="f">streamHandler</span>(httpd_req_t *req) {
   }
 }
 
+<span class="c">// ---------- USB 序列協定 ----------</span>
+
+<span class="c">// 送一個封包：A5 'S' 'L' 'B'、類型、4 位元組長度（小端序）、內容</span>
+<span class="t">void</span> <span class="f">sendPacket</span>(<span class="t">char</span> type, <span class="k">const</span> <span class="t">uint8_t</span> *data, <span class="t">size_t</span> len) {
+  <span class="t">uint8_t</span> head[<span class="n">9</span>] = {<span class="n">0xA5</span>, <span class="s">'S'</span>, <span class="s">'L'</span>, <span class="s">'B'</span>, (<span class="t">uint8_t</span>)type,
+                     (<span class="t">uint8_t</span>)(len &amp; <span class="n">0xFF</span>), (<span class="t">uint8_t</span>)((len &gt;&gt; <span class="n">8</span>) &amp; <span class="n">0xFF</span>),
+                     (<span class="t">uint8_t</span>)((len &gt;&gt; <span class="n">16</span>) &amp; <span class="n">0xFF</span>), (<span class="t">uint8_t</span>)((len &gt;&gt; <span class="n">24</span>) &amp; <span class="n">0xFF</span>)};
+  <span class="f">xSemaphoreTake</span>(serialLock, portMAX_DELAY);
+  <span class="t">Serial</span>.<span class="f">write</span>(head, <span class="k">sizeof</span>(head));
+  <span class="k">if</span> (len) <span class="t">Serial</span>.<span class="f">write</span>(data, len);
+  <span class="t">Serial</span>.<span class="f">flush</span>();
+  <span class="f">xSemaphoreGive</span>(serialLock);
+}
+
+<span class="t">void</span> <span class="f">sendTextPacket</span>(<span class="k">const</span> <span class="t">char</span> *text) {
+  <span class="f">sendPacket</span>(<span class="s">'T'</span>, (<span class="k">const</span> <span class="t">uint8_t</span> *)text, <span class="f">strlen</span>(text));
+}
+
+<span class="c">// 處理一行指令：PING、CAP、STATUS、SET 名稱 數值</span>
+<span class="t">void</span> <span class="f">handleCommand</span>(<span class="t">char</span> *line) {
+  <span class="t">char</span> *cmd = <span class="f">strtok</span>(line, <span class="s">" "</span>);
+  <span class="k">if</span> (!cmd) <span class="k">return</span>;
+  <span class="k">if</span> (!<span class="f">strcmp</span>(cmd, <span class="s">"PING"</span>)) {
+    <span class="f">sendTextPacket</span>(<span class="s">"PONG color_cam"</span>);
+  } <span class="k">else</span> <span class="k">if</span> (!<span class="f">strcmp</span>(cmd, <span class="s">"CAP"</span>)) {
+    camera_fb_t *fb = <span class="f">esp_camera_fb_get</span>();
+    <span class="k">if</span> (!fb) {
+      <span class="f">sendTextPacket</span>(<span class="s">"ERR 拍照失敗"</span>);
+      <span class="k">return</span>;
+    }
+    <span class="f">sendPacket</span>(<span class="s">'J'</span>, fb-&gt;buf, fb-&gt;len);
+    <span class="f">esp_camera_fb_return</span>(fb);
+  } <span class="k">else</span> <span class="k">if</span> (!<span class="f">strcmp</span>(cmd, <span class="s">"STATUS"</span>)) {
+    <span class="t">char</span> json[<span class="n">288</span>];
+    <span class="f">buildStatusJson</span>(json, <span class="k">sizeof</span>(json));
+    <span class="f">sendTextPacket</span>(json);
+  } <span class="k">else</span> <span class="k">if</span> (!<span class="f">strcmp</span>(cmd, <span class="s">"SET"</span>)) {
+    <span class="t">char</span> *name = <span class="f">strtok</span>(<span class="n">NULL</span>, <span class="s">" "</span>);
+    <span class="t">char</span> *value = <span class="f">strtok</span>(<span class="n">NULL</span>, <span class="s">" "</span>);
+    <span class="t">char</span> msg[<span class="n">64</span>];
+    <span class="k">if</span> (!name || !value) {
+      <span class="f">sendTextPacket</span>(<span class="s">"ERR 要寫成 SET 名稱 數值，例如 SET awb 0"</span>);
+    } <span class="k">else</span> <span class="k">if</span> (<span class="f">setControl</span>(name, value, msg, <span class="k">sizeof</span>(msg))) {
+      <span class="f">sendTextPacket</span>(<span class="s">"OK"</span>);
+    } <span class="k">else</span> {
+      <span class="t">char</span> reply[<span class="n">72</span>];
+      <span class="f">snprintf</span>(reply, <span class="k">sizeof</span>(reply), <span class="s">"ERR %s"</span>, msg);
+      <span class="f">sendTextPacket</span>(reply);
+    }
+  } <span class="k">else</span> {
+    <span class="f">sendTextPacket</span>(<span class="s">"ERR 不認得的指令"</span>);
+  }
+}
+
+<span class="c">// 從序列埠收字，收到換行就執行一行指令</span>
+<span class="t">void</span> <span class="f">pollSerial</span>() {
+  <span class="k">static</span> <span class="t">char</span> line[<span class="n">64</span>];
+  <span class="k">static</span> <span class="t">size_t</span> n = <span class="n">0</span>;
+  <span class="k">while</span> (<span class="t">Serial</span>.<span class="f">available</span>()) {
+    <span class="t">char</span> ch = (<span class="t">char</span>)<span class="t">Serial</span>.<span class="f">read</span>();
+    <span class="k">if</span> (ch == <span class="s">'\r'</span>) <span class="k">continue</span>;
+    <span class="k">if</span> (ch == <span class="s">'\n'</span>) {
+      line[n] = <span class="s">'\0'</span>;
+      <span class="f">handleCommand</span>(line);
+      n = <span class="n">0</span>;
+    } <span class="k">else</span> <span class="k">if</span> (n &lt; <span class="k">sizeof</span>(line) - <span class="n">1</span>) {
+      line[n++] = ch;
+    } <span class="k">else</span> {
+      n = <span class="n">0</span>;  <span class="c">// 太長的行直接丟掉</span>
+    }
+  }
+}
+
+<span class="c">// ---------- Wi-Fi（選用） ----------</span>
+
+<span class="c">// Wi-Fi 狀態有變化時處理：第一次連上才開網頁伺服器；斷線時紅燈亮</span>
+<span class="t">void</span> <span class="f">checkWifi</span>() {
+  <span class="k">static</span> <span class="t">bool</span> wasConnected = <span class="n">false</span>;
+  <span class="t">bool</span> connected = <span class="t">WiFi</span>.<span class="f">status</span>() == <span class="n">WL_CONNECTED</span>;
+  <span class="k">if</span> (connected == wasConnected) <span class="k">return</span>;
+  wasConnected = connected;
+  <span class="k">if</span> (connected) {
+    <span class="k">if</span> (!serversStarted) {
+      <span class="f">startServers</span>();
+      serversStarted = <span class="n">true</span>;
+    }
+    <span class="t">String</span> ip = <span class="t">WiFi</span>.<span class="f">localIP</span>().<span class="f">toString</span>();  <span class="c">// 重新連上時 IP 可能和之前不同</span>
+    <span class="f">logLine</span>(<span class="s">"Wi-Fi 已連上"</span>);
+    <span class="f">logLine</span>(<span class="s">"即時畫面：http://"</span> + ip + <span class="s">"/"</span>);
+    <span class="f">logLine</span>(<span class="s">"拍一張：  http://"</span> + ip + <span class="s">"/capture"</span>);
+    <span class="f">logLine</span>(<span class="s">"串流：    http://"</span> + ip + <span class="s">":81/stream"</span>);
+    <span class="f">logLine</span>(<span class="s">"目前設定：http://"</span> + ip + <span class="s">"/status"</span>);
+  } <span class="k">else</span> {
+    <span class="f">logLine</span>(<span class="s">"Wi-Fi 斷線，自動重連中（USB 模式不受影響）"</span>);
+  }
+  <span class="f">digitalWrite</span>(<span class="n">RED_LED</span>, (connected &amp;&amp; !redLedOn) ? <span class="n">HIGH</span> : <span class="n">LOW</span>);
+}
+
 <span class="t">void</span> <span class="f">setup</span>() {
-  <span class="t">Serial</span>.<span class="f">begin</span>(<span class="n">115200</span>);
+  serialLock = <span class="f">xSemaphoreCreateMutex</span>();
+  <span class="t">Serial</span>.<span class="f">setTxBufferSize</span>(<span class="n">4096</span>);
+  <span class="t">Serial</span>.<span class="f">begin</span>(<span class="n">SERIAL_BAUD</span>);
   <span class="f">pinMode</span>(<span class="n">RED_LED</span>, <span class="n">OUTPUT</span>);
-  <span class="f">digitalWrite</span>(<span class="n">RED_LED</span>, <span class="n">LOW</span>);
+  <span class="f">digitalWrite</span>(<span class="n">RED_LED</span>, <span class="n">LOW</span>);  <span class="c">// 開機中先亮紅燈</span>
   <span class="f">pinMode</span>(<span class="n">FLASH_LED</span>, <span class="n">OUTPUT</span>);
   <span class="f">digitalWrite</span>(<span class="n">FLASH_LED</span>, <span class="n">LOW</span>);
 
   <span class="k">if</span> (!<span class="f">initCamera</span>()) {
     <span class="k">while</span> (<span class="n">true</span>) <span class="f">delay</span>(<span class="n">1000</span>);  <span class="c">// 相機壞了就停在這裡，紅燈一直亮</span>
   }
-
-  <span class="t">WiFi</span>.<span class="f">mode</span>(<span class="n">WIFI_STA</span>);
-  <span class="t">WiFi</span>.<span class="f">setSleep</span>(<span class="n">false</span>);  <span class="c">// 關掉 Wi-Fi 省電模式，畫面延遲比較小</span>
-  <span class="t">WiFi</span>.<span class="f">begin</span>(<span class="n">WIFI_SSID</span>, <span class="n">WIFI_PASS</span>);
-  <span class="t">Serial</span>.<span class="f">print</span>(<span class="s">"連線 Wi-Fi"</span>);
-  <span class="t">unsigned</span> <span class="t">long</span> start = <span class="f">millis</span>();
-  <span class="k">while</span> (<span class="t">WiFi</span>.<span class="f">status</span>() != <span class="n">WL_CONNECTED</span>) {
-    <span class="k">if</span> (<span class="f">millis</span>() - start &gt; <span class="n">20000</span>) {
-      <span class="t">Serial</span>.<span class="f">println</span>(<span class="s">"\n連不上 Wi-Fi：檢查名稱、密碼，以及是不是 2.4 GHz。5 秒後重新開機"</span>);
-      <span class="f">delay</span>(<span class="n">5000</span>);
-      <span class="n">ESP</span>.<span class="f">restart</span>();
-    }
-    <span class="f">delay</span>(<span class="n">500</span>);
-    <span class="t">Serial</span>.<span class="f">print</span>(<span class="s">"."</span>);
-  }
+  prefs.<span class="f">begin</span>(<span class="s">"color_cam"</span>, <span class="n">false</span>);
+  <span class="f">delay</span>(<span class="n">1500</span>);       <span class="c">// 先讓自動白平衡、自動曝光適應一下現場光線</span>
+  <span class="f">restoreControls</span>(); <span class="c">// 再套回上次的設定，例如鎖定白平衡</span>
   <span class="f">digitalWrite</span>(<span class="n">RED_LED</span>, <span class="n">HIGH</span>);
+  <span class="f">logLine</span>(<span class="s">"color_cam 準備好了：USB 模式可以直接使用"</span>);
 
-  <span class="f">startServers</span>();
-  <span class="t">String</span> ip = <span class="t">WiFi</span>.<span class="f">localIP</span>().<span class="f">toString</span>();
-  <span class="t">Serial</span>.<span class="f">println</span>();
-  <span class="t">Serial</span>.<span class="f">println</span>(<span class="s">"即時畫面：http://"</span> + ip + <span class="s">"/"</span>);
-  <span class="t">Serial</span>.<span class="f">println</span>(<span class="s">"拍一張：  http://"</span> + ip + <span class="s">"/capture"</span>);
-  <span class="t">Serial</span>.<span class="f">println</span>(<span class="s">"串流：    http://"</span> + ip + <span class="s">":81/stream"</span>);
-  <span class="t">Serial</span>.<span class="f">println</span>(<span class="s">"目前設定：http://"</span> + ip + <span class="s">"/status"</span>);
+  wifiEnabled = <span class="f">strlen</span>(<span class="n">WIFI_SSID</span>) &gt; <span class="n">0</span>;
+  <span class="k">if</span> (wifiEnabled) {
+    <span class="t">WiFi</span>.<span class="f">mode</span>(<span class="n">WIFI_STA</span>);
+    <span class="t">WiFi</span>.<span class="f">setSleep</span>(<span class="n">false</span>);  <span class="c">// 關掉 Wi-Fi 省電模式，畫面延遲比較小</span>
+    <span class="t">WiFi</span>.<span class="f">setAutoReconnect</span>(<span class="n">true</span>);
+    <span class="t">WiFi</span>.<span class="f">begin</span>(<span class="n">WIFI_SSID</span>, <span class="n">WIFI_PASS</span>);
+    <span class="f">digitalWrite</span>(<span class="n">RED_LED</span>, <span class="n">LOW</span>);  <span class="c">// 連上 Wi-Fi 前紅燈亮</span>
+    <span class="f">logLine</span>(<span class="s">"連線 Wi-Fi 中（連不上請檢查名稱、密碼，以及是不是 2.4 GHz）"</span>);
+  }
 }
 
 <span class="t">void</span> <span class="f">loop</span>() {
-  <span class="c">// 網頁伺服器在背景執行，這裡只顯示 Wi-Fi 狀態</span>
-  <span class="k">static</span> <span class="t">bool</span> wasConnected = <span class="n">true</span>;
-  <span class="t">bool</span> connected = <span class="t">WiFi</span>.<span class="f">status</span>() == <span class="n">WL_CONNECTED</span>;
-  <span class="k">if</span> (connected != wasConnected) {
-    <span class="k">if</span> (connected) {
-      <span class="t">Serial</span>.<span class="f">println</span>(<span class="s">"Wi-Fi 重新連上了，IP："</span> + <span class="t">WiFi</span>.<span class="f">localIP</span>().<span class="f">toString</span>());  <span class="c">// IP 可能和之前不同</span>
-    } <span class="k">else</span> {
-      <span class="t">Serial</span>.<span class="f">println</span>(<span class="s">"Wi-Fi 斷線，自動重連中"</span>);
+  <span class="f">pollSerial</span>();
+  <span class="k">if</span> (wifiEnabled) {
+    <span class="k">static</span> <span class="t">unsigned</span> <span class="t">long</span> lastCheck = <span class="n">0</span>;
+    <span class="k">if</span> (<span class="f">millis</span>() - lastCheck &gt; <span class="n">500</span>) {
+      lastCheck = <span class="f">millis</span>();
+      <span class="f">checkWifi</span>();
     }
-    <span class="f">digitalWrite</span>(<span class="n">RED_LED</span>, connected ? (redLedOn ? <span class="n">LOW</span> : <span class="n">HIGH</span>) : <span class="n">LOW</span>);
-    wasConnected = connected;
   }
-  <span class="f">delay</span>(<span class="n">1000</span>);
+  <span class="f">delay</span>(<span class="n">1</span>);
 }
 </code></pre>
 </div>
@@ -807,21 +951,29 @@ esp_err_t <span class="f">streamHandler</span>(httpd_req_t *req) {
 </details>
 <!-- code:python/color_camera.py -->
 <div class="code" data-lang="py">
-<div class="code-bar"><span><span class="code-name">color_camera.py</span><span class="code-lines">171 行</span></span><button class="copy" type="button" aria-label="複製 color_camera.py">複製</button></div>
+<div class="code-bar"><span><span class="code-name">color_camera.py</span><span class="code-lines">411 行</span></span><button class="copy" type="button" aria-label="複製 color_camera.py">複製</button></div>
 <pre tabindex="0"><code data-lang="py"><span class="s">"""
 色彩辨識的畫面來源：color_pick.py、color_track.py 都用這支（四支 py 放在同一個資料夾）
 直接執行會印出相機回報的參數，比較看看「每台相機看得到、調得到的東西不一樣」：
   uv run color_camera.py --source 0 [--size 1280x720] [--backend auto]
   --source   0：電腦內建或 USB 網路攝影機（預設）；1：第二支鏡頭
-             http://ESP32-CAM的IP/capture 或 http://IP:81/stream：ESP32-CAM（color_cam 的程式）
+             usb：用 USB 線連著的 ESP32-CAM（color_cam 的程式，自動找序列埠）
+             COM3（Windows）或 /dev/cu.usbserial-xxx（macOS）：指定序列埠；
+               後面可加 @速率，例如 usb@2000000（要和韌體的 SERIAL_BAUD 一樣）
+             http://ESP32-CAM的IP/capture 或 http://IP:81/stream：Wi-Fi 模式的 ESP32-CAM
              圖片或影片檔的路徑
   --size     網路攝影機的解析度，例如 1280x720；不設就用相機預設
   --backend  網路攝影機用哪一種驅動介面：auto（預設）、dshow、msmf（Windows）、
              v4l2（Linux）、avfoundation（macOS）
-需要套件：opencv-python、numpy、requests。
+需要套件：opencv-python、numpy、requests、pyserial。
 """</span>
 
 <span class="k">import</span> argparse
+<span class="k">import</span> json
+<span class="k">import</span> re
+<span class="k">import</span> struct
+<span class="k">import</span> threading
+<span class="k">import</span> time
 <span class="k">import</span> unicodedata
 <span class="k">from</span> pathlib <span class="k">import</span> <span class="t">Path</span>
 <span class="k">from</span> urllib.parse <span class="k">import</span> urlsplit
@@ -829,6 +981,13 @@ esp_err_t <span class="f">streamHandler</span>(httpd_req_t *req) {
 <span class="k">import</span> cv2
 <span class="k">import</span> numpy <span class="k">as</span> np
 <span class="k">import</span> requests
+
+<span class="k">try</span>:
+    <span class="k">import</span> serial
+    <span class="k">from</span> serial.tools <span class="k">import</span> list_ports
+<span class="k">except</span> <span class="t">ImportError</span>:  <span class="c"># 沒裝 pyserial 時，只有 USB 來源不能用</span>
+    serial = <span class="n">None</span>
+    list_ports = <span class="n">None</span>
 
 <span class="n">IMAGE_EXT</span> = {<span class="s">".jpg"</span>, <span class="s">".jpeg"</span>, <span class="s">".png"</span>, <span class="s">".bmp"</span>, <span class="s">".webp"</span>}
 <span class="n">BACKENDS</span> = {
@@ -868,6 +1027,195 @@ esp_err_t <span class="f">streamHandler</span>(httpd_req_t *req) {
     <span class="k">return</span> <span class="s">f"{</span>parts.scheme<span class="s">}://{</span>host<span class="s">}"</span>
 
 
+<span class="c"># ---------- USB 序列埠（color_cam 韌體的 USB 模式） ----------</span>
+
+<span class="n">DEFAULT_BAUD</span> = <span class="n">921600</span>
+<span class="n">PACKET_MAGIC</span> = <span class="s">b"\xa5SLB"</span>
+<span class="n">MAX_PACKET</span> = <span class="n">512</span> * <span class="n">1024</span>
+<span class="n">SERIAL_PATTERN</span> = re.<span class="f">compile</span>(<span class="s">r"^(usb|com\d+|/dev/\S+)(@\d+)?$"</span>, re.<span class="n">IGNORECASE</span>)
+<span class="c"># ESP32-CAM 燒錄底板常見的 USB 轉序列晶片：CH340（1A86）、CP210x（10C4）、FTDI（0403）</span>
+<span class="n">USB_SERIAL_VIDS</span> = {<span class="n">0x1A86</span>, <span class="n">0x10C4</span>, <span class="n">0x0403</span>}
+
+
+<span class="k">def</span> <span class="f">is_serial_source</span>(source: <span class="t">str</span>) -&gt; <span class="t">bool</span>:
+    <span class="k">return</span> <span class="t">bool</span>(<span class="n">SERIAL_PATTERN</span>.<span class="f">match</span>(<span class="t">str</span>(source).<span class="f">strip</span>()))
+
+
+<span class="k">def</span> <span class="f">is_esp32_source</span>(source: <span class="t">str</span>) -&gt; <span class="t">bool</span>:
+    <span class="s">"""ESP32-CAM 來源（Wi-Fi 網址或 USB）才有白平衡、紅燈這些設定。"""</span>
+    s = <span class="t">str</span>(source).<span class="f">strip</span>()
+    <span class="k">return</span> s.<span class="f">startswith</span>((<span class="s">"http://"</span>, <span class="s">"https://"</span>)) <span class="k">or</span> <span class="f">is_serial_source</span>(s)
+
+
+<span class="k">def</span> <span class="f">find_usb_ports</span>():
+    <span class="s">"""列出像 ESP32-CAM 燒錄底板的序列埠，回傳 [(埠名, 說明), ...]。"""</span>
+    <span class="k">if</span> list_ports <span class="k">is</span> <span class="n">None</span>:
+        <span class="k">return</span> []
+    found = []
+    <span class="k">for</span> p <span class="k">in</span> list_ports.<span class="f">comports</span>():
+        <span class="k">if</span> p.vid <span class="k">in</span> <span class="n">USB_SERIAL_VIDS</span>:
+            found.<span class="f">append</span>((p.device, p.description <span class="k">or</span> <span class="s">""</span>))
+    <span class="k">return</span> <span class="f">sorted</span>(found)
+
+
+<span class="k">class</span> <span class="t">CameraError</span>(<span class="t">Exception</span>):
+    <span class="s">"""和 ESP32-CAM 溝通失敗；訊息直接給學生看。"""</span>
+
+
+<span class="k">class</span> <span class="t">SerialCam</span>:
+    <span class="s">"""透過 USB 序列埠和 color_cam 韌體溝通：拍照、讀設定、改設定。"""</span>
+
+    <span class="k">def</span> <span class="f">__init__</span>(self, source: <span class="t">str</span>):
+        <span class="k">if</span> serial <span class="k">is</span> <span class="n">None</span>:
+            <span class="k">raise</span> <span class="t">CameraError</span>(<span class="s">"沒有安裝 pyserial，不能用 USB 來源：請重新執行一鍵安裝"</span>)
+        name, _, baud = <span class="t">str</span>(source).<span class="f">strip</span>().<span class="f">partition</span>(<span class="s">"@"</span>)
+        self.baud = <span class="t">int</span>(baud) <span class="k">if</span> baud <span class="k">else</span> <span class="n">DEFAULT_BAUD</span>
+        <span class="k">if</span> name.<span class="f">lower</span>() == <span class="s">"usb"</span>:
+            ports = <span class="f">find_usb_ports</span>()
+            <span class="k">if</span> <span class="k">not</span> ports:
+                <span class="k">raise</span> <span class="t">CameraError</span>(<span class="s">"找不到 USB 板子：確認燒錄底板有插好、USB 線能傳資料、CH340 驅動已安裝"</span>)
+            name = ports[<span class="n">0</span>][<span class="n">0</span>]
+        <span class="k">elif</span> name.<span class="f">lower</span>().<span class="f">startswith</span>(<span class="s">"com"</span>):
+            name = name.<span class="f">upper</span>()
+        self.port = name
+        self.lock = threading.<span class="t">Lock</span>()
+        self.buf = <span class="f">bytearray</span>()
+        self.ser = serial.<span class="t">Serial</span>()
+        self.ser.port = self.port
+        self.ser.baudrate = self.baud
+        self.ser.timeout = <span class="n">0.2</span>
+        <span class="c"># 打開序列埠前先放掉 DTR、RTS：燒錄底板用這兩條線讓板子重開或進入燒錄模式</span>
+        self.ser.dtr = <span class="n">False</span>
+        self.ser.rts = <span class="n">False</span>
+        <span class="k">try</span>:
+            self.ser.<span class="f">open</span>()
+        <span class="k">except</span> (serial.<span class="t">SerialException</span>, <span class="t">OSError</span>) <span class="k">as</span> e:
+            <span class="k">raise</span> <span class="t">CameraError</span>(
+                <span class="s">f"打不開 {</span>self.port<span class="s">}：可能被別的程式占用（Arduino 序列埠監控視窗、或另一個正在跑的步驟），"</span>
+                <span class="s">f"先關掉再試一次。（{</span>e<span class="s">}）"</span>
+            ) <span class="k">from</span> <span class="n">None</span>
+        self.<span class="f">_wait_ready</span>()
+
+    <span class="k">def</span> <span class="f">_wait_ready</span>(self, seconds=<span class="n">6.0</span>):
+        <span class="s">"""板子可能剛開機（相機初始化約 2 秒），一直 PING 到有回應為止。"""</span>
+        deadline = time.<span class="f">monotonic</span>() + seconds
+        <span class="k">while</span> time.<span class="f">monotonic</span>() &lt; deadline:
+            self.ser.<span class="f">reset_input_buffer</span>()
+            self.buf.<span class="f">clear</span>()
+            <span class="k">try</span>:
+                kind, data = self.<span class="f">_request</span>(<span class="s">b"PING"</span>, timeout=<span class="n">0.8</span>)
+            <span class="k">except</span> <span class="t">CameraError</span>:
+                <span class="k">continue</span>
+            <span class="k">if</span> kind == <span class="s">"T"</span> <span class="k">and</span> data.<span class="f">startswith</span>(<span class="s">b"PONG"</span>):
+                <span class="k">return</span>
+        self.<span class="f">close</span>()
+        <span class="k">raise</span> <span class="t">CameraError</span>(
+            <span class="s">f"{</span>self.port<span class="s">} 沒有回應：確認板子燒的是新版 color_cam、速率是 {</span>self.baud<span class="s">}；"</span>
+            <span class="s">"仍不行就按一下底板的 RST 鍵再試"</span>
+        )
+
+    <span class="k">def</span> <span class="f">_read_packet</span>(self, timeout):
+        deadline = time.<span class="f">monotonic</span>() + timeout
+        <span class="k">while</span> <span class="n">True</span>:
+            i = self.buf.<span class="f">find</span>(<span class="n">PACKET_MAGIC</span>)
+            <span class="k">if</span> i &lt; <span class="n">0</span>:
+                <span class="c"># 開機訊息或雜訊：只留最後幾個位元組，以免標頭被切成兩半</span>
+                <span class="k">del</span> self.buf[: <span class="f">max</span>(<span class="n">0</span>, <span class="f">len</span>(self.buf) - <span class="f">len</span>(<span class="n">PACKET_MAGIC</span>) + <span class="n">1</span>)]
+            <span class="k">else</span>:
+                <span class="k">del</span> self.buf[:i]
+                <span class="k">if</span> <span class="f">len</span>(self.buf) &gt;= <span class="n">9</span>:
+                    kind = <span class="f">chr</span>(self.buf[<span class="n">4</span>])
+                    (length,) = struct.<span class="f">unpack_from</span>(<span class="s">"&lt;I"</span>, self.buf, <span class="n">5</span>)
+                    <span class="k">if</span> kind <span class="k">not</span> <span class="k">in</span> <span class="s">"JT"</span> <span class="k">or</span> length &gt; <span class="n">MAX_PACKET</span>:
+                        <span class="k">del</span> self.buf[:<span class="n">1</span>]  <span class="c"># 假標頭，往後找</span>
+                        <span class="k">continue</span>
+                    <span class="k">if</span> <span class="f">len</span>(self.buf) &gt;= <span class="n">9</span> + length:
+                        data = <span class="t">bytes</span>(self.buf[<span class="n">9</span> : <span class="n">9</span> + length])
+                        <span class="k">del</span> self.buf[: <span class="n">9</span> + length]
+                        <span class="k">return</span> kind, data
+            <span class="k">if</span> time.<span class="f">monotonic</span>() &gt; deadline:
+                <span class="k">raise</span> <span class="t">CameraError</span>(<span class="s">f"{</span>self.port<span class="s">} 等不到回應（超過 {</span>timeout:g<span class="s">} 秒）"</span>)
+            <span class="k">try</span>:
+                chunk = self.ser.<span class="f">read</span>(<span class="f">max</span>(<span class="n">1</span>, self.ser.in_waiting))
+            <span class="k">except</span> (serial.<span class="t">SerialException</span>, <span class="t">OSError</span>) <span class="k">as</span> e:
+                <span class="k">raise</span> <span class="t">CameraError</span>(<span class="s">f"{</span>self.port<span class="s">} 斷線了：USB 線是不是鬆了？（{</span>e<span class="s">}）"</span>) <span class="k">from</span> <span class="n">None</span>
+            self.buf += chunk
+
+    <span class="k">def</span> <span class="f">_request</span>(self, command: <span class="t">bytes</span>, timeout=<span class="n">3.0</span>):
+        <span class="k">try</span>:
+            self.ser.<span class="f">write</span>(command + <span class="s">b"\n"</span>)
+        <span class="k">except</span> (serial.<span class="t">SerialException</span>, <span class="t">OSError</span>) <span class="k">as</span> e:
+            <span class="k">raise</span> <span class="t">CameraError</span>(<span class="s">f"{</span>self.port<span class="s">} 斷線了：USB 線是不是鬆了？（{</span>e<span class="s">}）"</span>) <span class="k">from</span> <span class="n">None</span>
+        <span class="k">return</span> self.<span class="f">_read_packet</span>(timeout)
+
+    <span class="k">def</span> <span class="f">request</span>(self, command: <span class="t">str</span>, timeout=<span class="n">3.0</span>):
+        <span class="k">with</span> self.lock:
+            <span class="k">return</span> self.<span class="f">_request</span>(command.<span class="f">encode</span>(<span class="s">"ascii"</span>), timeout)
+
+    <span class="k">def</span> <span class="f">capture</span>(self):
+        <span class="s">"""拍一張，回傳 JPEG 位元組。"""</span>
+        kind, data = self.<span class="f">request</span>(<span class="s">"CAP"</span>, timeout=<span class="n">4.0</span>)
+        <span class="k">if</span> kind != <span class="s">"J"</span>:
+            <span class="k">raise</span> <span class="t">CameraError</span>(data.<span class="f">decode</span>(<span class="s">"utf-8"</span>, <span class="s">"replace"</span>))
+        <span class="k">return</span> data
+
+    <span class="k">def</span> <span class="f">status</span>(self) -&gt; <span class="t">dict</span>:
+        kind, data = self.<span class="f">request</span>(<span class="s">"STATUS"</span>)
+        <span class="k">try</span>:
+            <span class="k">return</span> json.<span class="f">loads</span>(data.<span class="f">decode</span>(<span class="s">"utf-8"</span>))
+        <span class="k">except</span> <span class="t">ValueError</span>:
+            <span class="k">raise</span> <span class="t">CameraError</span>(<span class="s">f"STATUS 回應看不懂：{</span>data[:80]!r<span class="s">}"</span>) <span class="k">from</span> <span class="n">None</span>
+
+    <span class="k">def</span> <span class="f">control</span>(self, var: <span class="t">str</span>, val: <span class="t">int</span>):
+        kind, data = self.<span class="f">request</span>(<span class="s">f"SET {</span>var<span class="s">} {</span>int(val)<span class="s">}"</span>)
+        text = data.<span class="f">decode</span>(<span class="s">"utf-8"</span>, <span class="s">"replace"</span>)
+        <span class="k">if</span> text != <span class="s">"OK"</span>:
+            <span class="k">raise</span> <span class="t">CameraError</span>(text.<span class="f">removeprefix</span>(<span class="s">"ERR "</span>).<span class="f">strip</span>())
+
+    <span class="k">def</span> <span class="f">close</span>(self):
+        <span class="k">try</span>:
+            self.ser.<span class="f">close</span>()
+        <span class="k">except</span> <span class="t">Exception</span>:
+            <span class="k">pass</span>
+
+
+<span class="k">def</span> <span class="f">camera_status</span>(source: <span class="t">str</span>) -&gt; <span class="t">dict</span>:
+    <span class="s">"""讀一次 ESP32-CAM 目前的設定（Wi-Fi 或 USB 都可以）。"""</span>
+    <span class="k">if</span> <span class="f">is_serial_source</span>(source):
+        cam = <span class="t">SerialCam</span>(source)
+        <span class="k">try</span>:
+            <span class="k">return</span> cam.<span class="f">status</span>()
+        <span class="k">finally</span>:
+            cam.<span class="f">close</span>()
+    <span class="k">try</span>:
+        r = requests.<span class="f">get</span>(<span class="s">f"{</span>camera_base(source)<span class="s">}/status"</span>, timeout=<span class="n">3</span>, proxies={<span class="s">"http"</span>: <span class="n">None</span>, <span class="s">"https"</span>: <span class="n">None</span>})
+        r.<span class="f">raise_for_status</span>()
+        <span class="k">return</span> r.<span class="f">json</span>()
+    <span class="k">except</span> (requests.<span class="t">RequestException</span>, <span class="t">ValueError</span>) <span class="k">as</span> e:
+        <span class="k">raise</span> <span class="t">CameraError</span>(<span class="s">f"讀不到 /status：{</span>e<span class="s">}"</span>) <span class="k">from</span> <span class="n">None</span>
+
+
+<span class="k">def</span> <span class="f">camera_control</span>(source: <span class="t">str</span>, var: <span class="t">str</span>, val: <span class="t">int</span>):
+    <span class="s">"""改一項 ESP32-CAM 設定，例如 camera_control("usb", "awb", 0)。"""</span>
+    <span class="k">if</span> <span class="f">is_serial_source</span>(source):
+        cam = <span class="t">SerialCam</span>(source)
+        <span class="k">try</span>:
+            cam.<span class="f">control</span>(var, val)
+        <span class="k">finally</span>:
+            cam.<span class="f">close</span>()
+        <span class="k">return</span>
+    <span class="k">try</span>:
+        r = requests.<span class="f">get</span>(
+            <span class="s">f"{</span>camera_base(source)<span class="s">}/control"</span>,
+            params={<span class="s">"var"</span>: var, <span class="s">"val"</span>: <span class="t">str</span>(<span class="t">int</span>(val))},
+            timeout=<span class="n">3</span>,
+            proxies={<span class="s">"http"</span>: <span class="n">None</span>, <span class="s">"https"</span>: <span class="n">None</span>},
+        )
+        r.<span class="f">raise_for_status</span>()
+    <span class="k">except</span> requests.<span class="t">RequestException</span> <span class="k">as</span> e:
+        <span class="k">raise</span> <span class="t">CameraError</span>(<span class="t">str</span>(e)) <span class="k">from</span> <span class="n">None</span>
+
+
 <span class="k">def</span> <span class="f">parse_size</span>(text):
     <span class="s">"""'1280x720' → (1280, 720)。"""</span>
     <span class="k">try</span>:
@@ -885,7 +1233,14 @@ esp_err_t <span class="f">streamHandler</span>(httpd_req_t *req) {
         self.cap = <span class="n">None</span>
         self.url = <span class="n">None</span>
         self.image = <span class="n">None</span>
-        <span class="k">if</span> src.<span class="f">isdigit</span>():
+        self.serial = <span class="n">None</span>
+        <span class="k">if</span> <span class="f">is_serial_source</span>(src):
+            self.kind = <span class="s">"ESP32-CAM（USB）"</span>
+            <span class="k">try</span>:
+                self.serial = <span class="t">SerialCam</span>(src)
+            <span class="k">except</span> <span class="t">CameraError</span> <span class="k">as</span> e:
+                <span class="k">raise</span> <span class="t">SystemExit</span>(<span class="t">str</span>(e)) <span class="k">from</span> <span class="n">None</span>
+        <span class="k">elif</span> src.<span class="f">isdigit</span>():
             self.kind = <span class="s">"網路攝影機"</span>
             self.cap = cv2.<span class="t">VideoCapture</span>(<span class="t">int</span>(src), <span class="n">BACKENDS</span>[backend])
             <span class="k">if</span> self.cap.<span class="f">isOpened</span>() <span class="k">and</span> size:
@@ -908,9 +1263,20 @@ esp_err_t <span class="f">streamHandler</span>(httpd_req_t *req) {
         <span class="k">if</span> self.cap <span class="k">is</span> <span class="k">not</span> <span class="n">None</span> <span class="k">and</span> <span class="k">not</span> self.cap.<span class="f">isOpened</span>():
             <span class="k">raise</span> <span class="t">SystemExit</span>(<span class="s">f"打不開 {</span>src<span class="s">}：鏡頭被別的程式用著、編號不對、backend 不支援、檔案不存在，或網址打錯"</span>)
 
+    <span class="k">@property</span>
+    <span class="k">def</span> <span class="f">is_esp32</span>(self):
+        <span class="k">return</span> self.kind.<span class="f">startswith</span>(<span class="s">"ESP32-CAM"</span>)
+
     <span class="k">def</span> <span class="f">read</span>(self):
         <span class="k">if</span> self.image <span class="k">is</span> <span class="k">not</span> <span class="n">None</span>:
             <span class="k">return</span> self.image.<span class="f">copy</span>()
+        <span class="k">if</span> self.serial <span class="k">is</span> <span class="k">not</span> <span class="n">None</span>:
+            <span class="k">try</span>:
+                data = self.serial.<span class="f">capture</span>()
+            <span class="k">except</span> <span class="t">CameraError</span> <span class="k">as</span> e:
+                <span class="f">print</span>(<span class="s">f"拿不到畫面：{</span>e<span class="s">}"</span>)
+                <span class="k">return</span> <span class="n">None</span>
+            <span class="k">return</span> cv2.<span class="f">imdecode</span>(np.<span class="f">frombuffer</span>(data, np.uint8), cv2.<span class="n">IMREAD_COLOR</span>)
         <span class="k">if</span> self.url:
             <span class="k">try</span>:
                 r = requests.<span class="f">get</span>(self.url, timeout=<span class="n">5</span>)
@@ -925,7 +1291,13 @@ esp_err_t <span class="f">streamHandler</span>(httpd_req_t *req) {
     <span class="k">def</span> <span class="f">info</span>(self):
         <span class="s">"""回傳 [(名稱, 值), ...]：相機回報的參數。"""</span>
         rows = [(<span class="s">"類型"</span>, self.kind)]
-        <span class="k">if</span> self.kind == <span class="s">"ESP32-CAM"</span>:
+        <span class="k">if</span> self.serial <span class="k">is</span> <span class="k">not</span> <span class="n">None</span>:
+            rows.<span class="f">append</span>((<span class="s">"序列埠"</span>, <span class="s">f"{</span>self.serial.port<span class="s">}（{</span>self.serial.baud<span class="s">}）"</span>))
+            <span class="k">try</span>:
+                rows += <span class="t">list</span>(self.serial.<span class="f">status</span>().<span class="f">items</span>())
+            <span class="k">except</span> <span class="t">CameraError</span> <span class="k">as</span> e:
+                rows.<span class="f">append</span>((<span class="s">"STATUS"</span>, <span class="s">f"讀不到（{</span>e<span class="s">}）"</span>))
+        <span class="k">elif</span> self.kind == <span class="s">"ESP32-CAM"</span>:
             base = <span class="f">camera_base</span>(self.src)
             <span class="k">try</span>:
                 r = requests.<span class="f">get</span>(<span class="s">f"{</span>base<span class="s">}/status"</span>, timeout=<span class="n">3</span>)
@@ -940,15 +1312,27 @@ esp_err_t <span class="f">streamHandler</span>(httpd_req_t *req) {
             rows += [(name, <span class="f">show_value</span>(self.cap.<span class="f">get</span>(prop))) <span class="k">for</span> name, prop <span class="k">in</span> <span class="n">PROPS</span>]
         <span class="k">return</span> rows
 
+    <span class="k">def</span> <span class="f">control</span>(self, var: <span class="t">str</span>, val: <span class="t">int</span>):
+        <span class="s">"""改 ESP32-CAM 的設定（USB 共用已開著的序列埠）。失敗時丟 CameraError。"""</span>
+        <span class="k">if</span> self.serial <span class="k">is</span> <span class="k">not</span> <span class="n">None</span>:
+            self.serial.<span class="f">control</span>(var, val)
+        <span class="k">elif</span> self.kind == <span class="s">"ESP32-CAM"</span>:
+            <span class="f">camera_control</span>(self.src, var, val)
+        <span class="k">else</span>:
+            <span class="k">raise</span> <span class="t">CameraError</span>(<span class="s">f"{</span>self.kind<span class="s">} 沒有這項設定"</span>)
+
     <span class="k">def</span> <span class="f">close</span>(self):
         <span class="k">if</span> self.cap <span class="k">is</span> <span class="k">not</span> <span class="n">None</span>:
             self.cap.<span class="f">release</span>()
+        <span class="k">if</span> self.serial <span class="k">is</span> <span class="k">not</span> <span class="n">None</span>:
+            self.serial.<span class="f">close</span>()
 
 
 <span class="k">def</span> <span class="f">add_source_args</span>(parser):
     <span class="s">"""color_pick.py、color_track.py 共用的參數。"""</span>
     parser.<span class="f">add_argument</span>(<span class="s">"--source"</span>, default=<span class="s">"0"</span>,
-                        help=<span class="s">"0、1（網路攝影機）、ESP32-CAM 的 /capture 或 :81/stream 網址、圖片或影片檔"</span>)
+                        help=<span class="s">"0、1（網路攝影機）、usb 或 COM3（USB 連著的 ESP32-CAM）、"</span>
+                             <span class="s">"ESP32-CAM 的 /capture 或 :81/stream 網址、圖片或影片檔"</span>)
     parser.<span class="f">add_argument</span>(<span class="s">"--size"</span>, type=parse_size, help=<span class="s">"網路攝影機的解析度，例如 1280x720"</span>)
     parser.<span class="f">add_argument</span>(<span class="s">"--backend"</span>, default=<span class="s">"auto"</span>, choices=<span class="t">list</span>(<span class="n">BACKENDS</span>), help=<span class="s">"網路攝影機的驅動介面"</span>)
 
@@ -988,7 +1372,8 @@ esp_err_t <span class="f">streamHandler</span>(httpd_req_t *req) {
 <summary>常見問題</summary>
 <div class="fold-body">
 <ul class="prose">
-<li><b>拿不到 <span class="nw">ESP32-CAM</span> 的畫面：Connection refused／timed out</b>：電腦和板子不在同一個網路，或 IP 打錯。先用瀏覽器打開 /capture 確認。</li>
+<li><b>拿不到 <span class="nw">ESP32-CAM</span> 的畫面：Connection refused／timed out</b>：電腦和板子不在同一個網路，或 IP 打錯。先用瀏覽器打開 /capture 確認；連不到同一個網路就改用 <code>--source usb</code>。</li>
+<li><b>用 USB 時顯示「打不開 COM…」或「沒有回應」</b>：Arduino 的序列埠監控視窗還開著（同一時間只能一個程式用），或板子上不是新版的 color_cam。</li>
 <li><b>網路攝影機的參數幾乎都是「不支援」</b>：很常見。macOS 上 OpenCV 讀不到也改不了相機設定；Windows 預設的 backend 讀回來的是預設值，不是目前的值，加 <code>--backend dshow</code> 再試一次。這不影響後面的步驟。</li>
 </ul>
 </div>
@@ -1025,12 +1410,13 @@ esp_err_t <span class="f">streamHandler</span>(httpd_req_t *req) {
 </ol>
 <!-- code:python/color_pick.py -->
 <div class="code" data-lang="py">
-<div class="code-bar"><span><span class="code-name">color_pick.py</span><span class="code-lines">206 行</span></span><button class="copy" type="button" aria-label="複製 color_pick.py">複製</button></div>
+<div class="code-bar"><span><span class="code-name">color_pick.py</span><span class="code-lines">207 行</span></span><button class="copy" type="button" aria-label="複製 color_pick.py">複製</button></div>
 <pre tabindex="0"><code data-lang="py"><span class="s">"""
 色彩辨識 1：在畫面上點便利貼取樣，算出這個顏色的 HSV 範圍，存到 color.json
 執行：uv run color_pick.py --source 來源 --name 顏色名稱 [--config color.json]
   --source   0：電腦內建或 USB 網路攝影機（預設）；1：第二支鏡頭
-             http://ESP32-CAM的IP/capture 或 http://IP:81/stream：ESP32-CAM（color_cam 的程式）
+             usb：USB 線連著的 ESP32-CAM（color_cam 的程式）
+             http://ESP32-CAM的IP/capture 或 http://IP:81/stream：Wi-Fi 模式的 ESP32-CAM
              圖片或影片檔的路徑
   --size     網路攝影機的解析度，例如 1280x720；--backend 見 color_camera.py
   --name     顏色名稱，例如 yellow、pink（用英文，畫面上的字才顯示得出來）
@@ -1038,7 +1424,7 @@ esp_err_t <span class="f">streamHandler</span>(httpd_req_t *req) {
 image 視窗（畫面）：在便利貼上按滑鼠左鍵取樣，亮的地方、暗的地方都點幾下。
 mask 視窗（遮罩）：白色是範圍內的像素；滑桿可以手動微調範圍。
 按鍵：S 存檔；R 或滑鼠右鍵清除樣本；空白鍵暫停／繼續畫面；Q 或 Esc 結束。
-需要套件：opencv-python、numpy、requests；同一個資料夾要有 color_camera.py。
+需要套件：opencv-python、numpy、requests、pyserial；同一個資料夾要有 color_camera.py。
 """</span>
 
 <span class="k">import</span> argparse
@@ -1286,12 +1672,13 @@ state = {<span class="s">"frame"</span>: <span class="n">None</span>, <span clas
 </ul>
 <!-- code:python/color_track.py -->
 <div class="code" data-lang="py">
-<div class="code-bar"><span><span class="code-name">color_track.py</span><span class="code-lines">253 行</span></span><button class="copy" type="button" aria-label="複製 color_track.py">複製</button></div>
+<div class="code-bar"><span><span class="code-name">color_track.py</span><span class="code-lines">254 行</span></span><button class="copy" type="button" aria-label="複製 color_track.py">複製</button></div>
 <pre tabindex="0"><code data-lang="py"><span class="s">"""
 色彩辨識 2：依 color.json 的範圍，在畫面裡找出每一種顏色的便利貼，一邊看一邊調範圍
 執行：uv run color_track.py --source 來源 [--config color.json] [--min-area 800]
   --source    0：電腦內建或 USB 網路攝影機（預設）；1：第二支鏡頭
-              http://ESP32-CAM的IP/capture 或 http://IP:81/stream：ESP32-CAM（color_cam 的程式）
+              usb：USB 線連著的 ESP32-CAM（color_cam 的程式）
+              http://ESP32-CAM的IP/capture 或 http://IP:81/stream：Wi-Fi 模式的 ESP32-CAM
               圖片或影片檔的路徑
   --size      網路攝影機的解析度，例如 1280x720；--backend 見 color_camera.py
   --config    顏色範圍檔，由 color_pick.py 產生；預設是這個程式同一個資料夾的 color.json
@@ -1303,7 +1690,7 @@ tune 視窗（調整）：上面是滑桿，下面是目前選的顏色的遮罩
   min area    最小面積
 按鍵：A 切換「只標最大的一塊／標出全部」；M 切換畫面和目前選的顏色的遮罩；
       S 把所有顏色的範圍存回 color.json；Q 或 Esc 結束（沒按 S 就不會存）。
-需要套件：opencv-python、numpy、requests；同一個資料夾要有 color_camera.py、color_pick.py。
+需要套件：opencv-python、numpy、requests、pyserial；同一個資料夾要有 color_camera.py、color_pick.py。
 """</span>
 
 <span class="k">import</span> argparse
